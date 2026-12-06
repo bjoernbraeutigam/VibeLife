@@ -202,12 +202,21 @@
     lastLife = p.life;
     $('gDead').classList.toggle('hidden', !VL.isDead(p, state));
 
-    // Overview of everyone's life total, in seating (join) order.
-    $('gOverview').innerHTML = state.players.map((o) => {
+    const win = VL.winner(state);
+    const iWon = !!win && win.players.some((o) => o.id === p.id);
+    $('gWin').classList.toggle('hidden', !win);
+    $('gWin').classList.toggle('me', iWon);
+    if (win) $('gWin').textContent = iWon ? (win.team ? '🏆 Dein Team hat gewonnen!' : '🏆 Du hast gewonnen!') : `🏆 ${VL.sideName(win)} hat gewonnen`;
+    if (win) $('gDead').classList.add('hidden');
+
+    // Overview of everyone's life total: teams together, otherwise in join order.
+    const teams = VL.teamsUsed(state);
+    const order = teams ? VL.sides(state).flatMap((s) => s.players) : state.players;
+    $('gOverview').innerHTML = order.map((o) => {
       const oh = VL.colorHex(state, o.color);
       const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : ''].join(' ');
       return `<div class="${cls}" style="--oc:${oh};--ot:${VL.textOn(oh)}">
-        <span class="ov-name">${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
+        <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
         <span class="ov-life">${o.life}</span>
       </div>`;
     }).join('');

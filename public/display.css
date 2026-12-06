@@ -61,6 +61,29 @@ main { flex: 1; min-height: 0; display: flex; }
 .tile.dead { filter: grayscale(.85) brightness(.55); }
 .dead-label { position: absolute !important; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-size: clamp(1.2rem, 10cqmin, 4rem); font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: .08em; transform: rotate(-12deg); text-shadow: 0 2px 12px #000; }
 
+/* ---------- teams (grouped board) */
+.lteam { font-size: .65em; font-weight: 700; background: rgba(0,0,0,.3); color: #fff; padding: .15em .5em; border-radius: 99px; white-space: nowrap; }
+.side { display: flex; flex-direction: column; gap: .6vmin; min-width: 0; min-height: 0; }
+.side.team { border: 2px solid #3a4152; border-radius: 22px; padding: .8vmin; background: rgba(255,255,255,.035); }
+.side-label { font-weight: 800; font-size: clamp(1rem, 3vmin, 2.2rem); color: #f5b301; padding: 0 .6vmin; line-height: 1.2; }
+.side.out .side-label { color: #667; }
+.side.won { border-color: #f5b301; box-shadow: 0 0 40px rgba(245,179,1,.45); }
+.side-tiles { flex: 1; min-height: 0; display: grid; gap: 1vmin;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); }
+.tile.won { box-shadow: inset 0 0 0 .8vmin #f5b301; }
+
+/* ---------- winner */
+.winner { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(5,6,10,.82) 0%, rgba(5,6,10,.45) 70%); pointer-events: none; }
+.win-inner { text-align: center; }
+.win-label { font-size: clamp(2rem, 7vw, 6.5rem); font-weight: 900; color: #f5b301; text-shadow: 0 0 40px rgba(245,179,1,.6); margin-bottom: 3vh; }
+.win-name { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
+.win-team { font-size: clamp(2rem, 6vw, 5.5rem); font-weight: 900; color: #fff; }
+.win-members { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5vw; }
+.win-chip { display: inline-block; font-size: clamp(1.8rem, 5vw, 5rem); font-weight: 900; padding: .15em .6em; border-radius: 24px; max-width: 90vw; overflow-wrap: anywhere; box-shadow: 0 0 0 6px #f5b301, 0 0 80px rgba(245,179,1,.5); }
+.win-members .win-chip { font-size: clamp(1.3rem, 3.5vw, 3.2rem); }
+.winner.pop .win-inner { animation: winner .9s ease-out; }
+
 /* ---------- start-player draw */
 .draw { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(5,6,10,.88); display: flex; align-items: center; justify-content: center; z-index: 50; }
 .draw-inner { text-align: center; }
@@ -121,16 +144,16 @@ input:focus, select:focus { outline: 2px solid #f5b301; outline-offset: 0; }
 .mini.reconnect { background: #3a3220; color: #f5b301; }
 .mini.reconnect.off { background: #f5b301; color: #111; font-weight: 700; }
 
-/* ---------- modes: /tv (display only), /admin (console), / (both) */
+/* ---------- modes: /dash (display only), /admin (console), / (both) */
 .console-title, #fsBtn, .console-info { display: none; }
-body.mode-tv #adminBtn, body.mode-tv #adminModal { display: none !important; }
-body.mode-tv #fsBtn { display: block; }
-body.mode-tv.idle, body.mode-tv.idle * { cursor: none !important; }
-body.mode-tv.idle #fsBtn { opacity: 0; }
+body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
+body.mode-dash #fsBtn { display: block; }
+body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }
+body.mode-dash.idle #fsBtn { opacity: 0; }
 #fsBtn { transition: opacity .4s; }
 
 body.mode-admin { overflow: auto; }
-body.mode-admin main, body.mode-admin #draw, body.mode-admin #adminBtn { display: none !important; }
+body.mode-admin main, body.mode-admin #draw, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
 body.mode-admin .console-title { display: block; color: #aab; font-weight: 600; }
 body.mode-admin #adminModal { position: static; background: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
 body.mode-admin #adminModal .close { display: none; }
@@ -141,9 +164,9 @@ body.mode-admin .console-info { display: grid; grid-template-columns: repeat(aut
 .ci-card p { margin: .3rem 0; color: #ccd; }
 .ci-join { display: flex; gap: 1rem; align-items: center; }
 .small-qr { width: 110px; height: 110px; padding: 6px; border-radius: 8px; flex: none; }
-.tv-url { font-family: ui-monospace, monospace; font-size: 1.15rem; color: #f5b301 !important; font-weight: 700; overflow-wrap: break-word; }
-.tv-status.ok { color: #6fdc8c !important; }
-.tv-status.warn { color: #ffb74d !important; }
+.dash-url { font-family: ui-monospace, monospace; font-size: 1.15rem; color: #f5b301 !important; font-weight: 700; overflow-wrap: break-word; }
+.dash-status.ok { color: #6fdc8c !important; }
+.dash-status.warn { color: #ffb74d !important; }
 .ci-card .url { font-family: ui-monospace, monospace; color: #889 !important; font-size: .85rem; overflow-wrap: anywhere; }
 
 /* ---------- blood splatter */

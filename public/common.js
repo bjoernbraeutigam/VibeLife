@@ -20,4 +20,29 @@ window.VL = {
   isDead(p, state) {
     return p.life <= 0 || Object.values(p.cmd).some((v) => v >= 21);
   },
+  teamsUsed(state) {
+    return state.players.some((p) => p.team);
+  },
+  // Opposing sides: one per team (by team number), then every player without a team on their own.
+  sides(state) {
+    const teams = new Map();
+    const solo = [];
+    for (const p of state.players) {
+      if (!p.team) { solo.push({ team: null, players: [p] }); continue; }
+      if (!teams.has(p.team)) teams.set(p.team, { team: p.team, players: [] });
+      teams.get(p.team).players.push(p);
+    }
+    return [...[...teams.values()].sort((a, b) => a.team - b.team), ...solo];
+  },
+  // The side that is left standing once every other side is out, or null.
+  winner(state) {
+    if (state.phase !== 'running') return null;
+    const sides = VL.sides(state);
+    if (sides.length < 2) return null;
+    const alive = sides.filter((s) => s.players.some((p) => !VL.isDead(p, state)));
+    return alive.length === 1 ? alive[0] : null;
+  },
+  sideName(side) {
+    return side.team ? `Team ${side.team}` : side.players[0].name;
+  },
 };

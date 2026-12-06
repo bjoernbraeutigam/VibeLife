@@ -15,6 +15,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
 
 const MAX_PLAYERS = 8;
+const MAX_TEAMS = 4;
 const MAX_NAME = 28;
 const PALETTE = [
   { id: 'red', name: 'Rot', hex: '#e53935' },
@@ -42,7 +43,7 @@ function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
     settings: { startingLife: 40, cmdAffectsLife: true, bloodFx: true },
-    players: [], // { id, token, name, color, life, cmd: { [fromId]: n } }
+    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), life, cmd: { [fromId]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
   };
@@ -77,6 +78,7 @@ function publicState() {
     startPlayerId: state.startPlayerId,
     round: state.round,
     maxPlayers: MAX_PLAYERS,
+    maxTeams: MAX_TEAMS,
     maxName: MAX_NAME,
     palette: PALETTE,
     displays: displayCount(),
@@ -84,6 +86,7 @@ function publicState() {
       id: p.id,
       name: p.name,
       color: p.color,
+      team: p.team || null,
       life: p.life,
       cmd: p.cmd,
       connected: connectedCount(p.id) > 0,
@@ -147,8 +150,9 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/play', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
-// Same page, different mode: /tv = display only (TV), /admin = game master console (laptop).
-app.get(['/tv', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
+app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address
+app.get(['/dash', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function lanAddress() {
   const candidates = [];
@@ -165,7 +169,7 @@ function lanAddress() {
   return candidates[0] ? candidates[0].address : 'localhost';
 }
 
-// Address other devices (phones, TV) can reach this server at.
+// Address other devices (phones, dashboard) can reach this server at.
 function baseUrl(hostHeader) {
   if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
   const host = (hostHeader || '').split(':')[0];
@@ -183,7 +187,7 @@ function joinUrl(hostHeader) {
 app.get('/api/join-info', async (req, res) => {
   const url = joinUrl(req.headers.host);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
-  res.json({ url, svg, tvUrl: baseUrl(req.headers.host) + '/tv' });
+  res.json({ url, svg, dashUrl: baseUrl(req.headers.host) + '/dash' });
 });
 
 // One-time codes that let a new device take over an existing player's seat.
@@ -222,7 +226,7 @@ io.on('connection', (socket) => {
   const ack = (cb, payload) => typeof cb === 'function' && cb(payload);
   const currentPlayer = () => findPlayer(sockets.get(socket.id));
 
-  // ---------- display (TV)
+  // ---------- display (dashboard)
   socket.on('display:hello', () => {
     socket.data.isDisplay = true;
     broadcast();
@@ -274,6 +278,7 @@ io.on('connection', (socket) => {
       token: crypto.randomUUID(),
       name,
       color,
+      team: null,
       life: state.settings.startingLife,
       cmd: {},
     };
@@ -400,6 +405,17 @@ io.on('connection', (socket) => {
     }
   });
 
+  adminOn('admin:team', ({ id, team }) => {
+    const p = findPlayer(id);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (team === null || team === '' || team === 0 || team === '0') p.team = null;
+    else {
+      const t = clampInt(team, 1, MAX_TEAMS);
+      if (t === null) return 'Ungültiges Team.';
+      p.team = t;
+    }
+  });
+
   adminOn('admin:life', ({ id, delta, value }) => {
     const p = findPlayer(id);
     if (!p) return 'Spieler nicht gefunden.';
@@ -454,7 +470,7 @@ server.listen(PORT, () => {
   const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
   console.log(`VibeLife läuft.`);
   console.log(`  Spielleiter (Laptop):  http://localhost:${PORT}/admin`);
-  console.log(`  Anzeige (Fernseher):   ${base}/tv`);
+  console.log(`  Dashboard (Anzeige):   ${base}/dash`);
   console.log(`  Alles auf einem Gerät: ${base}/`);
   console.log(`  Spieler:               ${base}/play`);
   console.log(`  Admin-PIN:     ${ADMIN_PIN}${process.env.ADMIN_PIN ? '' : '  (Standard – mit ADMIN_PIN=... ändern)'}`);

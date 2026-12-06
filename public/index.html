@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VibeLife – Anzeige</title>
+<title>VibeLife – Dashboard</title>
 <link rel="stylesheet" href="/display.css">
 </head>
 <body>
@@ -37,6 +37,14 @@
   <section id="board" class="board hidden"></section>
 </main>
 
+<!-- Winner (shown while exactly one player / team is left) -->
+<div id="winner" class="winner hidden">
+  <div class="win-inner">
+    <div class="win-label">🏆 Gewonnen!</div>
+    <div id="winName" class="win-name"></div>
+  </div>
+</div>
+
 <!-- Blood splatter layer (above the board, below overlays) -->
 <div id="fx" class="fx" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -55,19 +63,19 @@
 <div id="adminModal" class="modal hidden">
   <div class="modal-box">
     <button class="close" data-close>✕</button>
-    <!-- Only in console mode (/admin): how to bring up the TV, live status -->
+    <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
     <div id="consoleInfo" class="console-info">
       <div class="ci-card">
-        <h3>Fernseher</h3>
-        <p>Im Browser des Fernsehers diese Adresse öffnen:</p>
-        <p class="tv-url" id="tvUrl"></p>
-        <p id="tvStatus" class="tv-status"></p>
+        <h3>Dashboard</h3>
+        <p>Auf dem großen Bildschirm (z. B. Fernseher) diese Adresse öffnen:</p>
+        <p class="dash-url" id="dashUrl"></p>
+        <p id="dashStatus" class="dash-status"></p>
       </div>
       <div class="ci-card ci-join">
         <div id="consoleQr" class="qr small-qr"></div>
         <div>
           <h3>Spieler</h3>
-          <p>QR-Code auf dem Fernseher scannen – oder hier:</p>
+          <p>QR-Code auf dem Dashboard scannen – oder hier:</p>
           <p class="url" id="consoleJoinUrl"></p>
         </div>
       </div>
@@ -92,7 +100,7 @@
           <input id="setLife" type="number" min="1" max="999">
         </label>
         <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
-        <label class="check"><input id="setBlood" type="checkbox"> Blut-Animation bei Schaden auf dem Fernseher</label>
+        <label class="check"><input id="setBlood" type="checkbox"> Blut-Animation bei Schaden auf dem Dashboard</label>
       </div>
       <h3>Spieler</h3>
       <div id="adminPlayers" class="admin-players"></div>

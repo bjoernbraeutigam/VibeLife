@@ -79,6 +79,9 @@ input[type=text]:focus { outline: 2px solid #f5b301; }
 .lbtn[data-d="-5"] { grid-area: m5; }
 .lbtn[data-d="1"] { grid-area: p1; }
 .lbtn[data-d="5"] { grid-area: p5; }
+.g-win { text-align: center; font-weight: 900; font-size: 1.15rem; background: #111; color: #f5b301; padding: .6rem; border-radius: 10px; }
+.g-win.me { background: #f5b301; color: #111; font-size: 1.4rem; animation: up .6s ease-out; }
+.ov-team { background: rgba(0,0,0,.35); color: #fff; border-radius: 4px; padding: 0 .25em; margin-right: .25em; font-size: .65rem; }
 .g-dead { text-align: center; font-weight: 900; text-transform: uppercase; letter-spacing: .1em; background: #111; color: #ff6b6b; padding: .5rem; border-radius: 10px; }
 
 .cmd-panel { background: rgba(0,0,0,.35); color: #fff; border-radius: 16px; padding: .8rem; }

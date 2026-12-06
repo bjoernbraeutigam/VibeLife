@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  // /tv = display only (TV), /admin = game master console (laptop), / = both on one screen
-  const MODE = /^\/tv\b/.test(location.pathname) ? 'tv' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
+  // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
+  const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
   document.body.classList.add('mode-' + MODE);
   if (MODE === 'admin') document.title = 'VibeLife – Spielleiter';
   const socket = io();
@@ -20,7 +20,7 @@
       $('joinUrl').textContent = info.url;
       $('consoleQr').innerHTML = info.svg;
       $('consoleJoinUrl').textContent = info.url;
-      $('tvUrl').textContent = info.tvUrl;
+      $('dashUrl').textContent = info.dashUrl;
     } catch (e) {
       $('joinUrl').textContent = 'QR-Code konnte nicht geladen werden.';
     }
@@ -31,7 +31,7 @@
   socket.on('connect', () => {
     $('status').textContent = '';
     if (MODE !== 'admin') socket.emit('display:hello');
-    const pin = MODE !== 'tv' && sessionStorage.getItem('vl-pin');
+    const pin = MODE !== 'dash' && sessionStorage.getItem('vl-pin');
     if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
   });
   socket.on('disconnect', () => { $('status').textContent = 'Verbindung getrennt …'; });
@@ -49,19 +49,20 @@
     $('lobby').classList.toggle('hidden', running);
     $('board').classList.toggle('hidden', !running);
     if (MODE !== 'admin') { if (running) renderBoard(); else renderLobby(); }
-    if (MODE !== 'tv') { renderConsoleInfo(); renderAdmin(); }
+    if (MODE !== 'dash') { renderConsoleInfo(); renderAdmin(); }
   }
 
   // ---------------------------------------------------------------- console status (/admin)
   function renderConsoleInfo() {
     if (MODE !== 'admin') return;
-    const tv = $('tvStatus');
-    tv.textContent = state.displays ? `✓ Fernseher verbunden${state.displays > 1 ? ` (${state.displays} Anzeigen)` : ''}` : '⚠ Noch keine Anzeige verbunden';
-    tv.className = 'tv-status ' + (state.displays ? 'ok' : 'warn');
+    const dash = $('dashStatus');
+    dash.textContent = state.displays ? `✓ Dashboard verbunden${state.displays > 1 ? ` (${state.displays}×)` : ''}` : '⚠ Noch kein Dashboard verbunden';
+    dash.className = 'dash-status ' + (state.displays ? 'ok' : 'warn');
     const online = state.players.filter((p) => p.connected).length;
     const starter = state.players.find((p) => p.id === state.startPlayerId);
+    const win = VL.winner(state);
     $('gameStatus').textContent = state.phase === 'running'
-      ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}`
+      ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}${win ? ` · 🏆 ${VL.sideName(win)} hat gewonnen` : ''}`
       : `Lobby · ${state.players.length} / ${state.maxPlayers} Spieler angemeldet (${online} online)`;
   }
 
@@ -72,6 +73,7 @@
       const hex = VL.colorHex(state, p.color);
       return `<li style="--c:${hex};--t:${VL.textOn(hex)}">
         <span class="name">${VL.esc(p.name)}</span>
+        ${p.team ? `<span class="lteam">Team ${p.team}</span>` : ''}
         ${p.connected ? '' : '<span class="offline">offline</span>'}
       </li>`;
     });
@@ -80,22 +82,31 @@
   }
 
   // ---------------------------------------------------------------- board
+  // Column count that gives the largest tiles (a bit wider than tall) for n tiles in a w×h box.
+  function bestCols(n, w, h) {
+    let best = 1, bestScore = 0;
+    for (let c = 1; c <= n; c++) {
+      const score = Math.min(w / c / 1.4, h / Math.ceil(n / c));
+      if (score > bestScore) { bestScore = score; best = c; }
+    }
+    return best;
+  }
+  // Font size for browsers without container query units (older smart-TV browsers).
+  const fallbackFs = (w, h, cols, rows) => Math.round(Math.min(h / rows * 0.42, w / cols * 0.36)) + 'px';
+
   function renderBoard() {
-    const n = state.players.length;
-    const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
-    const rows = Math.ceil(n / cols) || 1;
     const board = $('board');
-    board.style.setProperty('--cols', cols);
-    board.style.setProperty('--rows', rows);
-    // Font size for browsers without container query units (older smart-TV browsers).
-    board.style.setProperty('--fs', Math.round(Math.min((innerHeight - 70) / rows * 0.42, innerWidth / cols * 0.36)) + 'px');
+    const W = board.clientWidth || innerWidth;
+    const H = board.clientHeight || innerHeight - 70;
+    const win = VL.winner(state);
+    const winIds = new Set(win ? win.players.map((p) => p.id) : []);
 
     // Keep existing tiles so the life change animation can compare values.
     const prev = {};
     board.querySelectorAll('.tile').forEach((t) => { prev[t.dataset.id] = Number(t.dataset.life); });
 
     const hits = []; // [playerId, lifeLost]
-    board.innerHTML = state.players.map((p) => {
+    const tile = (p) => {
       const hex = VL.colorHex(state, p.color);
       const dead = VL.isDead(p, state);
       const isStart = p.id === state.startPlayerId;
@@ -110,7 +121,7 @@
       let flash = '';
       if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
       if (flash === 'down') hits.push([p.id, prev[p.id] - p.life]);
-      return `<div class="tile ${dead ? 'dead' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="--c:${hex};--t:${VL.textOn(hex)}">
+      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
           <span class="tile-name">${VL.esc(p.name)}</span>
           ${isStart ? '<span class="badge">Startspieler</span>' : ''}
@@ -120,12 +131,67 @@
         ${others.length ? `<div class="cmds">${cmd}</div>` : ''}
         ${dead ? '<div class="dead-label">Ausgeschieden</div>' : ''}
       </div>`;
-    }).join('');
+    };
+
+    const grouped = VL.teamsUsed(state);
+    board.classList.toggle('grouped', grouped);
+    if (!grouped) {
+      const n = state.players.length;
+      const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+      const rows = Math.ceil(n / cols) || 1;
+      board.style.setProperty('--cols', cols);
+      board.style.setProperty('--rows', rows);
+      board.style.setProperty('--fs', fallbackFs(W, H, cols, rows));
+      board.innerHTML = state.players.map(tile).join('');
+    } else {
+      // One framed box per team; players without a team get their own unframed box.
+      const sides = VL.sides(state);
+      const gc = bestCols(sides.length, W, H);
+      const gr = Math.ceil(sides.length / gc);
+      board.style.setProperty('--cols', gc);
+      board.style.setProperty('--rows', gr);
+      const cw = W / gc, ch = H / gr;
+      board.innerHTML = sides.map((sd) => {
+        const n = sd.players.length;
+        const ih = ch - (sd.team ? 50 : 0);
+        const c = bestCols(n, cw, ih);
+        const r = Math.ceil(n / c);
+        const out = sd.players.every((p) => VL.isDead(p, state));
+        const won = win && sd.players.includes(win.players[0]);
+        return `<div class="side ${sd.team ? 'team' : 'solo'} ${out ? 'out' : ''} ${won ? 'won' : ''}" style="--cols:${c};--rows:${r};--fs:${fallbackFs(cw, ih, c, r)}">
+          ${sd.team ? `<div class="side-label">Team ${sd.team}${out ? ' · raus' : ''}</div>` : ''}
+          <div class="side-tiles">${sd.players.map(tile).join('')}</div>
+        </div>`;
+      }).join('');
+    }
+
     if (state.settings.bloodFx !== false) {
       hits.forEach(([id, lost]) => {
-        const tile = board.querySelector(`.tile[data-id="${id}"]`);
-        if (tile) splatter(tile, lost);
+        const el = board.querySelector(`.tile[data-id="${id}"]`);
+        if (el) splatter(el, lost);
       });
+    }
+    renderWinner(win);
+  }
+
+  // ---------------------------------------------------------------- winner
+  let shownWinner = null; // key of the winner currently on screen, so it animates only once
+  function renderWinner(win) {
+    const ov = $('winner');
+    const key = win ? (win.team ? 't' + win.team : 'p' + win.players[0].id) : null;
+    if (!key || MODE === 'admin') { ov.classList.add('hidden'); shownWinner = null; return; }
+    const chip = (p) => {
+      const hex = VL.colorHex(state, p.color);
+      return `<span class="win-chip" style="background:${hex};color:${VL.textOn(hex)}">${VL.esc(p.name)}</span>`;
+    };
+    $('winName').innerHTML = win.team
+      ? `<div class="win-team">Team ${win.team}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
+      : chip(win.players[0]);
+    if (shownWinner !== key) {
+      ov.classList.remove('hidden', 'pop');
+      void ov.offsetWidth;
+      ov.classList.add('pop');
+      shownWinner = key;
     }
   }
 
@@ -222,15 +288,15 @@
     step();
   }
 
-  // ---------------------------------------------------------------- TV extras
+  // ---------------------------------------------------------------- dashboard extras
   const claimModal = $('claimModal');
   $('fsBtn').onclick = () => {
     const el = document.documentElement;
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
   };
-  if (MODE === 'tv') {
-    // Hide the mouse pointer and the fullscreen button when nobody is touching the TV.
+  if (MODE === 'dash') {
+    // Hide the mouse pointer and the fullscreen button when nobody is touching the dashboard.
     let idleTimer;
     const wake = () => {
       document.body.classList.remove('idle');
@@ -352,6 +418,10 @@
           <span class="swatch"></span>
           <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
           <select data-color="${p.id}">${colorOpts}</select>
+          <select data-team="${p.id}" title="Team">
+            <option value="">Kein Team</option>
+            ${Array.from({ length: state.maxTeams }, (_, i) => `<option value="${i + 1}" ${p.team === i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('')}
+          </select>
           <div class="ap-life">
             <button class="mini" data-life="${p.id}|-5">−5</button>
             <button class="mini" data-life="${p.id}|-1">−1</button>
@@ -373,6 +443,7 @@
       el.onblur = () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0);
     });
     root.querySelectorAll('[data-color]').forEach((el) => { el.onchange = () => send('admin:edit', { id: el.dataset.color, color: el.value }); });
+    root.querySelectorAll('[data-team]').forEach((el) => { el.onchange = () => send('admin:team', { id: el.dataset.team, team: el.value || null }); });
     root.querySelectorAll('[data-life]').forEach((el) => {
       const [id, d] = el.dataset.life.split('|');
       el.onclick = () => send('admin:life', { id, delta: Number(d) });
