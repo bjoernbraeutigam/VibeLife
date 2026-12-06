@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeLife – Anzeige</title>
+<link rel="stylesheet" href="/display.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Vibe<span>Life</span></div>
+  <div id="status" class="status"></div>
+  <button id="adminBtn" class="icon-btn" title="Spielleiter">⚙ Spielleiter</button>
+</header>
+
+<main>
+  <!-- Lobby -->
+  <section id="lobby" class="lobby hidden">
+    <div class="qr-card">
+      <div id="qr" class="qr"></div>
+      <div class="qr-text">
+        <h1>Mit dem Smartphone scannen</h1>
+        <p>Name &amp; Farbe wählen und los geht's.</p>
+        <p class="url" id="joinUrl"></p>
+      </div>
+    </div>
+    <div class="lobby-players">
+      <h2>Spieler <span id="lobbyCount"></span></h2>
+      <ul id="lobbyList"></ul>
+      <p class="hint">Der Spielleiter startet das Spiel über <b>⚙ Spielleiter</b>.</p>
+    </div>
+  </section>
+
+  <!-- Running game -->
+  <section id="board" class="board hidden"></section>
+</main>
+
+<!-- Start-player draw overlay -->
+<div id="draw" class="draw hidden">
+  <div class="draw-inner">
+    <div class="draw-label">Wer beginnt?</div>
+    <div id="drawName" class="draw-name"></div>
+  </div>
+</div>
+
+<!-- Admin -->
+<div id="adminModal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close" data-close>✕</button>
+    <div id="pinView">
+      <h2>Spielleiter</h2>
+      <form id="pinForm">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+        <button class="btn primary" type="submit">Anmelden</button>
+      </form>
+      <p id="pinError" class="error"></p>
+    </div>
+    <div id="adminView" class="hidden">
+      <h2>Spielleiter</h2>
+      <div class="admin-actions" id="adminActions"></div>
+      <div class="admin-settings">
+        <label>Startlebenspunkte
+          <input id="setLife" type="number" min="1" max="999">
+        </label>
+        <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
+      </div>
+      <h3>Spieler</h3>
+      <div id="adminPlayers" class="admin-players"></div>
+      <p id="adminError" class="error"></p>
+    </div>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script src="/display.js"></script>
+</body>
+</html>

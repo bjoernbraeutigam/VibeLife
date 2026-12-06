@@ -1,0 +1,23 @@
+{
+  "name": "vibelife",
+  "version": "1.0.0",
+  "description": "Lebenspunkte-Tracker für Commander-Partien mit Smartphone-Anmeldung per QR-Code",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bjoernbraeutigam/VibeLife.git"
+  },
+  "license": "GPL-3.0",
+  "bugs": {
+    "url": "https://github.com/bjoernbraeutigam/VibeLife/issues"
+  },
+  "homepage": "https://github.com/bjoernbraeutigam/VibeLife#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.4"
+  }
+}

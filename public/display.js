@@ -1,0 +1,275 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const socket = io();
+  let state = null;
+  let lastRound = null;
+  let isAdmin = false;
+  let drawing = false;
+  const openCmd = new Set(); // admin rows with commander damage expanded
+
+  // ---------------------------------------------------------------- QR
+  async function loadQr() {
+    try {
+      const r = await fetch('/api/join-info');
+      const info = await r.json();
+      $('qr').innerHTML = info.svg;
+      $('joinUrl').textContent = info.url;
+    } catch {
+      $('joinUrl').textContent = 'QR-Code konnte nicht geladen werden.';
+    }
+  }
+  loadQr();
+
+  // ---------------------------------------------------------------- state
+  socket.on('connect', () => {
+    $('status').textContent = '';
+    const pin = sessionStorage.getItem('vl-pin');
+    if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
+  });
+  socket.on('disconnect', () => { $('status').textContent = 'Verbindung getrennt …'; });
+
+  socket.on('state', (s) => {
+    const prevRound = lastRound;
+    state = s;
+    lastRound = s.round;
+    render();
+    if (prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
+  });
+
+  function render() {
+    const running = state.phase === 'running';
+    $('lobby').classList.toggle('hidden', running);
+    $('board').classList.toggle('hidden', !running);
+    if (running) renderBoard(); else renderLobby();
+    renderAdmin();
+  }
+
+  // ---------------------------------------------------------------- lobby
+  function renderLobby() {
+    $('lobbyCount').textContent = `${state.players.length} / ${state.maxPlayers}`;
+    const items = state.players.map((p) => {
+      const hex = VL.colorHex(state, p.color);
+      return `<li style="--c:${hex};--t:${VL.textOn(hex)}">
+        <span class="name">${VL.esc(p.name)}</span>
+        ${p.connected ? '' : '<span class="offline">offline</span>'}
+      </li>`;
+    });
+    for (let i = state.players.length; i < state.maxPlayers; i++) items.push('<li class="empty">frei</li>');
+    $('lobbyList').innerHTML = items.join('');
+  }
+
+  // ---------------------------------------------------------------- board
+  function renderBoard() {
+    const n = state.players.length;
+    const cols = n <= 1 ? 1 : n <= 4 ? 2 : n <= 6 ? 3 : 4;
+    const rows = Math.ceil(n / cols) || 1;
+    const board = $('board');
+    board.style.setProperty('--cols', cols);
+    board.style.setProperty('--rows', rows);
+
+    // Keep existing tiles so the life change animation can compare values.
+    const prev = {};
+    board.querySelectorAll('.tile').forEach((t) => { prev[t.dataset.id] = Number(t.dataset.life); });
+
+    board.innerHTML = state.players.map((p) => {
+      const hex = VL.colorHex(state, p.color);
+      const dead = VL.isDead(p, state);
+      const isStart = p.id === state.startPlayerId;
+      const others = state.players.filter((o) => o.id !== p.id);
+      const cmd = others.map((o) => {
+        const v = p.cmd[o.id] || 0;
+        const oh = VL.colorHex(state, o.color);
+        return `<div class="cmd ${v ? 'has' : ''} ${v >= 21 ? 'lethal' : ''}" title="Commander-Schaden von ${VL.esc(o.name)}">
+          <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span><b>${v}</b>
+        </div>`;
+      }).join('');
+      let flash = '';
+      if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
+      return `<div class="tile ${dead ? 'dead' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="--c:${hex};--t:${VL.textOn(hex)}">
+        <div class="tile-head">
+          <span class="tile-name">${VL.esc(p.name)}</span>
+          ${isStart ? '<span class="badge">Startspieler</span>' : ''}
+          ${p.connected ? '' : '<span class="badge off">offline</span>'}
+        </div>
+        <div class="life">${p.life}</div>
+        ${others.length ? `<div class="cmds">${cmd}</div>` : ''}
+        ${dead ? '<div class="dead-label">Ausgeschieden</div>' : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // ---------------------------------------------------------------- start-player draw
+  function playDraw() {
+    if (drawing) return;
+    drawing = true;
+    const ov = $('draw');
+    const nameEl = $('drawName');
+    const players = state.players.slice();
+    const winner = players.find((p) => p.id === state.startPlayerId);
+    if (!winner) { drawing = false; return; }
+    ov.classList.remove('hidden', 'done');
+    ov.querySelector('.draw-label').textContent = 'Wer beginnt?';
+    let i = Math.floor(Math.random() * players.length);
+    let delay = 60;
+    const show = (p) => {
+      const hex = VL.colorHex(state, p.color);
+      nameEl.textContent = p.name;
+      nameEl.style.background = hex;
+      nameEl.style.color = VL.textOn(hex);
+    };
+    const step = () => {
+      if (delay > 380 && players[i % players.length].id === winner.id) {
+        show(winner);
+        ov.classList.add('done');
+        ov.querySelector('.draw-label').textContent = 'Es beginnt:';
+        setTimeout(() => { ov.classList.add('hidden'); drawing = false; }, 3200);
+        return;
+      }
+      i++;
+      show(players[i % players.length]);
+      delay = players.length > 1 ? Math.min(450, delay * 1.13) : delay * 3;
+      setTimeout(step, delay);
+    };
+    step();
+  }
+
+  // ---------------------------------------------------------------- admin
+  const modal = $('adminModal');
+  $('adminBtn').onclick = () => {
+    modal.classList.remove('hidden');
+    renderAdmin();
+    if (!isAdmin) setTimeout(() => $('pinInput').focus(), 50);
+  };
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal || e.target.closest('[data-close]')) modal.classList.add('hidden');
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+
+  $('pinForm').onsubmit = (e) => {
+    e.preventDefault();
+    const pin = $('pinInput').value;
+    socket.emit('admin:auth', { pin }, (r) => {
+      isAdmin = r.ok;
+      if (r.ok) { sessionStorage.setItem('vl-pin', pin); $('pinError').textContent = ''; $('pinInput').value = ''; }
+      else $('pinError').textContent = 'Falsche PIN.';
+      renderAdmin();
+    });
+  };
+
+  function send(event, data, confirmText) {
+    if (confirmText && !confirm(confirmText)) return;
+    socket.emit(event, data, (r) => {
+      $('adminError').textContent = r && r.error ? r.error : '';
+      if (r && r.error === 'Kein Adminzugang.') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
+    });
+  }
+
+  function renderAdmin() {
+    $('pinView').classList.toggle('hidden', isAdmin);
+    $('adminView').classList.toggle('hidden', !isAdmin);
+    if (!isAdmin || !state || modal.classList.contains('hidden')) return;
+    // Don't rebuild while someone types into a field.
+    const active = document.activeElement;
+    if (active && active.closest && active.closest('#adminView') && active.matches('input[type=text], input[type=number]')) {
+      renderAdmin.pending = true;
+      return;
+    }
+    renderAdmin.pending = false;
+
+    const running = state.phase === 'running';
+    const actions = running
+      ? [
+          ['admin:restart', 'Neue Partie (gleiche Spieler)', 'primary', 'Neue Partie starten? Lebenspunkte werden zurückgesetzt und der Startspieler neu ausgelost.'],
+          ['admin:rerollStart', 'Startspieler neu auslosen', '', null],
+          ['admin:toLobby', 'Zurück zur Lobby', '', 'Zurück zur Lobby? Lebenspunkte werden zurückgesetzt, Spieler bleiben angemeldet.'],
+          ['admin:resetAll', 'Alles zurücksetzen', 'danger', 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.'],
+        ]
+      : [
+          ['admin:start', `Spiel starten (${state.players.length} Spieler)`, 'primary', null],
+          ['admin:resetAll', 'Alles zurücksetzen', 'danger', 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.'],
+        ];
+    $('adminActions').innerHTML = actions
+      .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !state.players.length ? 'disabled' : ''}>${label}</button>`)
+      .join('') + '<button class="btn ghost" id="logoutBtn">Abmelden</button>';
+    $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
+      const [ev, , , conf] = actions[Number(b.dataset.act)];
+      b.onclick = () => send(ev, {}, conf);
+    });
+    $('logoutBtn').onclick = () => {
+      isAdmin = false;
+      sessionStorage.removeItem('vl-pin');
+      socket.emit('admin:auth', { pin: '' });
+      renderAdmin();
+    };
+
+    $('setLife').value = state.settings.startingLife;
+    $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
+    $('setCmdLife').checked = state.settings.cmdAffectsLife;
+    $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
+
+    if (!state.players.length) {
+      $('adminPlayers').innerHTML = '<p class="hint">Noch keine Spieler angemeldet.</p>';
+      return;
+    }
+    $('adminPlayers').innerHTML = state.players.map((p) => {
+      const hex = VL.colorHex(state, p.color);
+      const colorOpts = state.palette.map((c) => {
+        const taken = state.players.some((o) => o.color === c.id && o.id !== p.id);
+        return `<option value="${c.id}" ${c.id === p.color ? 'selected' : ''} ${taken ? 'disabled' : ''}>${c.name}${taken ? ' (vergeben)' : ''}</option>`;
+      }).join('');
+      const others = state.players.filter((o) => o.id !== p.id);
+      const cmdRows = others.map((o) => `
+        <div class="cmd-edit">
+          <span class="dot" style="background:${VL.colorHex(state, o.color)}"></span>
+          <span class="cmd-from">von ${VL.esc(o.name)}</span>
+          <button class="mini" data-cmd="${p.id}|${o.id}|-1">−</button>
+          <b>${p.cmd[o.id] || 0}</b>
+          <button class="mini" data-cmd="${p.id}|${o.id}|1">+</button>
+        </div>`).join('');
+      return `<div class="ap" style="--c:${hex}">
+        <div class="ap-main">
+          <span class="swatch"></span>
+          <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
+          <select data-color="${p.id}">${colorOpts}</select>
+          <div class="ap-life">
+            <button class="mini" data-life="${p.id}|-5">−5</button>
+            <button class="mini" data-life="${p.id}|-1">−1</button>
+            <input type="number" value="${p.life}" data-setlife="${p.id}">
+            <button class="mini" data-life="${p.id}|1">+1</button>
+            <button class="mini" data-life="${p.id}|5">+5</button>
+          </div>
+          ${others.length ? `<button class="mini wide" data-toggle="${p.id}">Commander ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
+          <button class="mini danger" data-kick="${p.id}" title="Spieler entfernen">✕</button>
+        </div>
+        ${openCmd.has(p.id) ? `<div class="ap-cmd">${cmdRows}</div>` : ''}
+      </div>`;
+    }).join('');
+
+    const root = $('adminPlayers');
+    root.querySelectorAll('[data-name]').forEach((el) => {
+      el.onchange = () => send('admin:edit', { id: el.dataset.name, name: el.value });
+      el.onblur = () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0);
+    });
+    root.querySelectorAll('[data-color]').forEach((el) => { el.onchange = () => send('admin:edit', { id: el.dataset.color, color: el.value }); });
+    root.querySelectorAll('[data-life]').forEach((el) => {
+      const [id, d] = el.dataset.life.split('|');
+      el.onclick = () => send('admin:life', { id, delta: Number(d) });
+    });
+    root.querySelectorAll('[data-setlife]').forEach((el) => {
+      el.onchange = () => send('admin:life', { id: el.dataset.setlife, value: el.value });
+      el.onblur = () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0);
+    });
+    root.querySelectorAll('[data-cmd]').forEach((el) => {
+      const [id, fromId, d] = el.dataset.cmd.split('|');
+      el.onclick = () => send('admin:cmd', { id, fromId, delta: Number(d) });
+    });
+    root.querySelectorAll('[data-toggle]').forEach((el) => {
+      el.onclick = () => { const id = el.dataset.toggle; openCmd.has(id) ? openCmd.delete(id) : openCmd.add(id); renderAdmin(); };
+    });
+    root.querySelectorAll('[data-kick]').forEach((el) => {
+      const p = state.players.find((x) => x.id === el.dataset.kick);
+      el.onclick = () => send('admin:kick', { id: el.dataset.kick }, `${p ? p.name : 'Spieler'} wirklich entfernen?`);
+    });
+  }
+  $('setLife').addEventListener('blur', () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0));
+})();

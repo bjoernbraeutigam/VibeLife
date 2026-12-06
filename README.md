@@ -1,2 +1,61 @@
 # VibeLife
-A Life Counter for Magic Commander games
+
+Ein Lebenspunkte-Tracker für Magic-Commander-Partien mit bis zu 8 Spielern.
+Jeder Spieler meldet sich per QR-Code mit seinem Smartphone an und zählt dort seine
+Lebenspunkte und den erhaltenen Commander-Schaden. Ein großer Bildschirm (z. B. Fernseher)
+zeigt die Übersicht aller Spieler und enthält den Spielleiter-Zugang.
+
+## Starten
+
+Voraussetzung: [Node.js](https://nodejs.org) ab Version 18.
+
+```bash
+npm install
+npm start
+```
+
+Die Konsole zeigt die Adressen an, z. B.:
+
+```
+Anzeige (TV):  http://192.168.1.20:3000/
+Spieler:       http://192.168.1.20:3000/play
+Admin-PIN:     1234
+```
+
+1. Die **Anzeige-Adresse** auf dem Fernseher/Laptop öffnen.
+2. Die Smartphones müssen im **selben WLAN** sein und scannen den angezeigten QR-Code.
+
+### Einstellungen (Umgebungsvariablen)
+
+| Variable     | Standard | Bedeutung |
+|--------------|----------|-----------|
+| `PORT`       | `3000`   | Port des Servers |
+| `ADMIN_PIN`  | `1234`   | PIN für den Spielleiter-Zugang |
+| `PUBLIC_URL` | –        | Feste Adresse für den QR-Code, falls die automatisch erkannte IP nicht passt (z. B. `http://192.168.1.20:3000`) |
+| `STATE_FILE` | `data/state.json` | Hier wird der Spielstand gespeichert, damit er einen Neustart übersteht |
+
+Beispiel: `ADMIN_PIN=4711 PORT=8080 npm start`
+
+## Ablauf einer Partie
+
+1. **Anmelden:** Jeder Spieler scannt den QR-Code, gibt einen Namen (max. 28 Zeichen) ein
+   und wählt eine von 16 Farben. Jede Farbe kann nur einmal vergeben werden.
+2. **Starten:** Der Spielleiter öffnet auf der Anzeige **⚙ Spielleiter**, gibt die PIN ein und
+   klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Fernseher
+   animiert angezeigt; auf den Smartphones erscheint „★ Du beginnst!“ bzw. der Name des Startspielers.
+3. **Spielen:** Jeder Spieler ändert seine Lebenspunkte mit −5 / −1 / +1 / +5 und trägt
+   Commander-Schaden pro Gegner ein. Commander-Schaden wird (abschaltbar) auch von den
+   Lebenspunkten abgezogen. Bei 0 Lebenspunkten oder 21 Commander-Schaden von einem Gegner
+   wird der Spieler als „Ausgeschieden“ markiert.
+
+Die Anmeldung bleibt auf dem Smartphone gespeichert – nach einem Neuladen oder Verbindungsabbruch
+ist man automatisch wieder im Spiel.
+
+## Spielleiter-Funktionen
+
+- Spiel starten / **Neue Partie** mit denselben Spielern (Lebenspunkte zurück, neue Auslosung)
+- Startspieler neu auslosen
+- Zurück zur Lobby (Spieler bleiben, neue Spieler können beitreten)
+- **Alles zurücksetzen** (alle Spieler werden abgemeldet)
+- Startlebenspunkte festlegen (Standard 40)
+- Pro Spieler: Name und Farbe ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
