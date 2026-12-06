@@ -8,6 +8,8 @@
   let editing = false;
   let selectedColor = null;
   let lastLife = null;
+  let clockOffset = 0; // server time − local time
+  let wasMyTurn = false;
   let notice = null; // { title, text }
 
   // A QR code from the game master (?claim=…) lets this device take over an existing seat.
@@ -63,6 +65,7 @@
   socket.on('disconnect', () => show('connecting'));
   socket.on('state', (s) => {
     state = s;
+    clockOffset = s.serverNow - Date.now();
     if (myId && !me()) forget();
     render();
   });
@@ -209,12 +212,20 @@
     if (win) $('gWin').textContent = iWon ? (win.team ? '🏆 Dein Team hat gewonnen!' : '🏆 Du hast gewonnen!') : `🏆 ${VL.sideName(win)} hat gewonnen`;
     if (win) $('gDead').classList.add('hidden');
 
-    // Overview of everyone's life total: teams together, otherwise in join order.
+    renderTurn(p, win);
+
+    // Overview of everyone's life total: in turn order, else around the table, else teams together / join order.
     const teams = VL.teamsUsed(state);
-    const order = teams ? VL.sides(state).flatMap((s) => s.players) : state.players;
+    const active = win ? null : VL.activePlayer(state);
+    const byId = (id) => state.players.find((o) => o.id === id);
+    let order;
+    if (state.turn.order.length) order = state.turn.order.map(byId).filter(Boolean);
+    else if (state.table.seats.some((x) => x.pid)) order = VL.seatOrder(state.table).map((x) => byId(x.pid)).filter(Boolean);
+    else order = teams ? VL.sides(state).flatMap((s) => s.players) : state.players;
+    order = order.concat(state.players.filter((o) => !order.includes(o)));
     $('gOverview').innerHTML = order.map((o) => {
       const oh = VL.colorHex(state, o.color);
-      const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : ''].join(' ');
+      const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : '', active && active.id === o.id ? 'active' : ''].join(' ');
       return `<div class="${cls}" style="--oc:${oh};--ot:${VL.textOn(oh)}">
         <span class="ov-name">${teams && o.team ? `<b class="ov-team">T${o.team}</b>` : ''}${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
         <span class="ov-life">${o.life}</span>
@@ -239,6 +250,67 @@
     });
     $('gCmdHint').textContent = state.settings.cmdAffectsLife ? 'Commander-Schaden wird automatisch von den Lebenspunkten abgezogen. 21 = raus.' : '21 Commander-Schaden von einem Gegner = raus.';
   }
+
+  // ---------- turns
+  function renderTurn(p, win) {
+    const t = state.turn;
+    const panel = $('gTurn');
+    const box = $('confirmBox');
+    const on = !win && t && t.status !== 'off';
+    panel.classList.toggle('hidden', !on);
+    box.classList.add('hidden');
+    panel.classList.remove('mine');
+    if (!on) { wasMyTurn = false; return; }
+    const name = (id) => { const o = state.players.find((x) => x.id === id); return o ? VL.esc(o.name) : '?'; };
+
+    if (t.status === 'seating') {
+      panel.innerHTML = '<div class="t-msg">Der Spielleiter legt die Sitzordnung fest …</div>';
+    } else if (t.status === 'confirm') {
+      const k = t.order.indexOf(p.id);
+      if (k === t.confirmed) {
+        box.classList.remove('hidden');
+        $('confirmText').innerHTML = k === 0
+          ? '<b>Du beginnst.</b> Danach geht es im Uhrzeigersinn weiter:'
+          : `Du bist direkt nach <b>${name(t.order[k - 1])}</b> dran. Sitzt ${name(t.order[k - 1])} so neben dir?`;
+        $('confirmOrder').innerHTML = t.order.map((id) => `<li class="${id === p.id ? 'me' : ''}">${name(id)}</li>`).join('');
+        panel.innerHTML = '<div class="t-msg">Bitte die Sitzordnung bestätigen.</div>';
+      } else {
+        panel.innerHTML = `<div class="t-msg">${k >= 0 && k < t.confirmed ? '✓ Bestätigt. ' : ''}Warte auf <b>${name(t.order[t.confirmed])}</b> (${t.confirmed + 1}/${t.order.length}) …</div>`;
+      }
+    } else if (t.status === 'running') {
+      const mine = t.order[t.active] === p.id;
+      panel.classList.toggle('mine', mine);
+      if (mine) {
+        panel.innerHTML = `<div class="t-row"><span class="t-label">Du bist am Zug · Runde ${t.number}</span><span class="t-timer" data-turn-timer></span></div>
+          <button id="endTurn" class="end-btn">Zug beenden ⏭</button>`;
+        $('endTurn').onclick = () => {
+          $('endTurn').disabled = true;
+          buzz(25);
+          socket.emit('player:endTurn', {}, () => {});
+        };
+      } else {
+        // How many turns until it's mine (skipping players who are out).
+        let wait = 0;
+        for (let k = 1; k < t.order.length; k++) {
+          const o = state.players.find((x) => x.id === t.order[(t.active + k) % t.order.length]);
+          if (!o) continue;
+          if (o.id === p.id) { wait += 1; break; }
+          if (!VL.isDead(o, state)) wait += 1;
+        }
+        const dead = VL.isDead(p, state);
+        panel.innerHTML = `<div class="t-row"><span class="t-label"><b>${name(t.order[t.active])}</b> ist am Zug</span><span class="t-timer" data-turn-timer></span></div>
+          ${dead ? '' : `<div class="t-sub">${wait === 1 ? 'Du bist als Nächstes dran.' : `Du bist in ${wait} Zügen dran.`}</div>`}`;
+      }
+      if (mine && !wasMyTurn) buzz([120, 80, 120]);
+      wasMyTurn = mine;
+    }
+    VL.tickTimers(state, clockOffset);
+  }
+  setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
+  $('confirmYes').onclick = () => { buzz(20); socket.emit('player:confirmOrder', { ok: true }, () => {}); };
+  $('confirmNo').onclick = () => {
+    if (confirm('Dem Spielleiter melden, dass die Reihenfolge nicht stimmt?')) socket.emit('player:confirmOrder', { ok: false }, () => {});
+  };
 
   document.querySelectorAll('.lbtn').forEach((b) => {
     b.onclick = () => { buzz(); socket.emit('player:life', { delta: Number(b.dataset.d) }); };

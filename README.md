@@ -82,10 +82,34 @@ ist man automatisch wieder im Spiel.
 - Startspieler neu auslosen
 - Zurück zur Lobby (Spieler bleiben, neue Spieler können beitreten)
 - **Alles zurücksetzen** (alle Spieler werden abgemeldet)
-- Startlebenspunkte festlegen (Standard 40)
+- Format wählen (Commander 40, Pauper Commander 30, Brawl 25, Duel Commander, Oathbreaker, Standard,
+  Pioneer, Modern, Legacy, Vintage, Pauper und Limited je 20) – setzt die Startlebenspunkte; oder eine
+  eigene Lebenszahl eintragen (Standard: Commander, 40)
 - Blut-Animation auf dem Dashboard ein-/ausschalten (Standard: an)
 - Pro Spieler: Name, Farbe und Team ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
 - Pro Spieler: **📱 Neu verbinden** (siehe unten)
+- **Tisch & Zugreihenfolge** festlegen und den optionalen **Rundentimer** einstellen (siehe unten)
+
+Das gewählte Format steht in der Titelleiste von Dashboard und Konsole.
+
+## Tisch, Zugreihenfolge & Rundentimer
+
+- **Tisch:** In der Konsole ist ein Tisch mit so vielen leeren Plätzen wie Spielern zu sehen. Spieler
+  anklicken, dann einen Platz (ein besetzter Platz wird getauscht). Die Tischform (rund, rechteckig,
+  quadratisch) ist wählbar, und die Plätze lassen sich mit der Maus an ihre echte Position ziehen.
+  Gespielt wird im Uhrzeigersinn; die Nummern an den Plätzen zeigen die Reihenfolge.
+- **Dashboard:** Sobald Plätze vergeben sind, ordnet das Dashboard die Kacheln so an, wie die Spieler
+  am Tisch sitzen (mit Teams bleibt die Team-Gruppierung).
+- **Rundentimer** (optional, Standard: aus): 1–15 Minuten pro Zug oder „Zugwechsel ohne Zeitlimit“.
+  Ist er an, wird nach der Auslosung des Startspielers die Reihenfolge festgelegt: Ab dem Startspieler
+  bestätigt jeder Spieler nacheinander auf seinem Handy, dass er direkt nach seinem Vorgänger dran ist.
+  Meldet jemand „Stimmt nicht“, sieht der Spielleiter einen Hinweis, korrigiert den Tisch und legt die
+  Reihenfolge erneut fest (oder überspringt die Bestätigung).
+- **Züge:** Wer am Zug ist, hat auf dem Handy einen Knopf **Zug beenden**; dann ist der nächste noch
+  lebende Spieler dran. Dashboard und Handys zeigen, wer am Zug ist, und die verbleibende Zeit. Läuft
+  die Zeit ab, zählt der Timer rot blinkend weiter – der Zug wird nicht automatisch beendet. In der
+  Konsole kann der Spielleiter Züge vor- und zurückschalten, den Timer neu starten und die Reihenfolge
+  mitten im Spiel neu bestätigen lassen.
 
 ## Verbindungsabbruch & Gerätewechsel
 

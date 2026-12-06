@@ -9,6 +9,7 @@
   let lastRound = null;
   let isAdmin = false;
   let drawing = false;
+  let clockOffset = 0; // server time − local time, for the turn timer
   const openCmd = new Set(); // admin rows with commander damage expanded
 
   // ---------------------------------------------------------------- QR
@@ -39,6 +40,7 @@
   socket.on('state', (s) => {
     const prevRound = lastRound;
     state = s;
+    clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     render();
     if (MODE !== 'admin' && prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
@@ -46,11 +48,27 @@
 
   function render() {
     const running = state.phase === 'running';
+    $('formatName').textContent = VL.formatLabel(state);
+    $('turnInfo').innerHTML = turnInfoHtml();
     $('lobby').classList.toggle('hidden', running);
     $('board').classList.toggle('hidden', !running);
     if (MODE !== 'admin') { if (running) renderBoard(); else renderLobby(); }
     if (MODE !== 'dash') { renderConsoleInfo(); renderAdmin(); }
   }
+
+  // ---------------------------------------------------------------- turn info (top bar)
+  function turnInfoHtml() {
+    const t = state.turn;
+    if (state.phase !== 'running' || !t || t.status === 'off' || VL.winner(state)) return '';
+    if (t.status === 'seating') return 'Sitzordnung wird festgelegt …';
+    if (t.status === 'confirm') {
+      const p = VL.confirmPlayer(state);
+      return `Sitzordnung bestätigen: <b>${VL.esc(p ? p.name : '–')}</b> (${t.confirmed + 1}/${t.order.length})`;
+    }
+    const p = VL.activePlayer(state);
+    return `Runde ${t.number} · <b>${VL.esc(p ? p.name : '–')}</b> ist am Zug<span class="tt" data-turn-timer></span>`;
+  }
+  setInterval(() => VL.tickTimers(state, clockOffset), 250);
 
   // ---------------------------------------------------------------- console status (/admin)
   function renderConsoleInfo() {
@@ -94,12 +112,46 @@
   // Font size for browsers without container query units (older smart-TV browsers).
   const fallbackFs = (w, h, cols, rows) => Math.round(Math.min(h / rows * 0.42, w / cols * 0.36)) + 'px';
 
+  // Grid cell for every player so the tiles follow the seating around the table:
+  // seated players go to the cells closest to their seat, everybody else fills up in join order.
+  let placeCache = { key: null, map: null };
+  function tablePlacement(cols, rows) {
+    const ids = new Set(state.players.map((p) => p.id));
+    const seated = state.table.seats.filter((x) => x.pid && ids.has(x.pid));
+    if (!seated.length) return null;
+    const key = JSON.stringify([cols, rows, seated.map((x) => [x.pid, x.x, x.y]), [...ids]]);
+    if (placeCache.key === key) return placeCache.map;
+    const cells = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push({ r, c, x: (c + 0.5) / cols, y: (r + 0.5) / rows });
+    // At most 8 players and 8 cells: trying every assignment is cheap.
+    let best = null, bestCost = Infinity;
+    const used = cells.map(() => false), pick = [];
+    (function dfs(i, cost) {
+      if (cost >= bestCost) return;
+      if (i === seated.length) { bestCost = cost; best = pick.slice(); return; }
+      for (let k = 0; k < cells.length; k++) {
+        if (used[k]) continue;
+        used[k] = true; pick[i] = k;
+        dfs(i + 1, cost + (cells[k].x - seated[i].x) ** 2 + (cells[k].y - seated[i].y) ** 2);
+        used[k] = false;
+      }
+    })(0, 0);
+    const map = {};
+    seated.forEach((x, i) => { map[x.pid] = cells[best[i]]; });
+    const free = cells.filter((_, k) => !best.includes(k));
+    state.players.forEach((p) => { if (!map[p.id]) map[p.id] = free.shift(); });
+    placeCache = { key, map };
+    return map;
+  }
+
   function renderBoard() {
     const board = $('board');
     const W = board.clientWidth || innerWidth;
     const H = board.clientHeight || innerHeight - 70;
     const win = VL.winner(state);
     const winIds = new Set(win ? win.players.map((p) => p.id) : []);
+    const active = win ? null : VL.activePlayer(state);
+    let place = null; // player id -> grid cell
 
     // Keep existing tiles so the life change animation can compare values.
     const prev = {};
@@ -121,10 +173,14 @@
       let flash = '';
       if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
       if (flash === 'down') hits.push([p.id, prev[p.id] - p.life]);
-      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="--c:${hex};--t:${VL.textOn(hex)}">
+      const isActive = active && active.id === p.id;
+      const cell = place && place[p.id];
+      const pos = cell ? `grid-row:${cell.r + 1};grid-column:${cell.c + 1};` : '';
+      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
           <span class="tile-name">${VL.esc(p.name)}</span>
-          ${isStart ? '<span class="badge">Startspieler</span>' : ''}
+          ${isActive ? '<span class="badge turn">▶ Am Zug <span data-turn-timer></span></span>' : ''}
+          ${isStart && !isActive ? '<span class="badge">Startspieler</span>' : ''}
           ${p.connected ? '' : '<span class="badge off">offline</span>'}
         </div>
         <div class="life">${p.life}</div>
@@ -142,6 +198,7 @@
       board.style.setProperty('--cols', cols);
       board.style.setProperty('--rows', rows);
       board.style.setProperty('--fs', fallbackFs(W, H, cols, rows));
+      place = tablePlacement(cols, rows);
       board.innerHTML = state.players.map(tile).join('');
     } else {
       // One framed box per team; players without a team get their own unframed box.
@@ -172,6 +229,7 @@
       });
     }
     renderWinner(win);
+    VL.tickTimers(state, clockOffset);
   }
 
   // ---------------------------------------------------------------- winner
@@ -387,12 +445,20 @@
       renderAdmin();
     };
 
+    $('setFormat').innerHTML = state.formats
+      .map((f) => `<option value="${f.id}" ${f.id === state.settings.format ? 'selected' : ''}>${VL.esc(f.name)}${f.life ? ` – ${f.life} Leben` : ''}</option>`)
+      .join('');
+    $('setFormat').onchange = (e) => send('admin:settings', { format: e.target.value });
     $('setLife').value = state.settings.startingLife;
     $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setBlood').checked = state.settings.bloodFx !== false;
     $('setBlood').onchange = (e) => send('admin:settings', { bloodFx: e.target.checked });
+    const tt = state.settings.turnTimer;
+    $('setTimer').value = tt === null || tt === undefined ? '' : String(tt);
+    $('setTimer').onchange = (e) => send('admin:settings', { turnTimer: e.target.value === '' ? null : Number(e.target.value) });
+    renderTable();
 
     if (!state.players.length) {
       $('adminPlayers').innerHTML = '<p class="hint">Noch keine Spieler angemeldet.</p>';
@@ -465,6 +531,145 @@
       el.onclick = () => send('admin:kick', { id: el.dataset.kick }, `${p ? p.name : 'Spieler'} wirklich entfernen?`);
     });
   }
+  // ---------------------------------------------------------------- table editor (console)
+  let tblSel = null; // player id picked for placing
+  let tblDrag = null; // seat being moved with the mouse
+  const pname = (id) => { const p = state.players.find((x) => x.id === id); return p ? p.name : '?'; };
+
+  function renderTable() {
+    if (tblDrag) return; // don't pull the seat away under the mouse
+    const tbl = $('tbl');
+    const t = state.turn;
+    if (tblSel && !state.players.some((p) => p.id === tblSel)) tblSel = null;
+    tbl.className = 'tbl shape-' + state.table.shape;
+    $('tblShape').value = state.table.shape;
+    const num = {};
+    VL.seatOrder(state.table).forEach((x, i) => { num[x.index] = i + 1; });
+    const active = VL.activePlayer(state);
+    tbl.innerHTML = '<div class="tbl-top"><span>im Uhrzeigersinn ↻</span></div>' + state.table.seats.map((x, i) => {
+      const p = x.pid && state.players.find((o) => o.id === x.pid);
+      const hex = p ? VL.colorHex(state, p.color) : '';
+      const cls = ['seat', p ? 'taken' : 'empty', p && p.id === tblSel ? 'sel' : '', p && active && p.id === active.id ? 'active' : ''].join(' ');
+      return `<div class="${cls}" data-seat="${i}" style="left:${x.x * 100}%;top:${x.y * 100}%;${p ? `background:${hex};color:${VL.textOn(hex)}` : ''}">
+        <span class="seat-no">${num[i]}</span>
+        <span class="seat-name">${p ? VL.esc(p.name) : 'frei'}</span>
+        ${p && p.id === state.startPlayerId && state.phase === 'running' ? '<span class="seat-star" title="Startspieler">★</span>' : ''}
+      </div>`;
+    }).join('');
+
+    const seated = new Set(state.table.seats.map((x) => x.pid));
+    const free = state.players.filter((p) => !seated.has(p.id));
+    $('tblFree').innerHTML = !state.players.length ? '' : free.length
+      ? '<div class="tbl-free-title">Noch ohne Platz:</div>' + free.map((p) => {
+          const hex = VL.colorHex(state, p.color);
+          return `<button class="free-chip ${p.id === tblSel ? 'sel' : ''}" data-free="${p.id}" style="background:${hex};color:${VL.textOn(hex)}">${VL.esc(p.name)}</button>`;
+        }).join('')
+      : '<div class="tbl-ok">✓ Alle Spieler sitzen am Tisch.</div>';
+
+    $('tblHint').innerHTML = tblSel
+      ? `<b>${VL.esc(pname(tblSel))}</b> ausgewählt – jetzt auf einen Platz klicken (ein besetzter Platz wird getauscht).
+         ${seated.has(tblSel) ? '<button class="mini" id="tblUnseat">Vom Platz nehmen</button>' : ''}`
+      : 'Spieler anklicken, dann einen Platz. Plätze lassen sich mit der Maus an ihre echte Position ziehen. Gespielt wird im Uhrzeigersinn: Platz 1 → 2 → 3 …';
+
+    $('turnPanel').innerHTML = turnPanelHtml(t);
+
+    tbl.querySelectorAll('.seat').forEach((el) => { el.onpointerdown = (e) => seatDown(e, el); });
+    $('tblFree').querySelectorAll('[data-free]').forEach((el) => {
+      el.onclick = () => { tblSel = tblSel === el.dataset.free ? null : el.dataset.free; renderTable(); };
+    });
+    if ($('tblUnseat')) $('tblUnseat').onclick = () => {
+      const i = state.table.seats.findIndex((x) => x.pid === tblSel);
+      tblSel = null;
+      if (i >= 0) send('admin:seat', { seat: i, pid: null });
+    };
+    $('turnPanel').querySelectorAll('[data-turn]').forEach((el) => {
+      el.onclick = () => send('admin:turn', { action: el.dataset.turn }, el.dataset.confirm || null);
+    });
+    VL.tickTimers(state, clockOffset);
+  }
+
+  function orderList(t, mode) {
+    return `<ol class="order">${t.order.map((id, i) => {
+      const mark = mode === 'confirm' ? (i < t.confirmed ? '✓' : i === t.confirmed ? '…' : '') : (i === t.active ? '▶' : '');
+      const cls = mode === 'confirm' ? (i < t.confirmed ? 'done' : i === t.confirmed ? 'now' : '') : (i === t.active ? 'now' : '');
+      return `<li class="${cls}"><span>${VL.esc(pname(id))}</span><b>${mark}</b></li>`;
+    }).join('')}</ol>`;
+  }
+
+  function turnPanelHtml(t) {
+    if (!VL.turnsOn(state)) {
+      return '<p class="hint">Rundentimer ist aus – Züge werden nicht verfolgt. Die Sitzordnung bestimmt trotzdem die Anordnung auf dem Dashboard.</p>';
+    }
+    if (state.phase !== 'running') {
+      return '<p class="hint">Plätze am besten schon jetzt festlegen. Nach der Auslosung des Startspielers bestätigen die Spieler die Reihenfolge nacheinander auf ihrem Handy.</p>';
+    }
+    if (VL.winner(state)) return '<p class="hint">Partie entschieden – keine Züge mehr.</p>';
+    const complete = VL.seatingComplete(state);
+    if (t.status === 'seating') {
+      return `${t.issue ? `<p class="warn">⚠ ${VL.esc(t.issue.by)} meldet: Reihenfolge stimmt nicht${t.issue.after ? ` (sitzt nicht direkt nach ${VL.esc(t.issue.after)})` : ''}.</p>` : ''}
+        <p>Sitzordnung prüfen, dann festlegen. Danach bestätigen die Spieler nacheinander auf ihrem Handy.</p>
+        <button class="btn primary" data-turn="fixOrder" ${complete ? '' : 'disabled'}>Reihenfolge festlegen</button>
+        ${complete ? '' : '<p class="hint">Erst alle Spieler auf einen Platz setzen.</p>'}`;
+    }
+    if (t.status === 'confirm') {
+      return `<p>Die Spieler bestätigen die Reihenfolge – gerade ist <b>${VL.esc(pname(t.order[t.confirmed]))}</b> dran (${t.confirmed + 1}/${t.order.length}).</p>
+        ${orderList(t, 'confirm')}
+        <button class="btn" data-turn="skipConfirm">Bestätigung überspringen</button>`;
+    }
+    return `<p class="turn-now">Runde ${t.number} · <b>${VL.esc(pname(t.order[t.active]))}</b> ist am Zug <span class="tt" data-turn-timer></span></p>
+      ${orderList(t, 'run')}
+      <div class="turn-btns">
+        <button class="btn" data-turn="prev">◀ Zurück</button>
+        <button class="btn primary" data-turn="next">Zug beenden ▶</button>
+        ${state.settings.turnTimer > 0 ? '<button class="btn" data-turn="restartTimer">Timer neu starten</button>' : ''}
+        <button class="btn ghost" data-turn="fixOrder" data-confirm="Sitzordnung neu bestätigen lassen? Es geht danach mit dem aktuellen Spieler weiter." ${complete ? '' : 'disabled'}>Reihenfolge neu bestätigen</button>
+      </div>`;
+  }
+
+  function seatDown(e, el) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const i = Number(el.dataset.seat);
+    tblDrag = { i, x0: e.clientX, y0: e.clientY, moved: false };
+    el.setPointerCapture(e.pointerId);
+    el.onpointermove = (ev) => {
+      if (!tblDrag) return;
+      if (!tblDrag.moved && Math.hypot(ev.clientX - tblDrag.x0, ev.clientY - tblDrag.y0) < 5) return;
+      tblDrag.moved = true;
+      el.classList.add('dragging');
+      const r = $('tbl').getBoundingClientRect();
+      tblDrag.nx = Math.min(0.97, Math.max(0.03, (ev.clientX - r.left) / r.width));
+      tblDrag.ny = Math.min(0.97, Math.max(0.03, (ev.clientY - r.top) / r.height));
+      el.style.left = tblDrag.nx * 100 + '%';
+      el.style.top = tblDrag.ny * 100 + '%';
+    };
+    el.onpointerup = el.onpointercancel = () => {
+      const d = tblDrag;
+      tblDrag = null;
+      el.onpointermove = el.onpointerup = el.onpointercancel = null;
+      if (!d) return;
+      if (d.moved) send('admin:seatPos', { seat: d.i, x: d.nx, y: d.ny });
+      else clickSeat(d.i);
+    };
+  }
+
+  function clickSeat(i) {
+    const seat = state.table.seats[i];
+    if (tblSel) {
+      if (seat.pid !== tblSel) send('admin:seat', { seat: i, pid: tblSel });
+      tblSel = null;
+      renderTable();
+    } else if (seat.pid) {
+      tblSel = seat.pid;
+      renderTable();
+    }
+  }
+
+  $('tblShape').onchange = (e) => send('admin:table', { shape: e.target.value });
+  $('tblAuto').onclick = () => send('admin:table', { action: 'autofill' });
+  $('tblClear').onclick = () => send('admin:table', { action: 'clear' }, 'Alle Plätze leeren?');
+  $('tblRelayout').onclick = () => send('admin:table', { action: 'relayout' });
+
   // ---------------------------------------------------------------- reconnect (seat takeover)
   let claimFor = null;
   function showClaim(id) {
