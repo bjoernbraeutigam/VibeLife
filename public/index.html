@@ -124,6 +124,18 @@
           <div class="adm-fields">
             <label class="adm-field"><span>Format</span><select id="setFormat"></select></label>
             <label class="adm-field"><span>Startlebenspunkte</span><input id="setLife" type="number" min="1" max="999"></label>
+            <label class="adm-field"><span>Rundentimer</span>
+              <select id="setTimer">
+                <option value="">Aus</option>
+                <option value="0">Zugwechsel ohne Zeitlimit</option>
+                <option value="60">1 Minute pro Zug</option>
+                <option value="120">2 Minuten pro Zug</option>
+                <option value="180">3 Minuten pro Zug</option>
+                <option value="300">5 Minuten pro Zug</option>
+                <option value="600">10 Minuten pro Zug</option>
+                <option value="900">15 Minuten pro Zug</option>
+              </select>
+            </label>
             <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
             <label class="check"><input id="setAnim" type="checkbox"> Animationen aktiviert</label>
           </div>
@@ -138,20 +150,6 @@
             <option value="square">Quadratisch</option>
           </select>
         </label>
-        <label>Rundentimer
-          <select id="setTimer">
-            <option value="">Aus</option>
-            <option value="0">Zugwechsel ohne Zeitlimit</option>
-            <option value="60">1 Minute pro Zug</option>
-            <option value="120">2 Minuten pro Zug</option>
-            <option value="180">3 Minuten pro Zug</option>
-            <option value="300">5 Minuten pro Zug</option>
-            <option value="600">10 Minuten pro Zug</option>
-            <option value="900">15 Minuten pro Zug</option>
-          </select>
-        </label>
-      </div>
-      <div class="tbl-tools">
         <button class="mini wide" id="tblAuto" title="Freie Plätze in Beitrittsreihenfolge besetzen">Freie Plätze automatisch besetzen</button>
         <button class="mini wide" id="tblClear">Alle Plätze leeren</button>
         <button class="mini wide" id="tblRelayout" title="Plätze wieder gleichmäßig um den Tisch verteilen">Plätze neu verteilen</button>
