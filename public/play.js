@@ -202,6 +202,16 @@
     lastLife = p.life;
     $('gDead').classList.toggle('hidden', !VL.isDead(p, state));
 
+    // Overview of everyone's life total, in seating (join) order.
+    $('gOverview').innerHTML = state.players.map((o) => {
+      const oh = VL.colorHex(state, o.color);
+      const cls = ['ov-chip', o.id === p.id ? 'me' : '', VL.isDead(o, state) ? 'dead' : '', o.id === state.startPlayerId ? 'start' : ''].join(' ');
+      return `<div class="${cls}" style="--oc:${oh};--ot:${VL.textOn(oh)}">
+        <span class="ov-name">${o.id === state.startPlayerId ? '★ ' : ''}${VL.esc(o.name)}</span>
+        <span class="ov-life">${o.life}</span>
+      </div>`;
+    }).join('');
+
     const others = state.players.filter((o) => o.id !== p.id);
     $('gCmd').innerHTML = others.length
       ? others.map((o) => {
