@@ -99,7 +99,11 @@
       <p id="pinError" class="error"></p>
     </div>
     <div id="adminView" class="hidden">
-      <h2>Spielleiter</h2>
+      <div class="adm-head">
+        <h2>Spielleiter</h2>
+        <button class="btn ghost" id="logoutBtn">Abmelden</button>
+      </div>
+      <p id="adminError" class="error"></p>
       <!-- After a server restart: continue the saved session or start a new one -->
       <div id="restoreBox" class="restore-box hidden">
         <h3>Server wurde neu gestartet</h3>
@@ -110,16 +114,30 @@
         </div>
         <p class="hint">Bis zur Entscheidung warten Dashboard und Handys. Einstellungen wie Format und Rundentimer bleiben in beiden Fällen erhalten.</p>
       </div>
-      <div class="admin-actions" id="adminActions"></div>
-      <div class="admin-settings">
-        <label>Format
-          <select id="setFormat"></select>
+      <div class="adm-grid">
+        <section class="adm-card">
+          <h3>Partie</h3>
+          <div class="admin-actions" id="adminActions"></div>
+        </section>
+        <section class="adm-card">
+          <h3>Einstellungen</h3>
+          <div class="adm-fields">
+            <label class="adm-field"><span>Format</span><select id="setFormat"></select></label>
+            <label class="adm-field"><span>Startlebenspunkte</span><input id="setLife" type="number" min="1" max="999"></label>
+            <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
+            <label class="check"><input id="setAnim" type="checkbox"> Animationen aktiviert</label>
+          </div>
+        </section>
+      </div>
+      <h3>Tisch &amp; Zugreihenfolge</h3>
+      <div class="tbl-tools">
+        <label>Tischform
+          <select id="tblShape">
+            <option value="round">Rund</option>
+            <option value="rect">Rechteckig (lange Seiten)</option>
+            <option value="square">Quadratisch</option>
+          </select>
         </label>
-        <label>Startlebenspunkte
-          <input id="setLife" type="number" min="1" max="999">
-        </label>
-        <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
-        <label class="check"><input id="setBlood" type="checkbox"> Animationen auf dem Dashboard (Blut bei Schaden, Funken bei Lebensgewinn)</label>
         <label>Rundentimer
           <select id="setTimer">
             <option value="">Aus</option>
@@ -133,15 +151,7 @@
           </select>
         </label>
       </div>
-      <h3>Tisch &amp; Zugreihenfolge</h3>
       <div class="tbl-tools">
-        <label>Tischform
-          <select id="tblShape">
-            <option value="round">Rund</option>
-            <option value="rect">Rechteckig (lange Seiten)</option>
-            <option value="square">Quadratisch</option>
-          </select>
-        </label>
         <button class="mini wide" id="tblAuto" title="Freie Plätze in Beitrittsreihenfolge besetzen">Freie Plätze automatisch besetzen</button>
         <button class="mini wide" id="tblClear">Alle Plätze leeren</button>
         <button class="mini wide" id="tblRelayout" title="Plätze wieder gleichmäßig um den Tisch verteilen">Plätze neu verteilen</button>
@@ -156,7 +166,13 @@
       </div>
       <h3>Spieler</h3>
       <div id="adminPlayers" class="admin-players"></div>
-      <p id="adminError" class="error"></p>
+      <section class="adm-danger">
+        <div>
+          <h3>Alles zurücksetzen</h3>
+          <p>Beendet die Partie und meldet alle Spieler ab. Einstellungen bleiben erhalten.</p>
+        </div>
+        <button class="btn danger" id="resetAllBtn">Alles zurücksetzen</button>
+      </section>
     </div>
   </div>
 </div>

@@ -243,7 +243,7 @@
       }).join('');
     }
 
-    if (state.settings.bloodFx !== false) {
+    if (state.settings.animations !== false) {
       hits.forEach(([id, change]) => {
         const el = board.querySelector(`.tile[data-id="${id}"]`);
         if (!el || !fxAllowed(id, change < 0 ? 'splat' : 'heal')) return;
@@ -505,15 +505,13 @@
           ['admin:restart', 'Neue Partie (gleiche Spieler)', 'primary', 'Neue Partie starten? Lebenspunkte werden zurückgesetzt und der Startspieler neu ausgelost.'],
           ['admin:rerollStart', 'Startspieler neu auslosen', '', null],
           ['admin:toLobby', 'Zurück zur Lobby', '', 'Zurück zur Lobby? Lebenspunkte werden zurückgesetzt, Spieler bleiben angemeldet.'],
-          ['admin:resetAll', 'Alles zurücksetzen', 'danger', 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.'],
         ]
       : [
           ['admin:start', `Spiel starten (${state.players.length} Spieler)`, 'primary', null],
-          ['admin:resetAll', 'Alles zurücksetzen', 'danger', 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.'],
         ];
     $('adminActions').innerHTML = actions
       .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !state.players.length ? 'disabled' : ''}>${label}</button>`)
-      .join('') + '<button class="btn ghost" id="logoutBtn">Abmelden</button>';
+      .join('') + `<p class="hint adm-phase">${running ? 'Partie läuft' : 'Lobby – Spieler können beitreten'}</p>`;
     $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
       const [ev, , , conf] = actions[Number(b.dataset.act)];
       b.onclick = () => send(ev, {}, conf);
@@ -524,6 +522,7 @@
       socket.emit('admin:auth', { pin: '' });
       renderAdmin();
     };
+    $('resetAllBtn').onclick = () => send('admin:resetAll', {}, 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.');
 
     $('setFormat').innerHTML = state.formats
       .map((f) => `<option value="${f.id}" ${f.id === state.settings.format ? 'selected' : ''}>${VL.esc(f.name)}${f.life ? ` – ${f.life} Leben` : ''}</option>`)
@@ -533,8 +532,8 @@
     $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
-    $('setBlood').checked = state.settings.bloodFx !== false;
-    $('setBlood').onchange = (e) => send('admin:settings', { bloodFx: e.target.checked });
+    $('setAnim').checked = state.settings.animations !== false;
+    $('setAnim').onchange = (e) => send('admin:settings', { animations: e.target.checked });
     const tt = state.settings.turnTimer;
     $('setTimer').value = tt === null || tt === undefined ? '' : String(tt);
     $('setTimer').onchange = (e) => send('admin:settings', { turnTimer: e.target.value === '' ? null : Number(e.target.value) });

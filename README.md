@@ -86,7 +86,7 @@ ist man automatisch wieder im Spiel.
 - Format wählen (Commander 40, Pauper Commander 30, Brawl 25, Duel Commander, Oathbreaker, Standard,
   Pioneer, Modern, Legacy, Vintage, Pauper und Limited je 20) – setzt die Startlebenspunkte; oder eine
   eigene Lebenszahl eintragen (Standard: Commander, 40)
-- Animationen auf dem Dashboard ein-/ausschalten (Standard: an): Blutspritzer bei Schaden, aufsteigende
+- **Animationen aktiviert** (Standard: an): ein Schalter für alle Dashboard-Animationen – Blutspritzer bei Schaden, aufsteigende
   grüne Funken bei Lebensgewinn. Damit das Dashboard flüssig bleibt, sind höchstens 6 Effekte je Art
   gleichzeitig zu sehen (2 pro Spieler, höchstens einer alle 250 ms); ältere werden dafür entfernt.
 - Pro Spieler: Name, Farbe, Avatar und Team ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
