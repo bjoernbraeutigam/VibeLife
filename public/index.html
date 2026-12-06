@@ -35,7 +35,7 @@
     <div class="lobby-players">
       <h2>Spieler <span id="lobbyCount"></span></h2>
       <ul id="lobbyList"></ul>
-      <p class="hint">Warte auf den Spielleiter …</p>
+      <p class="hint" id="lobbyHint">Warte auf den Spielleiter …</p>
     </div>
   </section>
 
@@ -100,6 +100,16 @@
     </div>
     <div id="adminView" class="hidden">
       <h2>Spielleiter</h2>
+      <!-- After a server restart: continue the saved session or start a new one -->
+      <div id="restoreBox" class="restore-box hidden">
+        <h3>Server wurde neu gestartet</h3>
+        <p id="restoreText"></p>
+        <div class="restore-btns">
+          <button class="btn primary" id="restoreYes">Letzte Session wiederherstellen</button>
+          <button class="btn" id="restoreNo">Neue Session starten</button>
+        </div>
+        <p class="hint">Bis zur Entscheidung warten Dashboard und Handys. Einstellungen wie Format und Rundentimer bleiben in beiden Fällen erhalten.</p>
+      </div>
       <div class="admin-actions" id="adminActions"></div>
       <div class="admin-settings">
         <label>Format

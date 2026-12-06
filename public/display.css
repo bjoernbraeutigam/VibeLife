@@ -237,3 +237,11 @@ body.mode-admin .console-info { display: grid; grid-template-columns: repeat(aut
 .order li span { display: inline-block; min-width: 8rem; }
 .order li.done { color: #6fdc8c; }
 .order li.now { color: #fff; font-weight: 800; }
+
+/* ---------- restore after restart */
+.restore-box { background: #2a2210; border: 2px solid #f5b301; border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
+.restore-box h3 { color: #f5b301 !important; margin: 0 0 .5rem !important; }
+.restore-box p { margin: .4rem 0; color: #eee; }
+.restore-btns { display: flex; flex-wrap: wrap; gap: .6rem; margin: .8rem 0 .4rem; }
+#adminView.restore-pending > :not(h2):not(#restoreBox):not(.error) { display: none !important; }
+#lobbyHint.restore { color: #f5b301; font-weight: 700; }
