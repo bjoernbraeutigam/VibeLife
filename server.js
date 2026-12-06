@@ -41,7 +41,7 @@ const COLOR_IDS = new Set(PALETTE.map((c) => c.id));
 function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
-    settings: { startingLife: 40, cmdAffectsLife: true },
+    settings: { startingLife: 40, cmdAffectsLife: true, bloodFx: true },
     players: [], // { id, token, name, color, life, cmd: { [fromId]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
@@ -421,7 +421,7 @@ io.on('connection', (socket) => {
     changeCmd(p, fromId, d);
   });
 
-  adminOn('admin:settings', ({ startingLife, cmdAffectsLife }) => {
+  adminOn('admin:settings', ({ startingLife, cmdAffectsLife, bloodFx }) => {
     if (startingLife !== undefined) {
       const v = clampInt(startingLife, 1, 999);
       if (v === null) return 'Ungültige Startlebenspunkte.';
@@ -429,6 +429,7 @@ io.on('connection', (socket) => {
       if (state.phase === 'lobby') resetScores();
     }
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
+    if (bloodFx !== undefined) state.settings.bloodFx = !!bloodFx;
   });
 
   socket.on('disconnect', () => {

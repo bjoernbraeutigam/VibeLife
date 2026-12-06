@@ -145,3 +145,16 @@ body.mode-admin .console-info { display: grid; grid-template-columns: repeat(aut
 .tv-status.ok { color: #6fdc8c !important; }
 .tv-status.warn { color: #ffb74d !important; }
 .ci-card .url { font-family: ui-monospace, monospace; color: #889 !important; font-size: .85rem; overflow-wrap: anywhere; }
+
+/* ---------- blood splatter */
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.splat { position: absolute; overflow: visible; animation: splat-fade 3.3s ease-in forwards; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+.splat g { fill: #8a0707; }
+.splat .core { transform-box: fill-box; transform-origin: center; animation: splat-pop .18s cubic-bezier(.2,1.6,.4,1) both; }
+.splat .drop { animation: splat-fly .32s cubic-bezier(.1,.8,.3,1) both; }
+.splat .drip { transform-origin: top; transform-box: fill-box; animation: splat-drip 1.6s ease-in both; }
+@keyframes splat-pop { from { transform: scale(0); } }
+@keyframes splat-fly { from { transform: translate(0, 0) scale(.4); } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes splat-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes splat-fade { 0%, 65% { opacity: .85; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .splat, .splat * { animation-duration: .01s !important; } }
