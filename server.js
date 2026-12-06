@@ -78,7 +78,18 @@ function freshTurn() {
   return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, number: 0, issue: null };
 }
 
-let state = loadState();
+// A session saved before the restart that still has players waits here until the game master
+// chooses in the console whether to continue it or to start a new one: { state, savedAt }.
+let pendingRestore = null;
+let state = initialState();
+
+function initialState() {
+  const saved = loadState();
+  if (!saved) return freshState();
+  if (!saved.state.players.length) return saved.state; // nothing worth asking about, keep the settings
+  pendingRestore = saved;
+  return newSession(saved.state);
+}
 
 function loadState() {
   try {
@@ -89,10 +100,19 @@ function loadState() {
     if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
     const st = { ...base, ...s, settings };
     syncSeats(st);
-    return st;
+    return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
   } catch {
-    return freshState();
+    return null;
   }
+}
+
+// Empty session that keeps the game master's settings and table shape.
+function newSession(old) {
+  const st = freshState();
+  st.settings = old.settings;
+  st.round = old.round || 0;
+  st.table.shape = old.table.shape;
+  return st;
 }
 
 // Keep exactly one seat per player. When the count changes, the seats are laid out anew
@@ -193,6 +213,11 @@ function publicState() {
     turn: state.turn,
     serverNow: Date.now(),
     displays: displayCount(),
+    restore: pendingRestore && {
+      phase: pendingRestore.state.phase,
+      players: pendingRestore.state.players.map((p) => p.name),
+      savedAt: pendingRestore.savedAt,
+    },
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -329,7 +354,7 @@ function displayCount() {
 
 function broadcast() {
   io.emit('state', publicState());
-  scheduleSave();
+  if (!pendingRestore) scheduleSave(); // keep the saved session on disk until the decision
 }
 
 io.on('connection', (socket) => {
@@ -347,6 +372,8 @@ io.on('connection', (socket) => {
   // ---------- player
   socket.on('player:hello', (data, cb) => {
     const token = data && data.token;
+    // Until the game master decides, the phone keeps its login and waits.
+    if (pendingRestore) return ack(cb, { ok: false, pending: true });
     const p = token && state.players.find((x) => x.token === token);
     if (p) {
       sockets.set(socket.id, p.id);
@@ -378,6 +405,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('player:join', (data, cb) => {
+    if (pendingRestore) return ack(cb, { error: 'Der Spielleiter entscheidet gerade, ob die letzte Partie weitergeht. Bitte kurz warten.' });
     if (state.phase !== 'lobby') return ack(cb, { error: 'Das Spiel läuft bereits. Der Spielleiter muss erst zurück in die Lobby.' });
     if (state.players.length >= MAX_PLAYERS) return ack(cb, { error: `Maximal ${MAX_PLAYERS} Spieler.` });
     const name = cleanName(data && data.name);
@@ -480,11 +508,23 @@ io.on('connection', (socket) => {
   const adminOn = (event, handler) => {
     socket.on(event, (data, cb) => {
       if (!socket.data.isAdmin) return ack(cb, { error: 'Kein Adminzugang.' });
+      if (pendingRestore && event !== 'admin:restore') return ack(cb, { error: 'Erst entscheiden: letzte Session wiederherstellen oder neue starten.' });
       const err = handler(data || {});
       ack(cb, err ? { error: err } : { ok: true });
       broadcast();
     });
   };
+
+  // After a restart: continue the saved session or start a new one (keeping the settings).
+  adminOn('admin:restore', ({ restore }) => {
+    if (!pendingRestore) return 'Es gibt nichts wiederherzustellen.';
+    state = restore ? pendingRestore.state : newSession(pendingRestore.state);
+    pendingRestore = null;
+    sockets.clear();
+    claims.clear();
+    // Phones log in again: into their old seat, or onto the join screen of the new session.
+    setImmediate(() => io.emit('resession'));
+  });
 
   adminOn('admin:start', () => startGame());
 
@@ -715,6 +755,11 @@ function removePlayer(id) {
 }
 
 server.listen(PORT, () => {
+  if (pendingRestore) {
+    const r = pendingRestore.state;
+    console.log(`Gespeicherte Session gefunden (${r.players.length} Spieler, ${r.phase === 'running' ? 'Spiel lief' : 'Lobby'}).`);
+    console.log('  → In der Spielleiter-Konsole wählen: wiederherstellen oder neue Session starten.');
+  }
   const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
   console.log(`VibeLife läuft.`);
   console.log(`  Spielleiter (Laptop):  http://localhost:${PORT}/admin`);

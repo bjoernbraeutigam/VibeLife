@@ -16,7 +16,7 @@
   let claimCode = new URLSearchParams(location.search).get('claim');
   if (claimCode) history.replaceState(null, '', location.pathname);
 
-  const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen', 'noticeScreen'];
+  const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen', 'noticeScreen', 'restoreScreen'];
   function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
   const me = () => state && state.players.find((p) => p.id === myId);
@@ -57,6 +57,7 @@
     const token = localStorage.getItem(TOKEN_KEY);
     socket.emit('player:hello', { token }, (r) => {
       if (r.ok) myId = r.id;
+      else if (r.pending) myId = null; // keep the login until the game master has decided
       else { myId = null; localStorage.removeItem(TOKEN_KEY); }
       helloDone = true;
       render();
@@ -64,9 +65,12 @@
   }
   socket.on('disconnect', () => show('connecting'));
   socket.on('state', (s) => {
+    // Session just restored or replaced: show "connecting" until the phone has logged in again.
+    if (state && state.restore && !s.restore) helloDone = false;
     state = s;
     clockOffset = s.serverNow - Date.now();
-    if (myId && !me()) forget();
+    if (s.restore) myId = null; // server restarted: keep the login, wait for the game master
+    else if (myId && !me()) forget();
     render();
   });
   socket.on('replaced', () => {
@@ -74,6 +78,8 @@
     notice = { title: 'Platz übertragen', text: 'Der Spielleiter hat deinen Platz auf ein anderes Gerät übertragen. Hier bist du jetzt abgemeldet.' };
     render();
   });
+  // The game master restored the old session or started a new one: log in again.
+  socket.on('resession', () => { helloDone = false; hello(); });
   socket.on('kicked', () => { if (myId) forget(); render(); });
 
   function forget() {
@@ -91,6 +97,10 @@
       $('noticeText').textContent = notice.text;
       document.documentElement.style.removeProperty('--c');
       return show('noticeScreen');
+    }
+    if (state.restore) {
+      document.documentElement.style.removeProperty('--c');
+      return show('restoreScreen');
     }
     const p = me();
     if (!p) {

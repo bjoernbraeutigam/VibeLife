@@ -111,6 +111,15 @@ Das gewählte Format steht in der Titelleiste von Dashboard und Konsole.
   Konsole kann der Spielleiter Züge vor- und zurückschalten, den Timer neu starten und die Reihenfolge
   mitten im Spiel neu bestätigen lassen.
 
+## Serverneustart
+
+Der Spielstand wird laufend gespeichert. Startet der Server neu und gab es in der gespeicherten Session
+Spieler, fragt die Spielleiter-Konsole (nach der PIN), ob die **letzte Session wiederhergestellt** oder
+eine **neue Session gestartet** werden soll. Bis dahin zeigen Dashboard und Handys einen Hinweis und
+warten; die Handys bleiben angemeldet. Beim Wiederherstellen landet jeder automatisch wieder auf seinem
+Platz mit allen Punkten, bei einer neuen Session melden sich alle neu an. Einstellungen wie Format,
+Rundentimer und Tischform bleiben in beiden Fällen erhalten.
+
 ## Verbindungsabbruch & Gerätewechsel
 
 - Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; das Dashboard markiert ihn

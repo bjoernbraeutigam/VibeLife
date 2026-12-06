@@ -82,7 +82,9 @@
     const online = state.players.filter((p) => p.connected).length;
     const starter = state.players.find((p) => p.id === state.startPlayerId);
     const win = VL.winner(state);
-    $('gameStatus').textContent = state.phase === 'running'
+    $('gameStatus').textContent = state.restore
+      ? '⚠ Server neu gestartet – bitte unten wählen: letzte Session wiederherstellen oder neu starten.'
+      : state.phase === 'running'
       ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}${win ? ` · 🏆 ${VL.sideName(win)} hat gewonnen` : ''}`
       : `Lobby · ${state.players.length} / ${state.maxPlayers} Spieler angemeldet (${online} online)`;
   }
@@ -97,6 +99,10 @@
 
   // ---------------------------------------------------------------- lobby
   function renderLobby() {
+    $('lobbyHint').textContent = state.restore
+      ? 'Server wurde neu gestartet – der Spielleiter entscheidet gleich, ob die letzte Partie weitergeht.'
+      : 'Warte auf den Spielleiter …';
+    $('lobbyHint').classList.toggle('restore', !!state.restore);
     $('lobbyCount').textContent = `${state.players.length} / ${state.maxPlayers}`;
     const items = state.players.map((p) => {
       const hex = VL.colorHex(state, p.color);
@@ -438,6 +444,16 @@
     }
     renderAdmin.pending = false;
 
+    // After a restart nothing else can be done until the game master picks a session.
+    const r = state.restore;
+    $('adminView').classList.toggle('restore-pending', !!r);
+    $('restoreBox').classList.toggle('hidden', !r);
+    if (r) {
+      const when = new Date(r.savedAt).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+      $('restoreText').innerHTML = `Gespeicherte Session vom <b>${VL.esc(when)}</b>: ${r.phase === 'running' ? 'Partie lief' : 'Lobby'} mit ${r.players.length} Spieler${r.players.length === 1 ? '' : 'n'} (${r.players.map(VL.esc).join(', ')}).`;
+      return;
+    }
+
     const running = state.phase === 'running';
     const actions = running
       ? [
@@ -710,6 +726,9 @@
   // Close as soon as the code has been used, or if the player is gone.
   socket.on('claimed', ({ id }) => { if (id === claimFor) hideClaim(); });
   socket.on('state', (s) => { if (claimFor && !s.players.some((p) => p.id === claimFor)) hideClaim(); });
+
+  $('restoreYes').onclick = () => send('admin:restore', { restore: true });
+  $('restoreNo').onclick = () => send('admin:restore', { restore: false }, 'Neue Session starten? Die gespeicherte Partie und alle Anmeldungen werden verworfen.');
 
   $('setLife').addEventListener('blur', () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0));
 })();
