@@ -55,7 +55,8 @@ Beispiel: `ADMIN_PIN=4711 PORT=8080 npm start`
 ## Ablauf einer Partie
 
 1. **Anmelden:** Jeder Spieler scannt den QR-Code, gibt einen Namen (max. 28 Zeichen) ein
-   und wählt eine von 16 Farben. Jede Farbe kann nur einmal vergeben werden.
+   und wählt eine von 16 Farben sowie einen von 16 Avataren (Cartoon-Gesichter, angelehnt an bekannte
+   Commander wie Edgar Markov, Krenko oder The Ur-Dragon). Farbe und Avatar kann es nur einmal geben.
 2. **Starten:** Der Spielleiter gibt in der Konsole (oder auf der Anzeige unter **⚙ Spielleiter**)
    die PIN ein und klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Dashboard
    animiert angezeigt; auf den Smartphones erscheint „★ Du beginnst!“ bzw. der Name des Startspielers.
@@ -85,8 +86,10 @@ ist man automatisch wieder im Spiel.
 - Format wählen (Commander 40, Pauper Commander 30, Brawl 25, Duel Commander, Oathbreaker, Standard,
   Pioneer, Modern, Legacy, Vintage, Pauper und Limited je 20) – setzt die Startlebenspunkte; oder eine
   eigene Lebenszahl eintragen (Standard: Commander, 40)
-- Blut-Animation auf dem Dashboard ein-/ausschalten (Standard: an)
-- Pro Spieler: Name, Farbe und Team ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
+- Animationen auf dem Dashboard ein-/ausschalten (Standard: an): Blutspritzer bei Schaden, aufsteigende
+  grüne Funken bei Lebensgewinn. Damit das Dashboard flüssig bleibt, sind höchstens 6 Effekte je Art
+  gleichzeitig zu sehen (2 pro Spieler, höchstens einer alle 250 ms); ältere werden dafür entfernt.
+- Pro Spieler: Name, Farbe, Avatar und Team ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
 - Pro Spieler: **📱 Neu verbinden** (siehe unten)
 - **Tisch & Zugreihenfolge** festlegen und den optionalen **Rundentimer** einstellen (siehe unten)
 
@@ -122,8 +125,8 @@ Rundentimer und Tischform bleiben in beiden Fällen erhalten.
 
 ## Verbindungsabbruch & Gerätewechsel
 
-- Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; das Dashboard markiert ihn
-  als „offline“. Sein Smartphone verbindet sich automatisch neu und landet wieder auf seinem Platz.
+- Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; auf dem Dashboard
+  wechselt der Rahmen um seinen Avatar von grün (verbunden) auf rot (nicht verbunden). Sein Smartphone verbindet sich automatisch neu und landet wieder auf seinem Platz.
 - Kommt ein Spieler mit einem **neuen Gerät** zurück (oder wurden die Browserdaten gelöscht),
   klickt der Spielleiter beim Spieler auf **📱 Neu verbinden**. Es erscheint ein QR-Code: Wer ihn
   scannt, übernimmt den Platz mit allen Lebenspunkten und Commander-Schaden. Das bisherige Gerät

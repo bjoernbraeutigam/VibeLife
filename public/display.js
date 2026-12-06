@@ -59,6 +59,10 @@
     if (MODE !== 'dash') { renderConsoleInfo(); renderAdmin(); }
   }
 
+  // Avatar with a green (connected) or red (not connected) frame.
+  const avatar = (p, cls = '') =>
+    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${p.connected ? 'verbunden' : 'nicht verbunden'}">${VLAvatars.svg(p.avatar)}</span>`;
+
   // ---------------------------------------------------------------- turn info (top bar)
   function turnInfoHtml() {
     const t = state.turn;
@@ -107,9 +111,9 @@
     const items = state.players.map((p) => {
       const hex = VL.colorHex(state, p.color);
       return `<li style="--c:${hex};--t:${VL.textOn(hex)}">
+        ${avatar(p)}
         <span class="name">${VL.esc(p.name)}</span>
         ${p.team ? `<span class="lteam">Team ${p.team}</span>` : ''}
-        ${p.connected ? '' : '<span class="offline">offline</span>'}
       </li>`;
     });
     for (let i = state.players.length; i < state.maxPlayers; i++) items.push('<li class="empty">frei</li>');
@@ -174,7 +178,7 @@
     const prev = {};
     board.querySelectorAll('.tile').forEach((t) => { prev[t.dataset.id] = Number(t.dataset.life); });
 
-    const hits = []; // [playerId, lifeLost]
+    const hits = []; // [playerId, lifeChange]
     const tile = (p) => {
       const hex = VL.colorHex(state, p.color);
       const dead = VL.isDead(p, state);
@@ -189,16 +193,16 @@
       }).join('');
       let flash = '';
       if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
-      if (flash === 'down') hits.push([p.id, prev[p.id] - p.life]);
+      if (flash) hits.push([p.id, p.life - prev[p.id]]);
       const isActive = active && active.id === p.id;
       const cell = place && place[p.id];
       const pos = cell ? `grid-row:${cell.r + 1};grid-column:${cell.c + 1};` : '';
       return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
+          ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
           ${isActive ? '<span class="badge turn">▶ Am Zug <span data-turn-timer></span></span>' : ''}
           ${isStart && !isActive ? '<span class="badge">Startspieler</span>' : ''}
-          ${p.connected ? '' : '<span class="badge off">offline</span>'}
         </div>
         <div class="life">${p.life}</div>
         ${others.length ? `<div class="cmds">${cmd}</div>` : ''}
@@ -240,9 +244,11 @@
     }
 
     if (state.settings.bloodFx !== false) {
-      hits.forEach(([id, lost]) => {
+      hits.forEach(([id, change]) => {
         const el = board.querySelector(`.tile[data-id="${id}"]`);
-        if (el) splatter(el, lost);
+        if (!el || !fxAllowed(id, change < 0 ? 'splat' : 'heal')) return;
+        if (change < 0) splatter(el, id, -change);
+        else heal(el, id, change);
       });
     }
     renderWinner(win);
@@ -257,7 +263,7 @@
     if (!key || MODE === 'admin') { ov.classList.add('hidden'); shownWinner = null; return; }
     const chip = (p) => {
       const hex = VL.colorHex(state, p.color);
-      return `<span class="win-chip" style="background:${hex};color:${VL.textOn(hex)}">${VL.esc(p.name)}</span>`;
+      return `<span class="win-chip" style="background:${hex};color:${VL.textOn(hex)}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
     };
     $('winName').innerHTML = win.team
       ? `<div class="win-team">Team ${win.team}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
@@ -270,14 +276,36 @@
     }
   }
 
-  // ---------------------------------------------------------------- blood splatter
+  // ---------------------------------------------------------------- effects (blood / life gain)
   // Drawn in a fixed layer above the board, so re-rendering the tiles doesn't cut it off.
+  // Limits keep the dashboard smooth when life changes come in quickly.
+  const FX_MAX = 6; // effects of one kind on screen at once
+  const FX_PER_TILE = 2; // effects of one kind per player at once
+  const FX_GAP_MS = 250; // a new effect for the same player at most this often
+  const fxLast = {}; // `${kind}|${playerId}` -> time of the last effect
+  function fxAllowed(id, kind) {
+    const k = kind + '|' + id, now = performance.now();
+    if (fxLast[k] && now - fxLast[k] < FX_GAP_MS) return false;
+    fxLast[k] = now;
+    return true;
+  }
+  // Adds an effect element; the oldest ones make room when a limit is reached.
+  function addFx(el, kind, id, ms) {
+    const layer = $('fx');
+    const trim = (list, max) => { for (let i = 0; i <= list.length - max; i++) list[i].remove(); };
+    trim(layer.querySelectorAll(`.${kind}`), FX_MAX);
+    trim(layer.querySelectorAll(`.${kind}[data-pid="${id}"]`), FX_PER_TILE);
+    el.setAttribute('data-pid', id);
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  }
+
   const SVGNS = 'http://www.w3.org/2000/svg';
   const rnd = (a, b) => a + Math.random() * (b - a);
-  function splatter(tile, lost) {
+  function splatter(tile, id, lost) {
     const box = tile.getBoundingClientRect();
     const base = Math.min(box.width, box.height);
-    const count = Math.min(1 + Math.floor(lost / 5), 3);
+    const count = Math.min(1 + Math.floor(lost / 5), 2);
     for (let n = 0; n < count; n++) {
       // Bigger hits make bigger splats.
       const R = base * Math.min(0.07 + lost * 0.008, 0.12) * rnd(0.75, 1.15);
@@ -323,9 +351,26 @@
         g.appendChild(drip);
       }
       svg.appendChild(g);
-      $('fx').appendChild(svg);
-      setTimeout(() => svg.remove(), 3400 + n * 90);
+      addFx(svg, 'splat', id, 3400 + n * 90);
     }
+  }
+
+  // Life gain: green sparks and plus signs rising from the life total.
+  function heal(tile, id, gained) {
+    const life = tile.querySelector('.life') || tile;
+    const box = life.getBoundingClientRect();
+    const size = Math.min(box.width, box.height);
+    const el = document.createElement('div');
+    el.className = 'heal';
+    Object.assign(el.style, { left: `${box.left + box.width / 2}px`, top: `${box.top + box.height / 2}px`, '--s': `${size}px` });
+    let html = '<span class="heal-ring"></span>';
+    const n = Math.min(5 + gained, 12);
+    for (let i = 0; i < n; i++) {
+      const plus = i % 3 === 0;
+      html += `<span class="${plus ? 'heal-plus' : 'heal-spark'}" style="--x:${rnd(-0.45, 0.45) * size}px;--y:${rnd(0.35, 0.75) * size}px;--d:${Math.round(rnd(0, 350))}ms;--z:${rnd(0.6, 1.2).toFixed(2)}">${plus ? '+' : ''}</span>`;
+    }
+    el.innerHTML = html;
+    addFx(el, 'heal', id, 1900);
   }
 
   // ---------------------------------------------------------------- start-player draw
@@ -516,9 +561,13 @@
         </div>`).join('');
       return `<div class="ap" style="--c:${hex}">
         <div class="ap-main">
-          <span class="swatch"></span>
+          ${avatar(p, 'ap-av')}
           <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
           <select data-color="${p.id}">${colorOpts}</select>
+          <select data-avatar="${p.id}" title="Avatar">${state.avatars.map((a) => {
+            const taken = state.players.some((o) => o.avatar === a.id && o.id !== p.id);
+            return `<option value="${a.id}" ${a.id === p.avatar ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.esc(a.name)}${taken ? ' (vergeben)' : ''}</option>`;
+          }).join('')}</select>
           <select data-team="${p.id}" title="Team">
             <option value="">Kein Team</option>
             ${Array.from({ length: state.maxTeams }, (_, i) => `<option value="${i + 1}" ${p.team === i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('')}
@@ -544,6 +593,7 @@
       el.onblur = () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0);
     });
     root.querySelectorAll('[data-color]').forEach((el) => { el.onchange = () => send('admin:edit', { id: el.dataset.color, color: el.value }); });
+    root.querySelectorAll('[data-avatar]').forEach((el) => { el.onchange = () => send('admin:edit', { id: el.dataset.avatar, avatar: el.value }); });
     root.querySelectorAll('[data-team]').forEach((el) => { el.onchange = () => send('admin:team', { id: el.dataset.team, team: el.value || null }); });
     root.querySelectorAll('[data-life]').forEach((el) => {
       const [id, d] = el.dataset.life.split('|');

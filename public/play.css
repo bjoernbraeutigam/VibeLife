@@ -30,6 +30,15 @@ input[type=text]:focus { outline: 2px solid #f5b301; }
 .swatch { aspect-ratio: 1; border: 0; border-radius: 14px; font-size: 1.6rem; font-weight: 900; transition: transform .1s; }
 .swatch.sel { box-shadow: 0 0 0 3px #0f1115, 0 0 0 6px #fff; transform: scale(1.05); }
 .swatch.taken { opacity: .2; }
+.avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.av-pick { aspect-ratio: 1; border: 0; padding: 0; border-radius: 50%; overflow: hidden; background: none; transition: transform .1s; }
+.av-pick svg, .me-av svg, .g-av svg { width: 100%; height: 100%; display: block; }
+.av-pick.sel { box-shadow: 0 0 0 3px #0f1115, 0 0 0 6px #f5b301; transform: scale(1.06); }
+.av-pick.taken { opacity: .2; filter: grayscale(1); }
+.me-av { width: 7rem; height: 7rem; border-radius: 50%; overflow: hidden; margin: 0 auto .6rem; box-shadow: 0 0 0 4px rgba(255,255,255,.85); }
+.g-name { display: flex; align-items: center; gap: .5rem; }
+.g-av { width: 2.2rem; height: 2.2rem; border-radius: 50%; overflow: hidden; flex: none; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+.g-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .error { color: #ff6b6b; min-height: 1.2em; margin: 0; }
 .big-btn { background: #f5b301; color: #111; border: 0; border-radius: 14px; padding: 1.1rem; font-size: 1.25rem; font-weight: 800; }
 .link-btn { background: none; border: 0; color: #99a; font-size: 1rem; padding: .5rem; }
