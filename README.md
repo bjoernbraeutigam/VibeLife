@@ -3,7 +3,7 @@
 Ein Lebenspunkte-Tracker für Magic-Commander-Partien mit bis zu 8 Spielern.
 Jeder Spieler meldet sich per QR-Code mit seinem Smartphone an und zählt dort seine
 Lebenspunkte und den erhaltenen Commander-Schaden. Ein großer Bildschirm (z. B. Fernseher)
-zeigt die Übersicht aller Spieler und enthält den Spielleiter-Zugang.
+zeigt die Übersicht aller Spieler; der Spielleiter steuert alles vom Laptop aus.
 
 ## Starten
 
