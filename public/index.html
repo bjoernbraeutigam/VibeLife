@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeLife – Anzeige</title>
+<link rel="stylesheet" href="/display.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">Vibe<span>Life</span></div>
+  <div id="status" class="status"></div>
+  <div class="console-title">Spielleiter-Konsole</div>
+  <button id="fsBtn" class="icon-btn" title="Vollbild">⛶ Vollbild</button>
+  <button id="adminBtn" class="icon-btn" title="Spielleiter">⚙ Spielleiter</button>
+</header>
+
+<main>
+  <!-- Lobby -->
+  <section id="lobby" class="lobby hidden">
+    <div class="qr-card">
+      <div id="qr" class="qr"></div>
+      <div class="qr-text">
+        <h1>Mit dem Smartphone scannen</h1>
+        <p>Name &amp; Farbe wählen und los geht's.</p>
+        <p class="url" id="joinUrl"></p>
+      </div>
+    </div>
+    <div class="lobby-players">
+      <h2>Spieler <span id="lobbyCount"></span></h2>
+      <ul id="lobbyList"></ul>
+      <p class="hint">Warte auf den Spielleiter …</p>
+    </div>
+  </section>
+
+  <!-- Running game -->
+  <section id="board" class="board hidden"></section>
+</main>
+
+<!-- Start-player draw overlay -->
+<div id="draw" class="draw hidden">
+  <div class="draw-inner">
+    <div class="draw-label">Wer beginnt?</div>
+    <div id="drawName" class="draw-name"></div>
+  </div>
+</div>
+
+<!-- Admin -->
+<div id="adminModal" class="modal hidden">
+  <div class="modal-box">
+    <button class="close" data-close>✕</button>
+    <!-- Only in console mode (/admin): how to bring up the TV, live status -->
+    <div id="consoleInfo" class="console-info">
+      <div class="ci-card">
+        <h3>Fernseher</h3>
+        <p>Im Browser des Fernsehers diese Adresse öffnen:</p>
+        <p class="tv-url" id="tvUrl"></p>
+        <p id="tvStatus" class="tv-status"></p>
+      </div>
+      <div class="ci-card ci-join">
+        <div id="consoleQr" class="qr small-qr"></div>
+        <div>
+          <h3>Spieler</h3>
+          <p>QR-Code auf dem Fernseher scannen – oder hier:</p>
+          <p class="url" id="consoleJoinUrl"></p>
+        </div>
+      </div>
+      <div class="ci-card">
+        <h3>Spielstand</h3>
+        <p id="gameStatus"></p>
+      </div>
+    </div>
+    <div id="pinView">
+      <h2>Spielleiter</h2>
+      <form id="pinForm">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+        <button class="btn primary" type="submit">Anmelden</button>
+      </form>
+      <p id="pinError" class="error"></p>
+    </div>
+    <div id="adminView" class="hidden">
+      <h2>Spielleiter</h2>
+      <div class="admin-actions" id="adminActions"></div>
+      <div class="admin-settings">
+        <label>Startlebenspunkte
+          <input id="setLife" type="number" min="1" max="999">
+        </label>
+        <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
+      </div>
+      <h3>Spieler</h3>
+      <div id="adminPlayers" class="admin-players"></div>
+      <p id="adminError" class="error"></p>
+    </div>
+  </div>
+</div>
+
+<!-- Reconnect a player on a new device -->
+<div id="claimModal" class="modal hidden">
+  <div class="modal-box claim-box">
+    <button class="close" data-close-claim>✕</button>
+    <h2>Neu verbinden: <span id="claimName"></span></h2>
+    <div id="claimQr" class="qr claim-qr"></div>
+    <p>Mit dem neuen Smartphone scannen – der Spieler übernimmt seinen Platz mit allen Punkten.</p>
+    <p class="hint">Das bisherige Gerät wird dabei abgemeldet. Der Code gilt einmal und <span id="claimMin"></span> Minuten lang.</p>
+    <p class="url" id="claimUrl"></p>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/common.js"></script>
+<script src="/display.js"></script>
+</body>
+</html>
