@@ -17,13 +17,29 @@ npm start
 Die Konsole zeigt die Adressen an, z. B.:
 
 ```
-Anzeige (TV):  http://192.168.1.20:3000/
-Spieler:       http://192.168.1.20:3000/play
-Admin-PIN:     1234
+Spielleiter (Laptop):  http://localhost:3000/admin
+Anzeige (Fernseher):   http://192.168.1.20:3000/tv
+Alles auf einem Gerät: http://192.168.1.20:3000/
+Spieler:               http://192.168.1.20:3000/play
+Admin-PIN:             1234
 ```
 
-1. Die **Anzeige-Adresse** auf dem Fernseher/Laptop öffnen.
-2. Die Smartphones müssen im **selben WLAN** sein und scannen den angezeigten QR-Code.
+Fernseher und Smartphones müssen im **selben WLAN/Netzwerk** wie der Laptop sein.
+
+### Aufbau mit Laptop + Fernseher (empfohlen)
+
+- **Laptop:** `http://localhost:3000/admin` öffnen – die **Spielleiter-Konsole**. Sie zeigt die
+  Adresse für den Fernseher, ob dieser verbunden ist, den Spielstand und alle Spielleiter-Funktionen.
+- **Fernseher:** Im Browser des Fernsehers die angezeigte `…/tv`-Adresse öffnen. Das ist die reine
+  Anzeige ohne Spielleiter-Knopf: QR-Code und Spielerliste vor dem Start, danach die Lebenspunkte
+  aller Spieler. Mit **⛶ Vollbild** lässt sie sich bildschirmfüllend schalten; Mauszeiger und Knopf
+  blenden sich nach 3 Sekunden aus. Ein Fernseher, der per HDMI am Laptop hängt, funktioniert genauso
+  (Browserfenster mit `/tv` auf den Fernseher ziehen).
+- **Smartphones:** scannen den QR-Code auf dem Fernseher (oder in der Konsole).
+
+### Alles auf einem Gerät
+
+`http://<adresse>:3000/` zeigt Anzeige und Spielleiter-Zugang (**⚙ Spielleiter**) zusammen.
 
 ### Einstellungen (Umgebungsvariablen)
 
@@ -40,8 +56,8 @@ Beispiel: `ADMIN_PIN=4711 PORT=8080 npm start`
 
 1. **Anmelden:** Jeder Spieler scannt den QR-Code, gibt einen Namen (max. 28 Zeichen) ein
    und wählt eine von 16 Farben. Jede Farbe kann nur einmal vergeben werden.
-2. **Starten:** Der Spielleiter öffnet auf der Anzeige **⚙ Spielleiter**, gibt die PIN ein und
-   klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Fernseher
+2. **Starten:** Der Spielleiter gibt in der Konsole (oder auf der Anzeige unter **⚙ Spielleiter**)
+   die PIN ein und klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Fernseher
    animiert angezeigt; auf den Smartphones erscheint „★ Du beginnst!“ bzw. der Name des Startspielers.
 3. **Spielen:** Jeder Spieler ändert seine Lebenspunkte mit −5 / −1 / +1 / +5 und trägt
    Commander-Schaden pro Gegner ein. Commander-Schaden wird (abschaltbar) auch von den

@@ -79,6 +79,7 @@ function publicState() {
     maxPlayers: MAX_PLAYERS,
     maxName: MAX_NAME,
     palette: PALETTE,
+    displays: displayCount(),
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -146,6 +147,8 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/play', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
+// Same page, different mode: /tv = display only (TV), /admin = game master console (laptop).
+app.get(['/tv', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function lanAddress() {
   const candidates = [];
@@ -162,20 +165,25 @@ function lanAddress() {
   return candidates[0] ? candidates[0].address : 'localhost';
 }
 
-function joinUrl(hostHeader) {
-  if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '') + '/play';
+// Address other devices (phones, TV) can reach this server at.
+function baseUrl(hostHeader) {
+  if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
   const host = (hostHeader || '').split(':')[0];
   // If the display was opened via localhost, phones can't use that — use the LAN IP instead.
   const useHost = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1' ? lanAddress() : host;
   const port = (hostHeader || '').split(':')[1] || PORT;
   const portPart = String(port) === '80' ? '' : ':' + port;
-  return `http://${useHost}${portPart}/play`;
+  return `http://${useHost}${portPart}`;
+}
+
+function joinUrl(hostHeader) {
+  return baseUrl(hostHeader) + '/play';
 }
 
 app.get('/api/join-info', async (req, res) => {
   const url = joinUrl(req.headers.host);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
-  res.json({ url, svg });
+  res.json({ url, svg, tvUrl: baseUrl(req.headers.host) + '/tv' });
 });
 
 // One-time codes that let a new device take over an existing player's seat.
@@ -197,6 +205,12 @@ function connectedCount(playerId) {
   return n;
 }
 
+function displayCount() {
+  let n = 0;
+  for (const s of io.of('/').sockets.values()) if (s.data.isDisplay) n++;
+  return n;
+}
+
 function broadcast() {
   io.emit('state', publicState());
   scheduleSave();
@@ -207,6 +221,12 @@ io.on('connection', (socket) => {
 
   const ack = (cb, payload) => typeof cb === 'function' && cb(payload);
   const currentPlayer = () => findPlayer(sockets.get(socket.id));
+
+  // ---------- display (TV)
+  socket.on('display:hello', () => {
+    socket.data.isDisplay = true;
+    broadcast();
+  });
 
   // ---------- player
   socket.on('player:hello', (data, cb) => {
@@ -412,7 +432,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    if (sockets.delete(socket.id)) broadcast();
+    if (sockets.delete(socket.id) || socket.data.isDisplay) broadcast();
   });
 });
 
@@ -430,9 +450,11 @@ function removePlayer(id) {
 }
 
 server.listen(PORT, () => {
-  const lan = lanAddress();
+  const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
   console.log(`VibeLife läuft.`);
-  console.log(`  Anzeige (TV):  http://${lan}:${PORT}/`);
-  console.log(`  Spieler:       http://${lan}:${PORT}/play`);
+  console.log(`  Spielleiter (Laptop):  http://localhost:${PORT}/admin`);
+  console.log(`  Anzeige (Fernseher):   ${base}/tv`);
+  console.log(`  Alles auf einem Gerät: ${base}/`);
+  console.log(`  Spieler:               ${base}/play`);
   console.log(`  Admin-PIN:     ${ADMIN_PIN}${process.env.ADMIN_PIN ? '' : '  (Standard – mit ADMIN_PIN=... ändern)'}`);
 });

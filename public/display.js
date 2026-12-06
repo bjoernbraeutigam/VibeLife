@@ -1,5 +1,9 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  // /tv = display only (TV), /admin = game master console (laptop), / = both on one screen
+  const MODE = /^\/tv\b/.test(location.pathname) ? 'tv' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
+  document.body.classList.add('mode-' + MODE);
+  if (MODE === 'admin') document.title = 'VibeLife – Spielleiter';
   const socket = io();
   let state = null;
   let lastRound = null;
@@ -14,7 +18,10 @@
       const info = await r.json();
       $('qr').innerHTML = info.svg;
       $('joinUrl').textContent = info.url;
-    } catch {
+      $('consoleQr').innerHTML = info.svg;
+      $('consoleJoinUrl').textContent = info.url;
+      $('tvUrl').textContent = info.tvUrl;
+    } catch (e) {
       $('joinUrl').textContent = 'QR-Code konnte nicht geladen werden.';
     }
   }
@@ -23,7 +30,8 @@
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
     $('status').textContent = '';
-    const pin = sessionStorage.getItem('vl-pin');
+    if (MODE !== 'admin') socket.emit('display:hello');
+    const pin = MODE !== 'tv' && sessionStorage.getItem('vl-pin');
     if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
   });
   socket.on('disconnect', () => { $('status').textContent = 'Verbindung getrennt …'; });
@@ -33,15 +41,28 @@
     state = s;
     lastRound = s.round;
     render();
-    if (prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
+    if (MODE !== 'admin' && prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
   });
 
   function render() {
     const running = state.phase === 'running';
     $('lobby').classList.toggle('hidden', running);
     $('board').classList.toggle('hidden', !running);
-    if (running) renderBoard(); else renderLobby();
-    renderAdmin();
+    if (MODE !== 'admin') { if (running) renderBoard(); else renderLobby(); }
+    if (MODE !== 'tv') { renderConsoleInfo(); renderAdmin(); }
+  }
+
+  // ---------------------------------------------------------------- console status (/admin)
+  function renderConsoleInfo() {
+    if (MODE !== 'admin') return;
+    const tv = $('tvStatus');
+    tv.textContent = state.displays ? `✓ Fernseher verbunden${state.displays > 1 ? ` (${state.displays} Anzeigen)` : ''}` : '⚠ Noch keine Anzeige verbunden';
+    tv.className = 'tv-status ' + (state.displays ? 'ok' : 'warn');
+    const online = state.players.filter((p) => p.connected).length;
+    const starter = state.players.find((p) => p.id === state.startPlayerId);
+    $('gameStatus').textContent = state.phase === 'running'
+      ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}`
+      : `Lobby · ${state.players.length} / ${state.maxPlayers} Spieler angemeldet (${online} online)`;
   }
 
   // ---------------------------------------------------------------- lobby
@@ -66,6 +87,8 @@
     const board = $('board');
     board.style.setProperty('--cols', cols);
     board.style.setProperty('--rows', rows);
+    // Font size for browsers without container query units (older smart-TV browsers).
+    board.style.setProperty('--fs', Math.round(Math.min((innerHeight - 70) / rows * 0.42, innerWidth / cols * 0.36)) + 'px');
 
     // Keep existing tiles so the life change animation can compare values.
     const prev = {};
@@ -133,17 +156,47 @@
     step();
   }
 
+  // ---------------------------------------------------------------- TV extras
+  const claimModal = $('claimModal');
+  $('fsBtn').onclick = () => {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  };
+  if (MODE === 'tv') {
+    // Hide the mouse pointer and the fullscreen button when nobody is touching the TV.
+    let idleTimer;
+    const wake = () => {
+      document.body.classList.remove('idle');
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => document.body.classList.add('idle'), 3000);
+    };
+    ['mousemove', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, wake));
+    wake();
+    // Keep the screen on, where the browser supports it.
+    let lock = null;
+    const keepAwake = async () => {
+      try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (e) {}
+    };
+    keepAwake();
+    document.addEventListener('visibilitychange', keepAwake);
+    document.addEventListener('click', keepAwake);
+    window.addEventListener('resize', () => state && state.phase === 'running' && renderBoard());
+  }
+
   // ---------------------------------------------------------------- admin
   const modal = $('adminModal');
+  if (MODE === 'admin') modal.classList.remove('hidden');
+  const closeModal = () => { if (MODE !== 'admin') modal.classList.add('hidden'); };
   $('adminBtn').onclick = () => {
     modal.classList.remove('hidden');
     renderAdmin();
     if (!isAdmin) setTimeout(() => $('pinInput').focus(), 50);
   };
   modal.addEventListener('click', (e) => {
-    if (e.target === modal || e.target.closest('[data-close]')) modal.classList.add('hidden');
+    if (e.target === modal || e.target.closest('[data-close]')) closeModal();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.add('hidden'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && claimModal.classList.contains('hidden')) closeModal(); });
 
   $('pinForm').onsubmit = (e) => {
     e.preventDefault();
@@ -274,7 +327,6 @@
     });
   }
   // ---------------------------------------------------------------- reconnect (seat takeover)
-  const claimModal = $('claimModal');
   let claimFor = null;
   function showClaim(id) {
     const p = state.players.find((x) => x.id === id);
