@@ -48,6 +48,13 @@ input[type=text]:focus { outline: 2px solid #f5b301; }
 .game { background: var(--c); color: var(--t); display: flex; flex-direction: column; gap: .8rem; position: relative; }
 .game::before { content: ""; position: fixed; inset: 0; background: linear-gradient(170deg, rgba(255,255,255,.15), rgba(0,0,0,.25)); pointer-events: none; }
 .game > * { position: relative; }
+.overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); gap: .35rem; }
+.ov-chip { background: var(--oc); color: var(--ot); border-radius: 10px; padding: .3rem .45rem; display: flex; flex-direction: column; align-items: center; min-width: 0; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.ov-chip.me { box-shadow: 0 0 0 2px #111, 0 0 0 4px #fff; }
+.ov-chip.dead { opacity: .4; }
+.ov-chip.dead .ov-life { text-decoration: line-through; }
+.ov-name { font-size: .72rem; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-life { font-size: 1.35rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .g-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
 .g-name { font-weight: 800; font-size: 1.3rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .g-start { font-size: .9rem; background: rgba(0,0,0,.3); color: #fff; padding: .3rem .7rem; border-radius: 99px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; }

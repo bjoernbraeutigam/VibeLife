@@ -37,6 +37,12 @@
   <section id="board" class="board hidden"></section>
 </main>
 
+<!-- Blood splatter layer (above the board, below overlays) -->
+<div id="fx" class="fx" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="3"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"/></filter>
+</svg>
+
 <!-- Start-player draw overlay -->
 <div id="draw" class="draw hidden">
   <div class="draw-inner">
@@ -86,6 +92,7 @@
           <input id="setLife" type="number" min="1" max="999">
         </label>
         <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
+        <label class="check"><input id="setBlood" type="checkbox"> Blut-Animation bei Schaden auf dem Fernseher</label>
       </div>
       <h3>Spieler</h3>
       <div id="adminPlayers" class="admin-players"></div>

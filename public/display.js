@@ -94,6 +94,7 @@
     const prev = {};
     board.querySelectorAll('.tile').forEach((t) => { prev[t.dataset.id] = Number(t.dataset.life); });
 
+    const hits = []; // [playerId, lifeLost]
     board.innerHTML = state.players.map((p) => {
       const hex = VL.colorHex(state, p.color);
       const dead = VL.isDead(p, state);
@@ -108,6 +109,7 @@
       }).join('');
       let flash = '';
       if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
+      if (flash === 'down') hits.push([p.id, prev[p.id] - p.life]);
       return `<div class="tile ${dead ? 'dead' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
           <span class="tile-name">${VL.esc(p.name)}</span>
@@ -119,6 +121,70 @@
         ${dead ? '<div class="dead-label">Ausgeschieden</div>' : ''}
       </div>`;
     }).join('');
+    if (state.settings.bloodFx !== false) {
+      hits.forEach(([id, lost]) => {
+        const tile = board.querySelector(`.tile[data-id="${id}"]`);
+        if (tile) splatter(tile, lost);
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- blood splatter
+  // Drawn in a fixed layer above the board, so re-rendering the tiles doesn't cut it off.
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function splatter(tile, lost) {
+    const box = tile.getBoundingClientRect();
+    const base = Math.min(box.width, box.height);
+    const count = Math.min(1 + Math.floor(lost / 5), 3);
+    for (let n = 0; n < count; n++) {
+      // Bigger hits make bigger splats.
+      const R = base * Math.min(0.07 + lost * 0.008, 0.12) * rnd(0.75, 1.15);
+      const cx = box.left + box.width * rnd(0.2, 0.8);
+      const cy = box.top + box.height * rnd(0.25, 0.75);
+      const size = R * 8;
+      const svg = document.createElementNS(SVGNS, 'svg');
+      svg.setAttribute('class', 'splat');
+      svg.setAttribute('viewBox', `${-size / 2} ${-size / 2} ${size} ${size}`);
+      Object.assign(svg.style, { left: `${cx - size / 2}px`, top: `${cy - size / 2}px`, width: `${size}px`, height: `${size}px`, animationDelay: `${n * 90}ms` });
+      const g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('filter', 'url(#goo)');
+      const dot = (x, y, r, cls, delay, extra = {}) => {
+        const c = document.createElementNS(SVGNS, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+        if (cls) c.setAttribute('class', cls);
+        c.style.animationDelay = `${n * 90 + delay}ms`;
+        Object.entries(extra).forEach(([k, v]) => c.style.setProperty(k, v));
+        g.appendChild(c);
+      };
+      // Irregular core made of overlapping blobs.
+      dot(0, 0, R, 'core', 0);
+      for (let i = 0; i < 7; i++) {
+        const a = rnd(0, Math.PI * 2), d = rnd(0.3, 0.9) * R;
+        dot(Math.cos(a) * d, Math.sin(a) * d, R * rnd(0.35, 0.7), 'core', rnd(0, 60));
+      }
+      // Droplets flung outwards.
+      const drops = 7 + Math.floor(Math.random() * 6);
+      for (let i = 0; i < drops; i++) {
+        const a = rnd(0, Math.PI * 2), d = R * rnd(1.4, 3.6);
+        dot(0, 0, Math.max(4, R * rnd(0.12, 0.28)), 'drop', rnd(0, 80), { '--dx': `${Math.cos(a) * d}px`, '--dy': `${Math.sin(a) * d}px` });
+      }
+      // A few drips running down.
+      for (let i = 0; i < 3; i++) {
+        const x = rnd(-0.7, 0.7) * R;
+        const drip = document.createElementNS(SVGNS, 'rect');
+        const w = Math.max(6, R * rnd(0.18, 0.3));
+        drip.setAttribute('x', x - w / 2); drip.setAttribute('y', 0);
+        drip.setAttribute('width', w); drip.setAttribute('height', R * rnd(1.6, 3));
+        drip.setAttribute('rx', w / 2);
+        drip.setAttribute('class', 'drip');
+        drip.style.animationDelay = `${n * 90 + 250 + rnd(0, 300)}ms`;
+        g.appendChild(drip);
+      }
+      svg.appendChild(g);
+      $('fx').appendChild(svg);
+      setTimeout(() => svg.remove(), 3400 + n * 90);
+    }
   }
 
   // ---------------------------------------------------------------- start-player draw
@@ -259,6 +325,8 @@
     $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
+    $('setBlood').checked = state.settings.bloodFx !== false;
+    $('setBlood').onchange = (e) => send('admin:settings', { bloodFx: e.target.checked });
 
     if (!state.players.length) {
       $('adminPlayers').innerHTML = '<p class="hint">Noch keine Spieler angemeldet.</p>';
