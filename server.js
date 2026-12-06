@@ -64,7 +64,7 @@ function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, bloodFx: true, turnTimer: null },
+    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null },
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), life, cmd: { [fromId]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
@@ -98,6 +98,8 @@ function loadState() {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     const base = freshState();
     const settings = { ...base.settings, ...(s.settings || {}) };
+    // Older saves call the animation switch bloodFx.
+    if ('bloodFx' in settings) { if (!(s.settings && 'animations' in s.settings)) settings.animations = settings.bloodFx !== false; delete settings.bloodFx; }
     // Saved before formats existed: keep the saved life total.
     if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
     const st = { ...base, ...s, settings };
@@ -717,7 +719,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, bloodFx, turnTimer }) => {
+  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, animations, turnTimer }) => {
     if (turnTimer !== undefined) {
       const wasOn = VL.turnsOn(state);
       if (turnTimer === null || turnTimer === '') state.settings.turnTimer = null;
@@ -747,7 +749,7 @@ io.on('connection', (socket) => {
       if (state.phase === 'lobby') resetScores();
     }
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
-    if (bloodFx !== undefined) state.settings.bloodFx = !!bloodFx;
+    if (animations !== undefined) state.settings.animations = !!animations;
   });
 
   socket.on('disconnect', () => {
