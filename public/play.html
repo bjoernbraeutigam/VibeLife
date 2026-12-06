@@ -34,6 +34,15 @@
 <div id="closedScreen" class="screen center hidden">
   <h1>Spiel läuft bereits</h1>
   <p>Sobald der Spielleiter zurück in die Lobby geht, kannst du dich anmelden.</p>
+  <p class="muted">Du warst schon dabei und hast ein neues Gerät oder die Verbindung verloren?
+    Der Spielleiter kann dir unter <b>⚙ Spielleiter → Neu verbinden</b> einen QR-Code anzeigen, mit dem du deinen Platz übernimmst.</p>
+</div>
+
+<!-- Notice (seat transferred, invalid code …) -->
+<div id="noticeScreen" class="screen center hidden">
+  <h1 id="noticeTitle"></h1>
+  <p id="noticeText" class="muted"></p>
+  <button id="noticeOk" class="big-btn">OK</button>
 </div>
 
 <!-- Waiting in lobby -->

@@ -71,6 +71,18 @@
   </div>
 </div>
 
+<!-- Reconnect a player on a new device -->
+<div id="claimModal" class="modal hidden">
+  <div class="modal-box claim-box">
+    <button class="close" data-close-claim>✕</button>
+    <h2>Neu verbinden: <span id="claimName"></span></h2>
+    <div id="claimQr" class="qr claim-qr"></div>
+    <p>Mit dem neuen Smartphone scannen – der Spieler übernimmt seinen Platz mit allen Punkten.</p>
+    <p class="hint">Das bisherige Gerät wird dabei abgemeldet. Der Code gilt einmal und <span id="claimMin"></span> Minuten lang.</p>
+    <p class="url" id="claimUrl"></p>
+  </div>
+</div>
+
 <script src="/socket.io/socket.io.js"></script>
 <script src="/common.js"></script>
 <script src="/display.js"></script>

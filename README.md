@@ -59,3 +59,14 @@ ist man automatisch wieder im Spiel.
 - **Alles zurücksetzen** (alle Spieler werden abgemeldet)
 - Startlebenspunkte festlegen (Standard 40)
 - Pro Spieler: Name und Farbe ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
+- Pro Spieler: **📱 Neu verbinden** (siehe unten)
+
+## Verbindungsabbruch & Gerätewechsel
+
+- Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; die Anzeige markiert ihn
+  als „offline“. Sein Smartphone verbindet sich automatisch neu und landet wieder auf seinem Platz.
+- Kommt ein Spieler mit einem **neuen Gerät** zurück (oder wurden die Browserdaten gelöscht),
+  klickt der Spielleiter beim Spieler auf **📱 Neu verbinden**. Es erscheint ein QR-Code: Wer ihn
+  scannt, übernimmt den Platz mit allen Lebenspunkten und Commander-Schaden. Das bisherige Gerät
+  wird dabei abgemeldet. Der Code gilt einmal und 10 Minuten lang; ein neuer Code macht den
+  vorherigen ungültig. Bei getrennten Spielern ist der Knopf gelb hervorgehoben.

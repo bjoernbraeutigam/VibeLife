@@ -8,8 +8,13 @@
   let editing = false;
   let selectedColor = null;
   let lastLife = null;
+  let notice = null; // { title, text }
 
-  const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen'];
+  // A QR code from the game master (?claim=…) lets this device take over an existing seat.
+  let claimCode = new URLSearchParams(location.search).get('claim');
+  if (claimCode) history.replaceState(null, '', location.pathname);
+
+  const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen', 'noticeScreen'];
   function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
   const me = () => state && state.players.find((p) => p.id === myId);
@@ -26,6 +31,27 @@
   // ---------------------------------------------------------------- connection
   socket.on('connect', () => {
     helloDone = false;
+    if (claimCode) {
+      const code = claimCode;
+      claimCode = null;
+      socket.emit('player:claim', { code }, (r) => {
+        if (r.ok) {
+          myId = r.id;
+          localStorage.setItem(TOKEN_KEY, r.token);
+          helloDone = true;
+          buzz(30);
+          render();
+        } else {
+          notice = { title: 'Übernahme fehlgeschlagen', text: r.error };
+          hello();
+        }
+      });
+    } else {
+      hello();
+    }
+  });
+
+  function hello() {
     const token = localStorage.getItem(TOKEN_KEY);
     socket.emit('player:hello', { token }, (r) => {
       if (r.ok) myId = r.id;
@@ -33,11 +59,16 @@
       helloDone = true;
       render();
     });
-  });
+  }
   socket.on('disconnect', () => show('connecting'));
   socket.on('state', (s) => {
     state = s;
     if (myId && !me()) forget();
+    render();
+  });
+  socket.on('replaced', () => {
+    forget();
+    notice = { title: 'Platz übertragen', text: 'Der Spielleiter hat deinen Platz auf ein anderes Gerät übertragen. Hier bist du jetzt abgemeldet.' };
     render();
   });
   socket.on('kicked', () => { if (myId) forget(); render(); });
@@ -52,6 +83,12 @@
   // ---------------------------------------------------------------- render
   function render() {
     if (!state || !helloDone || !socket.connected) return show('connecting');
+    if (notice) {
+      $('noticeTitle').textContent = notice.title;
+      $('noticeText').textContent = notice.text;
+      document.documentElement.style.removeProperty('--c');
+      return show('noticeScreen');
+    }
     const p = me();
     if (!p) {
       const full = state.players.length >= state.maxPlayers;
@@ -128,6 +165,7 @@
       });
     }
   };
+  $('noticeOk').onclick = () => { notice = null; render(); };
   $('cancelEdit').onclick = () => { editing = false; $('joinError').textContent = ''; render(); };
 
   // ---------- lobby wait

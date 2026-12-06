@@ -111,3 +111,12 @@ input:focus, select:focus { outline: 2px solid #f5b301; outline-offset: 0; }
   .lobby { grid-template-columns: 1fr; overflow: auto; }
   .qr { width: min(70vw, 45vh); }
 }
+
+/* ---------- reconnect QR */
+#claimModal { z-index: 110; align-items: center; }
+.claim-box { width: min(560px, 100%); text-align: center; }
+.claim-box h2 { padding-right: 2rem; overflow-wrap: anywhere; }
+.claim-qr { width: min(360px, 70vw, 55vh); margin: 0 auto 1rem; }
+.claim-box .url { font-family: ui-monospace, monospace; color: #889; font-size: .8rem; overflow-wrap: anywhere; }
+.mini.reconnect { background: #3a3220; color: #f5b301; }
+.mini.reconnect.off { background: #f5b301; color: #111; font-weight: 700; }

@@ -239,6 +239,7 @@
             <button class="mini" data-life="${p.id}|5">+5</button>
           </div>
           ${others.length ? `<button class="mini wide" data-toggle="${p.id}">Commander ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
+          <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="QR-Code anzeigen, um den Spieler (auch auf einem neuen Gerät) wieder zu verbinden">📱 Neu verbinden</button>
           <button class="mini danger" data-kick="${p.id}" title="Spieler entfernen">✕</button>
         </div>
         ${openCmd.has(p.id) ? `<div class="ap-cmd">${cmdRows}</div>` : ''}
@@ -266,10 +267,34 @@
     root.querySelectorAll('[data-toggle]').forEach((el) => {
       el.onclick = () => { const id = el.dataset.toggle; openCmd.has(id) ? openCmd.delete(id) : openCmd.add(id); renderAdmin(); };
     });
+    root.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => showClaim(el.dataset.claim); });
     root.querySelectorAll('[data-kick]').forEach((el) => {
       const p = state.players.find((x) => x.id === el.dataset.kick);
       el.onclick = () => send('admin:kick', { id: el.dataset.kick }, `${p ? p.name : 'Spieler'} wirklich entfernen?`);
     });
   }
+  // ---------------------------------------------------------------- reconnect (seat takeover)
+  const claimModal = $('claimModal');
+  let claimFor = null;
+  function showClaim(id) {
+    const p = state.players.find((x) => x.id === id);
+    if (!p) return;
+    socket.emit('admin:claimCode', { id }, (r) => {
+      if (r.error) { $('adminError').textContent = r.error; return; }
+      claimFor = id;
+      $('claimName').textContent = p.name;
+      $('claimQr').innerHTML = r.svg;
+      $('claimUrl').textContent = r.url;
+      $('claimMin').textContent = r.minutes;
+      claimModal.classList.remove('hidden');
+    });
+  }
+  function hideClaim() { claimFor = null; claimModal.classList.add('hidden'); $('claimQr').innerHTML = ''; }
+  claimModal.addEventListener('click', (e) => { if (e.target === claimModal || e.target.closest('[data-close-claim]')) hideClaim(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideClaim(); });
+  // Close as soon as the code has been used, or if the player is gone.
+  socket.on('claimed', ({ id }) => { if (id === claimFor) hideClaim(); });
+  socket.on('state', (s) => { if (claimFor && !s.players.some((p) => p.id === claimFor)) hideClaim(); });
+
   $('setLife').addEventListener('blur', () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0));
 })();

@@ -162,21 +162,32 @@ function lanAddress() {
   return candidates[0] ? candidates[0].address : 'localhost';
 }
 
-function joinUrl(req) {
+function joinUrl(hostHeader) {
   if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '') + '/play';
-  const host = (req.headers.host || '').split(':')[0];
+  const host = (hostHeader || '').split(':')[0];
   // If the display was opened via localhost, phones can't use that — use the LAN IP instead.
   const useHost = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1' ? lanAddress() : host;
-  const port = (req.headers.host || '').split(':')[1] || PORT;
+  const port = (hostHeader || '').split(':')[1] || PORT;
   const portPart = String(port) === '80' ? '' : ':' + port;
   return `http://${useHost}${portPart}/play`;
 }
 
 app.get('/api/join-info', async (req, res) => {
-  const url = joinUrl(req);
+  const url = joinUrl(req.headers.host);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
   res.json({ url, svg });
 });
+
+// One-time codes that let a new device take over an existing player's seat.
+// code -> { playerId, expires }. Only kept in memory; a server restart invalidates them.
+const CLAIM_TTL_MS = 10 * 60 * 1000;
+const claims = new Map();
+function createClaim(playerId) {
+  for (const [code, c] of claims) if (c.playerId === playerId || c.expires < Date.now()) claims.delete(code);
+  const code = crypto.randomBytes(12).toString('base64url');
+  claims.set(code, { playerId, expires: Date.now() + CLAIM_TTL_MS });
+  return code;
+}
 
 // socketId -> playerId, to know who is online
 const sockets = new Map();
@@ -208,6 +219,26 @@ io.on('connection', (socket) => {
     } else {
       ack(cb, { ok: false });
     }
+  });
+
+  socket.on('player:claim', (data, cb) => {
+    const code = data && typeof data.code === 'string' ? data.code : '';
+    const claim = claims.get(code);
+    claims.delete(code);
+    const p = claim && claim.expires > Date.now() && findPlayer(claim.playerId);
+    if (!p) return ack(cb, { error: 'Der Code ist ungültig oder abgelaufen. Bitte den Spielleiter um einen neuen.' });
+    // New token: the old device can no longer reconnect as this player.
+    p.token = crypto.randomUUID();
+    for (const [sid, pid] of sockets) {
+      if (pid === p.id && sid !== socket.id) {
+        sockets.delete(sid);
+        io.to(sid).emit('replaced');
+      }
+    }
+    sockets.set(socket.id, p.id);
+    ack(cb, { ok: true, id: p.id, token: p.token });
+    io.emit('claimed', { id: p.id });
+    broadcast();
   });
 
   socket.on('player:join', (data, cb) => {
@@ -315,7 +346,18 @@ io.on('connection', (socket) => {
     state.settings = settings;
     state.round = round;
     sockets.clear();
+    claims.clear();
     io.emit('kicked');
+  });
+
+  // Not via adminOn: it answers with data and changes no shared state.
+  socket.on('admin:claimCode', async (data, cb) => {
+    if (!socket.data.isAdmin) return ack(cb, { error: 'Kein Adminzugang.' });
+    const p = findPlayer(data && data.id);
+    if (!p) return ack(cb, { error: 'Spieler nicht gefunden.' });
+    const url = `${joinUrl(socket.handshake.headers.host)}?claim=${createClaim(p.id)}`;
+    const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+    ack(cb, { ok: true, url, svg, minutes: CLAIM_TTL_MS / 60000 });
   });
 
   adminOn('admin:kick', ({ id }) => {
@@ -375,6 +417,7 @@ io.on('connection', (socket) => {
 });
 
 function removePlayer(id) {
+  for (const [code, c] of claims) if (c.playerId === id) claims.delete(code);
   state.players = state.players.filter((p) => p.id !== id);
   for (const p of state.players) delete p.cmd[id];
   if (state.startPlayerId === id) state.startPlayerId = null;
