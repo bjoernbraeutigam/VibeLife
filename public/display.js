@@ -560,6 +560,8 @@
         </div>`).join('');
       return `<div class="ap" style="--c:${hex}">
         <div class="ap-main">
+          <div class="ap-fields">
+          <div class="ap-who">
           ${avatar(p, 'ap-av')}
           <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
           <select data-color="${p.id}">${colorOpts}</select>
@@ -571,6 +573,8 @@
             <option value="">Kein Team</option>
             ${Array.from({ length: state.maxTeams }, (_, i) => `<option value="${i + 1}" ${p.team === i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('')}
           </select>
+          </div>
+          <div class="ap-play">
           <div class="ap-life">
             <button class="mini" data-life="${p.id}|-5">−5</button>
             <button class="mini" data-life="${p.id}|-1">−1</button>
@@ -580,7 +584,9 @@
           </div>
           ${others.length ? `<button class="mini wide" data-toggle="${p.id}">Commander ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
           <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="QR-Code anzeigen, um den Spieler (auch auf einem neuen Gerät) wieder zu verbinden">📱 Neu verbinden</button>
-          <button class="mini danger" data-kick="${p.id}" title="Spieler entfernen">✕</button>
+          </div>
+          </div>
+          <button class="mini danger ap-kick" data-kick="${p.id}" title="Spieler entfernen">✕</button>
         </div>
         ${openCmd.has(p.id) ? `<div class="ap-cmd">${cmdRows}</div>` : ''}
       </div>`;
