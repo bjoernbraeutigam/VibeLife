@@ -52,7 +52,10 @@
     $('turnInfo').innerHTML = turnInfoHtml();
     $('lobby').classList.toggle('hidden', running);
     $('board').classList.toggle('hidden', !running);
-    if (MODE !== 'admin') { if (running) renderBoard(); else renderLobby(); }
+    if (MODE !== 'admin') {
+      if (running) renderBoard();
+      else { clearGameOverlays(); renderLobby(); }
+    }
     if (MODE !== 'dash') { renderConsoleInfo(); renderAdmin(); }
   }
 
@@ -82,6 +85,14 @@
     $('gameStatus').textContent = state.phase === 'running'
       ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}${win ? ` · 🏆 ${VL.sideName(win)} hat gewonnen` : ''}`
       : `Lobby · ${state.players.length} / ${state.maxPlayers} Spieler angemeldet (${online} online)`;
+  }
+
+  // Back in the lobby (reset, "Zurück zur Lobby"): nothing of the last game may stay on screen.
+  function clearGameOverlays() {
+    renderWinner(null);
+    stopDraw();
+    $('fx').innerHTML = '';
+    $('board').innerHTML = ''; // next game starts without "life changed" comparisons
   }
 
   // ---------------------------------------------------------------- lobby
@@ -312,9 +323,16 @@
   }
 
   // ---------------------------------------------------------------- start-player draw
+  let drawRun = 0; // bumped to cancel a running draw animation
+  function stopDraw() {
+    drawRun += 1;
+    drawing = false;
+    $('draw').classList.add('hidden');
+  }
   function playDraw() {
     if (drawing) return;
     drawing = true;
+    const run = ++drawRun;
     const ov = $('draw');
     const nameEl = $('drawName');
     const players = state.players.slice();
@@ -331,11 +349,12 @@
       nameEl.style.color = VL.textOn(hex);
     };
     const step = () => {
+      if (run !== drawRun) return;
       if (delay > 380 && players[i % players.length].id === winner.id) {
         show(winner);
         ov.classList.add('done');
         ov.querySelector('.draw-label').textContent = 'Es beginnt:';
-        setTimeout(() => { ov.classList.add('hidden'); drawing = false; }, 3200);
+        setTimeout(() => { if (run === drawRun) { ov.classList.add('hidden'); drawing = false; } }, 3200);
         return;
       }
       i++;
