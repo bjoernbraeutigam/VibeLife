@@ -9,6 +9,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
 const VL = require('./public/common.js');
+const AVATARS = require('./public/avatars.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
@@ -37,6 +38,7 @@ const PALETTE = [
   { id: 'grey', name: 'Grau', hex: '#9e9e9e' },
 ];
 const COLOR_IDS = new Set(PALETTE.map((c) => c.id));
+const AVATAR_IDS = new Set(AVATARS.ids);
 // Common Magic formats and their starting life. 'custom' = life set by hand.
 const FORMATS = [
   { id: 'commander', name: 'Commander (EDH)', life: 40 },
@@ -100,6 +102,8 @@ function loadState() {
     if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
     const st = { ...base, ...s, settings };
     syncSeats(st);
+    // Saved before avatars existed: give everybody a free one.
+    for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
   } catch {
     return null;
@@ -207,6 +211,7 @@ function publicState() {
     maxPlayers: MAX_PLAYERS,
     maxTeams: MAX_TEAMS,
     maxName: MAX_NAME,
+    avatars: AVATARS.list,
     palette: PALETTE,
     formats: FORMATS,
     table: state.table,
@@ -222,6 +227,7 @@ function publicState() {
       id: p.id,
       name: p.name,
       color: p.color,
+      avatar: p.avatar,
       team: p.team || null,
       life: p.life,
       cmd: p.cmd,
@@ -243,6 +249,15 @@ function cleanName(name) {
 
 function colorTaken(color, exceptId) {
   return state.players.some((p) => p.color === color && p.id !== exceptId);
+}
+
+function avatarTaken(avatar, exceptId) {
+  return state.players.some((p) => p.avatar === avatar && p.id !== exceptId);
+}
+
+function freeAvatar(st = state) {
+  const used = new Set(st.players.map((p) => p.avatar));
+  return AVATARS.ids.find((id) => !used.has(id)) || AVATARS.ids[0];
 }
 
 function clampInt(n, min, max) {
@@ -413,11 +428,15 @@ io.on('connection', (socket) => {
     const color = data && data.color;
     if (!COLOR_IDS.has(color)) return ack(cb, { error: 'Bitte eine Farbe wählen.' });
     if (colorTaken(color)) return ack(cb, { error: 'Diese Farbe ist schon vergeben.' });
+    const avatar = data && data.avatar;
+    if (!AVATAR_IDS.has(avatar)) return ack(cb, { error: 'Bitte einen Avatar wählen.' });
+    if (avatarTaken(avatar)) return ack(cb, { error: 'Dieser Avatar ist schon vergeben.' });
     const p = {
       id: crypto.randomUUID().slice(0, 8),
       token: crypto.randomUUID(),
       name,
       color,
+      avatar,
       team: null,
       life: state.settings.startingLife,
       cmd: {},
@@ -432,6 +451,10 @@ io.on('connection', (socket) => {
   socket.on('player:update', (data, cb) => {
     const p = currentPlayer();
     if (!p) return ack(cb, { error: 'Nicht angemeldet.' });
+    if (data && data.avatar !== undefined) {
+      if (!AVATAR_IDS.has(data.avatar)) return ack(cb, { error: 'Ungültiger Avatar.' });
+      if (avatarTaken(data.avatar, p.id)) return ack(cb, { error: 'Dieser Avatar ist schon vergeben.' });
+    }
     if (data && data.name !== undefined) {
       const name = cleanName(data.name);
       if (!name) return ack(cb, { error: 'Bitte einen Namen eingeben.' });
@@ -442,6 +465,7 @@ io.on('connection', (socket) => {
       if (colorTaken(data.color, p.id)) return ack(cb, { error: 'Diese Farbe ist schon vergeben.' });
       p.color = data.color;
     }
+    if (data && data.avatar !== undefined) p.avatar = data.avatar;
     ack(cb, { ok: true });
     broadcast();
   });
@@ -572,9 +596,14 @@ io.on('connection', (socket) => {
     removePlayer(id);
   });
 
-  adminOn('admin:edit', ({ id, name, color }) => {
+  adminOn('admin:edit', ({ id, name, color, avatar }) => {
     const p = findPlayer(id);
     if (!p) return 'Spieler nicht gefunden.';
+    if (avatar !== undefined) {
+      if (!AVATAR_IDS.has(avatar)) return 'Ungültiger Avatar.';
+      if (avatarTaken(avatar, id)) return 'Avatar schon vergeben.';
+      p.avatar = avatar;
+    }
     if (name !== undefined) {
       const n = cleanName(name);
       if (!n) return 'Ungültiger Name.';

@@ -7,6 +7,7 @@
   let helloDone = false;
   let editing = false;
   let selectedColor = null;
+  let selectedAvatar = null;
   let lastLife = null;
   let clockOffset = 0; // server time − local time
   let wasMyTurn = false;
@@ -86,6 +87,7 @@
     myId = null;
     editing = false;
     selectedColor = null;
+    selectedAvatar = null;
     localStorage.removeItem(TOKEN_KEY);
   }
 
@@ -133,6 +135,7 @@
     if (wasHidden) {
       $('nameInput').value = p ? p.name : $('nameInput').value;
       selectedColor = p ? p.color : selectedColor;
+      selectedAvatar = p ? p.avatar : selectedAvatar;
     }
     $('nameInput').maxLength = state.maxName;
     updateCount();
@@ -145,6 +148,22 @@
         aria-label="${c.name}${taken.has(c.id) ? ' (vergeben)' : ''}">${c.id === selectedColor ? '✓' : taken.has(c.id) ? '✕' : ''}</button>`).join('');
     $('palette').querySelectorAll('.swatch').forEach((b) => {
       b.onclick = () => { selectedColor = b.dataset.color; buzz(); renderForm(me()); };
+    });
+
+    // Avatars are unique like colours; a free one is preselected so joining stays quick.
+    const takenAv = new Set(state.players.filter((o) => !p || o.id !== p.id).map((o) => o.avatar));
+    if (selectedAvatar && takenAv.has(selectedAvatar)) selectedAvatar = null;
+    if (!selectedAvatar) {
+      const free = state.avatars.filter((a) => !takenAv.has(a.id));
+      if (free.length) selectedAvatar = free[Math.floor(Math.random() * free.length)].id;
+    }
+    const cur = state.avatars.find((a) => a.id === selectedAvatar);
+    $('avatarName').textContent = cur ? cur.name : '';
+    $('avatarGrid').innerHTML = state.avatars.map((a) => `
+      <button type="button" class="av-pick ${a.id === selectedAvatar ? 'sel' : ''} ${takenAv.has(a.id) ? 'taken' : ''}"
+        data-avatar="${a.id}" ${takenAv.has(a.id) ? 'disabled' : ''} aria-label="${VL.esc(a.name)}${takenAv.has(a.id) ? ' (vergeben)' : ''}">${VLAvatars.svg(a.id)}</button>`).join('');
+    $('avatarGrid').querySelectorAll('.av-pick').forEach((b) => {
+      b.onclick = () => { selectedAvatar = b.dataset.avatar; buzz(); renderForm(me()); };
     });
   }
 
@@ -159,16 +178,17 @@
     const name = $('nameInput').value.trim();
     if (!name) return ($('joinError').textContent = 'Bitte einen Namen eingeben.');
     if (!selectedColor) return ($('joinError').textContent = 'Bitte eine Farbe wählen.');
+    if (!selectedAvatar) return ($('joinError').textContent = 'Bitte einen Avatar wählen.');
     $('joinError').textContent = '';
     $('nameInput').blur();
     if (me()) {
-      socket.emit('player:update', { name, color: selectedColor }, (r) => {
+      socket.emit('player:update', { name, color: selectedColor, avatar: selectedAvatar }, (r) => {
         if (r.error) return ($('joinError').textContent = r.error);
         editing = false;
         render();
       });
     } else {
-      socket.emit('player:join', { name, color: selectedColor }, (r) => {
+      socket.emit('player:join', { name, color: selectedColor, avatar: selectedAvatar }, (r) => {
         if (r.error) return ($('joinError').textContent = r.error);
         myId = r.id;
         localStorage.setItem(TOKEN_KEY, r.token);
@@ -186,7 +206,7 @@
     show('waitScreen');
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
-    $('meCard').innerHTML = `<div class="me-name">${VL.esc(p.name)}</div><div class="me-sub">bist dabei ✓</div>`;
+    $('meCard').innerHTML = `<div class="me-av">${VLAvatars.svg(p.avatar)}</div><div class="me-name">${VL.esc(p.name)}</div><div class="me-sub">bist dabei ✓</div>`;
     $('waitCount').textContent = `${state.players.length} von ${state.maxPlayers} Spielern angemeldet`;
   }
   $('editBtn').onclick = () => { editing = true; render(); };
@@ -200,7 +220,7 @@
     show('gameScreen');
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
-    $('gName').textContent = p.name;
+    $('gName').innerHTML = `<span class="g-av">${VLAvatars.svg(p.avatar)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
     const starter = state.players.find((o) => o.id === state.startPlayerId);
     $('gStart').textContent = !starter ? '' : starter.id === p.id ? '★ Du beginnst!' : `Start: ${starter.name}`;
     $('gStart').classList.toggle('me', !!starter && starter.id === p.id);

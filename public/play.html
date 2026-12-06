@@ -25,6 +25,10 @@
     <span>Farbe</span>
     <div id="palette" class="palette"></div>
   </div>
+  <div class="field">
+    <span>Avatar <small id="avatarName"></small></span>
+    <div id="avatarGrid" class="avatar-grid"></div>
+  </div>
   <p id="joinError" class="error"></p>
   <button id="joinBtn" class="big-btn" type="submit">Beitreten</button>
   <button id="cancelEdit" class="link-btn hidden" type="button">Abbrechen</button>
@@ -98,6 +102,7 @@
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/avatars.js"></script>
 <script src="/common.js"></script>
 <script src="/play.js"></script>
 </body>
