@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
+const VL = require('./public/common.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
@@ -15,6 +16,7 @@ const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
 
 const MAX_PLAYERS = 8;
+const MAX_TEAMS = 4;
 const MAX_NAME = 28;
 const PALETTE = [
   { id: 'red', name: 'Rot', hex: '#e53935' },
@@ -35,17 +37,45 @@ const PALETTE = [
   { id: 'grey', name: 'Grau', hex: '#9e9e9e' },
 ];
 const COLOR_IDS = new Set(PALETTE.map((c) => c.id));
+// Common Magic formats and their starting life. 'custom' = life set by hand.
+const FORMATS = [
+  { id: 'commander', name: 'Commander (EDH)', life: 40 },
+  { id: 'paupercmd', name: 'Pauper Commander (PDH)', life: 30 },
+  { id: 'brawl', name: 'Brawl', life: 25 },
+  { id: 'duelcmd', name: 'Duel Commander', life: 20 },
+  { id: 'oathbreaker', name: 'Oathbreaker', life: 20 },
+  { id: 'standard', name: 'Standard', life: 20 },
+  { id: 'pioneer', name: 'Pioneer', life: 20 },
+  { id: 'modern', name: 'Modern', life: 20 },
+  { id: 'legacy', name: 'Legacy', life: 20 },
+  { id: 'vintage', name: 'Vintage', life: 20 },
+  { id: 'pauper', name: 'Pauper', life: 20 },
+  { id: 'limited', name: 'Limited (Draft / Sealed)', life: 20 },
+  { id: 'custom', name: 'Eigene Lebenszahl', life: null },
+];
+const formatById = (id) => FORMATS.find((f) => f.id === id);
+const TABLE_SHAPES = ['round', 'rect', 'square'];
 
 // ---------------------------------------------------------------- state
 
 function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
-    settings: { startingLife: 40, cmdAffectsLife: true, bloodFx: true },
-    players: [], // { id, token, name, color, life, cmd: { [fromId]: n } }
+    // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
+    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, bloodFx: true, turnTimer: null },
+    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), life, cmd: { [fromId]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
+    // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
+    table: { shape: 'round', seats: [] },
+    turn: freshTurn(),
   };
+}
+
+// status: 'off' | 'seating' (game master arranges the table) | 'confirm' (players confirm the order one by one)
+//         | 'running' (turns are being played)
+function freshTurn() {
+  return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, number: 0, issue: null };
 }
 
 let state = loadState();
@@ -54,10 +84,88 @@ function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     const base = freshState();
-    return { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
+    const settings = { ...base.settings, ...(s.settings || {}) };
+    // Saved before formats existed: keep the saved life total.
+    if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
+    const st = { ...base, ...s, settings };
+    syncSeats(st);
+    return st;
   } catch {
     return freshState();
   }
+}
+
+// Keep exactly one seat per player. When the count changes, the seats are laid out anew
+// (custom positions are lost) but everybody keeps their place in the clockwise order.
+function syncSeats(st = state) {
+  if (!st.table || !Array.isArray(st.table.seats)) st.table = { shape: 'round', seats: [] };
+  if (!TABLE_SHAPES.includes(st.table.shape)) st.table.shape = 'round';
+  const ids = new Set(st.players.map((p) => p.id));
+  const seen = new Set();
+  for (const seat of st.table.seats) {
+    if (!ids.has(seat.pid) || seen.has(seat.pid)) seat.pid = null;
+    if (seat.pid) seen.add(seat.pid);
+  }
+  const n = st.players.length;
+  if (st.table.seats.length === n) return;
+  const order = VL.seatOrder(st.table).map((x) => x.pid);
+  while (order.length > n) {
+    const empty = order.lastIndexOf(null);
+    order.splice(empty >= 0 ? empty : order.length - 1, 1);
+  }
+  while (order.length < n) order.push(null);
+  st.table.seats = VL.tableLayout(st.table.shape, n).map((pos, i) => ({ ...pos, pid: order[i] }));
+}
+
+// ---------------------------------------------------------------- turns
+
+// After the start player is known: ask the players to confirm the order, or wait for the game master to seat everybody.
+function initTurns() {
+  state.turn = freshTurn();
+  if (state.phase !== 'running' || !VL.turnsOn(state)) return;
+  if (VL.seatingComplete(state)) beginConfirm(state.startPlayerId);
+  else state.turn.status = 'seating';
+}
+
+// Fix the order clockwise from startId and let the players confirm it, starting with startId.
+function beginConfirm(startId) {
+  const t = state.turn;
+  t.order = VL.orderFrom(state, startId);
+  t.status = 'confirm';
+  t.confirmed = 0;
+  t.active = 0;
+  t.issue = null;
+}
+
+function startTurns() {
+  const t = state.turn;
+  t.status = 'running';
+  t.active = 0;
+  t.startedAt = Date.now();
+  t.number = t.number || 1;
+}
+
+// Pass the turn to the next (or previous) player who is still in the game.
+function stepTurn(dir) {
+  const t = state.turn;
+  const n = t.order.length;
+  if (t.status !== 'running' || !n) return;
+  let i = t.active;
+  for (let k = 0; k < n; k++) {
+    i = (i + dir + n) % n;
+    const p = findPlayer(t.order[i]);
+    if (p && !VL.isDead(p, state)) break;
+  }
+  if (dir > 0 && i <= t.active) t.number += 1;
+  if (dir < 0 && i >= t.active) t.number = Math.max(1, t.number - 1);
+  t.active = i;
+  t.startedAt = Date.now();
+}
+
+// The seating changed: an order that is being confirmed has to be confirmed again.
+function seatingChanged() {
+  const t = state.turn;
+  if (t.status === 'confirm') beginConfirm(t.order[0]);
 }
 
 let saveTimer = null;
@@ -77,13 +185,19 @@ function publicState() {
     startPlayerId: state.startPlayerId,
     round: state.round,
     maxPlayers: MAX_PLAYERS,
+    maxTeams: MAX_TEAMS,
     maxName: MAX_NAME,
     palette: PALETTE,
+    formats: FORMATS,
+    table: state.table,
+    turn: state.turn,
+    serverNow: Date.now(),
     displays: displayCount(),
     players: state.players.map((p) => ({
       id: p.id,
       name: p.name,
       color: p.color,
+      team: p.team || null,
       life: p.life,
       cmd: p.cmd,
       connected: connectedCount(p.id) > 0,
@@ -126,6 +240,7 @@ function startGame() {
   state.startPlayerId = pick.id;
   state.phase = 'running';
   state.round += 1;
+  initTurns();
   return null;
 }
 
@@ -147,8 +262,9 @@ const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/play', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
-// Same page, different mode: /tv = display only (TV), /admin = game master console (laptop).
-app.get(['/tv', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
+app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address
+app.get(['/dash', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function lanAddress() {
   const candidates = [];
@@ -165,7 +281,7 @@ function lanAddress() {
   return candidates[0] ? candidates[0].address : 'localhost';
 }
 
-// Address other devices (phones, TV) can reach this server at.
+// Address other devices (phones, dashboard) can reach this server at.
 function baseUrl(hostHeader) {
   if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
   const host = (hostHeader || '').split(':')[0];
@@ -183,7 +299,7 @@ function joinUrl(hostHeader) {
 app.get('/api/join-info', async (req, res) => {
   const url = joinUrl(req.headers.host);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
-  res.json({ url, svg, tvUrl: baseUrl(req.headers.host) + '/tv' });
+  res.json({ url, svg, dashUrl: baseUrl(req.headers.host) + '/dash' });
 });
 
 // One-time codes that let a new device take over an existing player's seat.
@@ -222,7 +338,7 @@ io.on('connection', (socket) => {
   const ack = (cb, payload) => typeof cb === 'function' && cb(payload);
   const currentPlayer = () => findPlayer(sockets.get(socket.id));
 
-  // ---------- display (TV)
+  // ---------- display (dashboard)
   socket.on('display:hello', () => {
     socket.data.isDisplay = true;
     broadcast();
@@ -274,10 +390,12 @@ io.on('connection', (socket) => {
       token: crypto.randomUUID(),
       name,
       color,
+      team: null,
       life: state.settings.startingLife,
       cmd: {},
     };
     state.players.push(p);
+    syncSeats();
     sockets.set(socket.id, p.id);
     ack(cb, { ok: true, id: p.id, token: p.token });
     broadcast();
@@ -327,6 +445,31 @@ io.on('connection', (socket) => {
     broadcast();
   });
 
+  socket.on('player:confirmOrder', (data, cb) => {
+    const p = currentPlayer();
+    const t = state.turn;
+    if (!p || t.status !== 'confirm' || t.order[t.confirmed] !== p.id) return ack(cb, { error: 'Nicht möglich.' });
+    if (data && data.ok) {
+      t.confirmed += 1;
+      if (t.confirmed >= t.order.length) startTurns();
+    } else {
+      const prev = t.confirmed > 0 ? findPlayer(t.order[t.confirmed - 1]) : null;
+      t.status = 'seating';
+      t.issue = { by: p.name, after: prev ? prev.name : null };
+    }
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  socket.on('player:endTurn', (_d, cb) => {
+    const p = currentPlayer();
+    const t = state.turn;
+    if (!p || t.status !== 'running' || t.order[t.active] !== p.id) return ack(cb, { error: 'Du bist nicht am Zug.' });
+    stepTurn(1);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   // ---------- admin
   socket.on('admin:auth', (data, cb) => {
     const ok = data && String(data.pin) === ADMIN_PIN;
@@ -349,6 +492,7 @@ io.on('connection', (socket) => {
     if (state.phase !== 'running' || !state.players.length) return 'Spiel läuft nicht.';
     state.startPlayerId = state.players[crypto.randomInt(state.players.length)].id;
     state.round += 1;
+    initTurns();
   });
 
   adminOn('admin:restart', () => startGame()); // new round, same players
@@ -356,15 +500,18 @@ io.on('connection', (socket) => {
   adminOn('admin:toLobby', () => {
     state.phase = 'lobby';
     state.startPlayerId = null;
+    state.turn = freshTurn();
     resetScores();
   });
 
   adminOn('admin:resetAll', () => {
     const settings = state.settings;
     const round = state.round;
+    const shape = state.table.shape;
     state = freshState();
     state.settings = settings;
     state.round = round;
+    state.table.shape = shape;
     sockets.clear();
     claims.clear();
     io.emit('kicked');
@@ -400,6 +547,17 @@ io.on('connection', (socket) => {
     }
   });
 
+  adminOn('admin:team', ({ id, team }) => {
+    const p = findPlayer(id);
+    if (!p) return 'Spieler nicht gefunden.';
+    if (team === null || team === '' || team === 0 || team === '0') p.team = null;
+    else {
+      const t = clampInt(team, 1, MAX_TEAMS);
+      if (t === null) return 'Ungültiges Team.';
+      p.team = t;
+    }
+  });
+
   adminOn('admin:life', ({ id, delta, value }) => {
     const p = findPlayer(id);
     if (!p) return 'Spieler nicht gefunden.';
@@ -421,11 +579,102 @@ io.on('connection', (socket) => {
     changeCmd(p, fromId, d);
   });
 
-  adminOn('admin:settings', ({ startingLife, cmdAffectsLife, bloodFx }) => {
+  // ---------- table & turns
+  adminOn('admin:seat', ({ seat, pid }) => {
+    const seats = state.table.seats;
+    const target = seats[seat];
+    if (!target) return 'Platz nicht gefunden.';
+    if (pid) {
+      if (!findPlayer(pid)) return 'Spieler nicht gefunden.';
+      const from = seats.find((x) => x.pid === pid);
+      if (from) from.pid = target.pid; // swap with whoever sat here
+      target.pid = pid;
+    } else {
+      target.pid = null;
+    }
+    seatingChanged();
+  });
+
+  adminOn('admin:seatPos', ({ seat, x, y }) => {
+    const target = state.table.seats[seat];
+    const nx = Number(x), ny = Number(y);
+    if (!target || !Number.isFinite(nx) || !Number.isFinite(ny)) return 'Ungültige Position.';
+    target.x = Math.round(Math.min(0.97, Math.max(0.03, nx)) * 1000) / 1000;
+    target.y = Math.round(Math.min(0.97, Math.max(0.03, ny)) * 1000) / 1000;
+    seatingChanged();
+  });
+
+  adminOn('admin:table', ({ shape, action }) => {
+    const seats = state.table.seats;
+    if (shape !== undefined || action === 'relayout') {
+      if (shape !== undefined) {
+        if (!TABLE_SHAPES.includes(shape)) return 'Unbekannte Tischform.';
+        state.table.shape = shape;
+      }
+      const order = VL.seatOrder(state.table).map((x) => x.pid);
+      state.table.seats = VL.tableLayout(state.table.shape, seats.length).map((pos, i) => ({ ...pos, pid: order[i] }));
+    } else if (action === 'autofill') {
+      const seated = new Set(seats.map((x) => x.pid));
+      const free = state.players.filter((p) => !seated.has(p.id));
+      for (const seat of VL.seatOrder(state.table)) if (!seat.pid && free.length) seats[seat.index].pid = free.shift().id;
+    } else if (action === 'clear') {
+      seats.forEach((x) => { x.pid = null; });
+    } else {
+      return 'Unbekannte Aktion.';
+    }
+    seatingChanged();
+  });
+
+  adminOn('admin:turn', ({ action }) => {
+    const t = state.turn;
+    if (state.phase !== 'running' || !VL.turnsOn(state)) return 'Zugreihenfolge ist nicht aktiv.';
+    if (action === 'fixOrder') {
+      if (!VL.seatingComplete(state)) return 'Erst alle Spieler am Tisch platzieren.';
+      // Once turns have been played, the order is re-confirmed starting with whoever is on turn
+      // and play continues with them.
+      const fromId = t.number > 0 && findPlayer(t.order[t.active]) ? t.order[t.active] : state.startPlayerId;
+      beginConfirm(fromId);
+    } else if (action === 'skipConfirm') {
+      if (t.status !== 'confirm') return 'Es wird gerade nichts bestätigt.';
+      startTurns();
+    } else if (action === 'next' || action === 'prev') {
+      if (t.status !== 'running') return 'Die Züge laufen noch nicht.';
+      stepTurn(action === 'next' ? 1 : -1);
+    } else if (action === 'restartTimer') {
+      if (t.status !== 'running') return 'Die Züge laufen noch nicht.';
+      t.startedAt = Date.now();
+    } else {
+      return 'Unbekannte Aktion.';
+    }
+  });
+
+  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, bloodFx, turnTimer }) => {
+    if (turnTimer !== undefined) {
+      const wasOn = VL.turnsOn(state);
+      if (turnTimer === null || turnTimer === '') state.settings.turnTimer = null;
+      else {
+        const v = clampInt(turnTimer, 0, 3600);
+        if (v === null) return 'Ungültiger Rundentimer.';
+        state.settings.turnTimer = v;
+      }
+      if (wasOn !== VL.turnsOn(state)) initTurns();
+    }
+    if (format !== undefined) {
+      const f = formatById(format);
+      if (!f) return 'Unbekanntes Format.';
+      state.settings.format = f.id;
+      if (f.life) {
+        state.settings.startingLife = f.life;
+        if (state.phase === 'lobby') resetScores();
+      }
+    }
     if (startingLife !== undefined) {
       const v = clampInt(startingLife, 1, 999);
       if (v === null) return 'Ungültige Startlebenspunkte.';
       state.settings.startingLife = v;
+      // A life total that doesn't fit the chosen format makes it a custom setting.
+      const f = formatById(state.settings.format);
+      if (!f || f.life !== v) state.settings.format = 'custom';
       if (state.phase === 'lobby') resetScores();
     }
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
@@ -442,6 +691,21 @@ function removePlayer(id) {
   state.players = state.players.filter((p) => p.id !== id);
   for (const p of state.players) delete p.cmd[id];
   if (state.startPlayerId === id) state.startPlayerId = null;
+  syncSeats();
+  const t = state.turn;
+  const k = t.order.indexOf(id);
+  if (k >= 0) {
+    if (t.status === 'running') {
+      const wasActive = k === t.active;
+      t.order.splice(k, 1);
+      if (k < t.active) t.active -= 1;
+      if (t.active >= t.order.length) t.active = 0;
+      if (wasActive) t.startedAt = Date.now();
+      if (!t.order.length) state.turn = freshTurn();
+    } else if (t.status === 'confirm') {
+      t.status = 'seating';
+    }
+  }
   for (const [sid, pid] of sockets) {
     if (pid === id) {
       sockets.delete(sid);
@@ -454,7 +718,7 @@ server.listen(PORT, () => {
   const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
   console.log(`VibeLife läuft.`);
   console.log(`  Spielleiter (Laptop):  http://localhost:${PORT}/admin`);
-  console.log(`  Anzeige (Fernseher):   ${base}/tv`);
+  console.log(`  Dashboard (Anzeige):   ${base}/dash`);
   console.log(`  Alles auf einem Gerät: ${base}/`);
   console.log(`  Spieler:               ${base}/play`);
   console.log(`  Admin-PIN:     ${ADMIN_PIN}${process.env.ADMIN_PIN ? '' : '  (Standard – mit ADMIN_PIN=... ändern)'}`);

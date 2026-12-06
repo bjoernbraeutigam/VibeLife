@@ -63,6 +63,7 @@
     <span id="gName" class="g-name"></span>
     <span id="gStart" class="g-start"></span>
   </div>
+  <div id="gTurn" class="g-turn hidden"></div>
   <div class="life-area">
     <button class="lbtn minus" data-d="-5">−5</button>
     <button class="lbtn minus" data-d="-1">−1</button>
@@ -70,11 +71,22 @@
     <button class="lbtn plus" data-d="1">+1</button>
     <button class="lbtn plus" data-d="5">+5</button>
   </div>
+  <div id="gWin" class="g-win hidden"></div>
   <div id="gDead" class="g-dead hidden">Ausgeschieden</div>
   <div class="cmd-panel">
     <h2>Commander-Schaden erhalten von</h2>
     <div id="gCmd" class="cmd-list"></div>
     <p id="gCmdHint" class="cmd-hint"></p>
+  </div>
+  <!-- Seating confirmation, shown to one player after the other -->
+  <div id="confirmBox" class="confirm-box hidden">
+    <div class="confirm-card">
+      <h2>Sitzordnung bestätigen</h2>
+      <p id="confirmText"></p>
+      <ol id="confirmOrder" class="confirm-order"></ol>
+      <button id="confirmYes" class="big-btn">✓ Stimmt</button>
+      <button id="confirmNo" class="link-btn">Stimmt nicht – Spielleiter informieren</button>
+    </div>
   </div>
 </div>
 

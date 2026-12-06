@@ -1,5 +1,5 @@
-// Shared helpers for display and player pages.
-window.VL = {
+// Shared helpers for the server, the dashboard/console and the player pages.
+const VL = {
   colorHex(state, id) {
     const c = state.palette.find((x) => x.id === id);
     return c ? c.hex : '#666';
@@ -20,4 +20,115 @@ window.VL = {
   isDead(p, state) {
     return p.life <= 0 || Object.values(p.cmd).some((v) => v >= 21);
   },
+  teamsUsed(state) {
+    return state.players.some((p) => p.team);
+  },
+  // Opposing sides: one per team (by team number), then every player without a team on their own.
+  sides(state) {
+    const teams = new Map();
+    const solo = [];
+    for (const p of state.players) {
+      if (!p.team) { solo.push({ team: null, players: [p] }); continue; }
+      if (!teams.has(p.team)) teams.set(p.team, { team: p.team, players: [] });
+      teams.get(p.team).players.push(p);
+    }
+    return [...[...teams.values()].sort((a, b) => a.team - b.team), ...solo];
+  },
+  // The side that is left standing once every other side is out, or null.
+  winner(state) {
+    if (state.phase !== 'running') return null;
+    const sides = VL.sides(state);
+    if (sides.length < 2) return null;
+    const alive = sides.filter((s) => s.players.some((p) => !VL.isDead(p, state)));
+    return alive.length === 1 ? alive[0] : null;
+  },
+  sideName(side) {
+    return side.team ? `Team ${side.team}` : side.players[0].name;
+  },
+
+  // ---------- table & seating
+  // Seat positions (0..1 within the table area) for n seats, numbered clockwise from the top left.
+  tableLayout(shape, n) {
+    const out = [];
+    if (shape === 'rect') {
+      // Long table: seats along both long sides, top left→right, bottom right→left.
+      const top = Math.ceil(n / 2), bottom = n - top;
+      for (let i = 0; i < top; i++) out.push({ x: 0.1 + 0.8 * (i + 0.5) / top, y: 0.1 });
+      for (let i = 0; i < bottom; i++) out.push({ x: 0.9 - 0.8 * (i + 0.5) / bottom, y: 0.9 });
+    } else if (shape === 'square') {
+      // Evenly around all four sides.
+      for (let i = 0; i < n; i++) {
+        const t = ((i + 0.5) / n) * 4, side = Math.floor(t), f = t - side, a = 0.12 + 0.76 * f;
+        out.push([{ x: a, y: 0.08 }, { x: 0.92, y: a }, { x: 1 - a, y: 0.92 }, { x: 0.08, y: 1 - a }][side]);
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const t = -Math.PI / 2 - Math.PI / n + (i * 2 * Math.PI) / n;
+        out.push({ x: 0.5 + 0.42 * Math.cos(t), y: 0.5 + 0.4 * Math.sin(t) });
+      }
+    }
+    return out
+      .map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }))
+      .sort((a, b) => VL.seatKey(a) - VL.seatKey(b));
+  },
+  // Clockwise angle of a seat around the table centre (screen coordinates), counted from the top left.
+  seatKey(s) {
+    const start = (-160 * Math.PI) / 180;
+    return (Math.atan2(s.y - 0.5, s.x - 0.5) - start + 4 * Math.PI) % (2 * Math.PI);
+  },
+  // Seats in clockwise order around the table, counted from the top left.
+  seatOrder(table) {
+    return table.seats.map((s, i) => ({ ...s, index: i })).sort((a, b) => VL.seatKey(a) - VL.seatKey(b));
+  },
+  seatingComplete(state) {
+    return state.table.seats.length > 0 && state.table.seats.every((s) => s.pid);
+  },
+  // Player ids clockwise around the table, starting with startId.
+  orderFrom(state, startId) {
+    const ids = VL.seatOrder(state.table).map((s) => s.pid).filter(Boolean);
+    const k = Math.max(0, ids.indexOf(startId));
+    return ids.slice(k).concat(ids.slice(0, k));
+  },
+
+  // ---------- turns
+  turnsOn(state) {
+    return state.settings.turnTimer !== null && state.settings.turnTimer !== undefined;
+  },
+  activePlayer(state) {
+    const t = state.turn;
+    if (!t || t.status !== 'running') return null;
+    return state.players.find((p) => p.id === t.order[t.active]) || null;
+  },
+  // Player who has to confirm the seating next.
+  confirmPlayer(state) {
+    const t = state.turn;
+    if (!t || t.status !== 'confirm') return null;
+    return state.players.find((p) => p.id === t.order[t.confirmed]) || null;
+  },
+  // Milliseconds left in the current turn (negative = overtime), or null without a time limit.
+  turnLeft(state, serverNow) {
+    const t = state.turn;
+    if (!t || t.status !== 'running' || !(state.settings.turnTimer > 0)) return null;
+    return t.startedAt + state.settings.turnTimer * 1000 - serverNow;
+  },
+  fmtTime(ms) {
+    const neg = ms < 0;
+    const s = Math.ceil(Math.abs(ms) / 1000);
+    return `${neg ? '+' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  },
+  // Refresh every [data-turn-timer] element; call it a few times per second.
+  tickTimers(state, clockOffset) {
+    const left = state ? VL.turnLeft(state, Date.now() + clockOffset) : null;
+    document.querySelectorAll('[data-turn-timer]').forEach((el) => {
+      el.textContent = left === null ? '' : VL.fmtTime(left);
+      el.classList.toggle('low', left !== null && left >= 0 && left <= 15000);
+      el.classList.toggle('over', left !== null && left < 0);
+    });
+  },
+  formatLabel(state) {
+    const f = state.formats.find((x) => x.id === state.settings.format);
+    return f && f.life ? f.name : `Eigenes Format · ${state.settings.startingLife} Leben`;
+  },
 };
+if (typeof window !== 'undefined') window.VL = VL;
+if (typeof module !== 'undefined') module.exports = VL;

@@ -2,8 +2,8 @@
 
 Ein Lebenspunkte-Tracker für Magic-Commander-Partien mit bis zu 8 Spielern.
 Jeder Spieler meldet sich per QR-Code mit seinem Smartphone an und zählt dort seine
-Lebenspunkte und den erhaltenen Commander-Schaden. Ein großer Bildschirm (z. B. Fernseher)
-zeigt die Übersicht aller Spieler; der Spielleiter steuert alles vom Laptop aus.
+Lebenspunkte und den erhaltenen Commander-Schaden. Das **Dashboard** auf einem großen Bildschirm
+(z. B. Fernseher) zeigt die Übersicht aller Spieler; der Spielleiter steuert alles vom Laptop aus.
 
 ## Starten
 
@@ -18,28 +18,28 @@ Die Konsole zeigt die Adressen an, z. B.:
 
 ```
 Spielleiter (Laptop):  http://localhost:3000/admin
-Anzeige (Fernseher):   http://192.168.1.20:3000/tv
+Dashboard (Anzeige):   http://192.168.1.20:3000/dash
 Alles auf einem Gerät: http://192.168.1.20:3000/
 Spieler:               http://192.168.1.20:3000/play
 Admin-PIN:             1234
 ```
 
-Fernseher und Smartphones müssen im **selben WLAN/Netzwerk** wie der Laptop sein.
+Dashboard-Bildschirm und Smartphones müssen im **selben WLAN/Netzwerk** wie der Laptop sein.
 
-### Aufbau mit Laptop + Fernseher (empfohlen)
+### Aufbau mit Laptop + Dashboard (empfohlen)
 
 - **Laptop:** `http://localhost:3000/admin` öffnen – die **Spielleiter-Konsole**. Sie zeigt die
-  Adresse für den Fernseher, ob dieser verbunden ist, den Spielstand und alle Spielleiter-Funktionen.
-- **Fernseher:** Im Browser des Fernsehers die angezeigte `…/tv`-Adresse öffnen. Das ist die reine
-  Anzeige ohne Spielleiter-Knopf: QR-Code und Spielerliste vor dem Start, danach die Lebenspunkte
+  Adresse für das Dashboard, ob es verbunden ist, den Spielstand und alle Spielleiter-Funktionen.
+- **Dashboard** (kurz *dash*): Im Browser des Fernsehers die angezeigte `…/dash`-Adresse öffnen. Das ist
+  die reine Anzeige ohne Spielleiter-Knopf: QR-Code und Spielerliste vor dem Start, danach die Lebenspunkte
   aller Spieler. Mit **⛶ Vollbild** lässt sie sich bildschirmfüllend schalten; Mauszeiger und Knopf
   blenden sich nach 3 Sekunden aus. Ein Fernseher, der per HDMI am Laptop hängt, funktioniert genauso
-  (Browserfenster mit `/tv` auf den Fernseher ziehen).
-- **Smartphones:** scannen den QR-Code auf dem Fernseher (oder in der Konsole).
+  (Browserfenster mit `/dash` auf den Fernseher ziehen). Die alte Adresse `/tv` leitet auf `/dash` weiter.
+- **Smartphones:** scannen den QR-Code auf dem Dashboard (oder in der Konsole).
 
 ### Alles auf einem Gerät
 
-`http://<adresse>:3000/` zeigt Anzeige und Spielleiter-Zugang (**⚙ Spielleiter**) zusammen.
+`http://<adresse>:3000/` zeigt Dashboard und Spielleiter-Zugang (**⚙ Spielleiter**) zusammen.
 
 ### Einstellungen (Umgebungsvariablen)
 
@@ -57,12 +57,21 @@ Beispiel: `ADMIN_PIN=4711 PORT=8080 npm start`
 1. **Anmelden:** Jeder Spieler scannt den QR-Code, gibt einen Namen (max. 28 Zeichen) ein
    und wählt eine von 16 Farben. Jede Farbe kann nur einmal vergeben werden.
 2. **Starten:** Der Spielleiter gibt in der Konsole (oder auf der Anzeige unter **⚙ Spielleiter**)
-   die PIN ein und klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Fernseher
+   die PIN ein und klickt **Spiel starten**. Der Startspieler wird per Zufall ausgelost und auf dem Dashboard
    animiert angezeigt; auf den Smartphones erscheint „★ Du beginnst!“ bzw. der Name des Startspielers.
 3. **Spielen:** Jeder Spieler ändert seine Lebenspunkte mit −5 / −1 / +1 / +5 und trägt
    Commander-Schaden pro Gegner ein. Commander-Schaden wird (abschaltbar) auch von den
    Lebenspunkten abgezogen. Bei 0 Lebenspunkten oder 21 Commander-Schaden von einem Gegner
    wird der Spieler als „Ausgeschieden“ markiert.
+4. **Gewinnen:** Sind alle Spieler bis auf einen ausgeschieden, hat dieser gewonnen. Dashboard und
+   Smartphones zeigen den Gewinner an.
+
+### Teams
+
+Der Spielleiter kann Spieler in der Konsole einem Team (Team 1–4) zuordnen. Das Dashboard zeigt die
+Mitglieder eines Teams dann gemeinsam in einem Rahmen, auf den Smartphones stehen Teammitglieder in der
+Übersicht nebeneinander. Spieler ohne Team spielen für sich allein. Ein Team gewinnt, sobald noch
+mindestens ein Mitglied im Spiel ist und alle gegnerischen Teams und Einzelspieler ausgeschieden sind.
 
 Die Anmeldung bleibt auf dem Smartphone gespeichert – nach einem Neuladen oder Verbindungsabbruch
 ist man automatisch wieder im Spiel.
@@ -73,13 +82,38 @@ ist man automatisch wieder im Spiel.
 - Startspieler neu auslosen
 - Zurück zur Lobby (Spieler bleiben, neue Spieler können beitreten)
 - **Alles zurücksetzen** (alle Spieler werden abgemeldet)
-- Startlebenspunkte festlegen (Standard 40)
-- Pro Spieler: Name und Farbe ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
+- Format wählen (Commander 40, Pauper Commander 30, Brawl 25, Duel Commander, Oathbreaker, Standard,
+  Pioneer, Modern, Legacy, Vintage, Pauper und Limited je 20) – setzt die Startlebenspunkte; oder eine
+  eigene Lebenszahl eintragen (Standard: Commander, 40)
+- Blut-Animation auf dem Dashboard ein-/ausschalten (Standard: an)
+- Pro Spieler: Name, Farbe und Team ändern, Lebenspunkte und Commander-Schaden korrigieren, Spieler entfernen
 - Pro Spieler: **📱 Neu verbinden** (siehe unten)
+- **Tisch & Zugreihenfolge** festlegen und den optionalen **Rundentimer** einstellen (siehe unten)
+
+Das gewählte Format steht in der Titelleiste von Dashboard und Konsole.
+
+## Tisch, Zugreihenfolge & Rundentimer
+
+- **Tisch:** In der Konsole ist ein Tisch mit so vielen leeren Plätzen wie Spielern zu sehen. Spieler
+  anklicken, dann einen Platz (ein besetzter Platz wird getauscht). Die Tischform (rund, rechteckig,
+  quadratisch) ist wählbar, und die Plätze lassen sich mit der Maus an ihre echte Position ziehen.
+  Gespielt wird im Uhrzeigersinn; die Nummern an den Plätzen zeigen die Reihenfolge.
+- **Dashboard:** Sobald Plätze vergeben sind, ordnet das Dashboard die Kacheln so an, wie die Spieler
+  am Tisch sitzen (mit Teams bleibt die Team-Gruppierung).
+- **Rundentimer** (optional, Standard: aus): 1–15 Minuten pro Zug oder „Zugwechsel ohne Zeitlimit“.
+  Ist er an, wird nach der Auslosung des Startspielers die Reihenfolge festgelegt: Ab dem Startspieler
+  bestätigt jeder Spieler nacheinander auf seinem Handy, dass er direkt nach seinem Vorgänger dran ist.
+  Meldet jemand „Stimmt nicht“, sieht der Spielleiter einen Hinweis, korrigiert den Tisch und legt die
+  Reihenfolge erneut fest (oder überspringt die Bestätigung).
+- **Züge:** Wer am Zug ist, hat auf dem Handy einen Knopf **Zug beenden**; dann ist der nächste noch
+  lebende Spieler dran. Dashboard und Handys zeigen, wer am Zug ist, und die verbleibende Zeit. Läuft
+  die Zeit ab, zählt der Timer rot blinkend weiter – der Zug wird nicht automatisch beendet. In der
+  Konsole kann der Spielleiter Züge vor- und zurückschalten, den Timer neu starten und die Reihenfolge
+  mitten im Spiel neu bestätigen lassen.
 
 ## Verbindungsabbruch & Gerätewechsel
 
-- Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; die Anzeige markiert ihn
+- Bricht die Verbindung ab, bleibt der Spieler mit allen Punkten im Spiel; das Dashboard markiert ihn
   als „offline“. Sein Smartphone verbindet sich automatisch neu und landet wieder auf seinem Platz.
 - Kommt ein Spieler mit einem **neuen Gerät** zurück (oder wurden die Browserdaten gelöscht),
   klickt der Spielleiter beim Spieler auf **📱 Neu verbinden**. Es erscheint ein QR-Code: Wer ihn
