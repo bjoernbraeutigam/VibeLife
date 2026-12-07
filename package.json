@@ -1,6 +1,6 @@
 {
   "name": "vibelife",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Lebenspunkte-Tracker für Commander-Partien mit Smartphone-Anmeldung per QR-Code",
   "main": "server.js",
   "scripts": {
