@@ -23,13 +23,8 @@
   const me = () => state && state.players.find((p) => p.id === myId);
   const buzz = (ms = 12) => navigator.vibrate && navigator.vibrate(ms);
 
-  // Keep the phone's screen on while playing.
-  let wakeLock = null;
-  async function keepAwake() {
-    try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.onrelease = () => { wakeLock = null; }; } } catch {}
-  }
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && keepAwake());
-  document.addEventListener('click', keepAwake, { once: true });
+  // Keep the phone's screen on while the page is open (Wake Lock, or a silent video over plain http).
+  VLKeepAwake.start();
 
   // ---------------------------------------------------------------- connection
   socket.on('connect', () => {
