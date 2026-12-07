@@ -49,4 +49,5 @@ If the game master turned on the turn timer:
 - While VibeLife is open, the screen stays on. Tap anywhere on the page once for this.
   You can switch it off with the **Keep screen on** checkbox in the lobby or below the commander
   damage; the phone remembers your choice. In battery saver mode the phone may still dim.
+  On iPhone and iPad this uses a silent video, so music playing in another app may pause.
 - If it says "Connecting …", checking the Wi-Fi and reloading the page usually helps.

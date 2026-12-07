@@ -2,24 +2,33 @@
 //
 // The Screen Wake Lock API only exists on secure pages (HTTPS or localhost),
 // but VibeLife is usually opened over plain http://<IP>:3000. There we fall
-// back to a tiny silent looping video: while a video plays, iOS and Android
-// keep the display on. Browsers only start it after a tap, so every tap
-// retries until the screen is held.
+// back to a tiny silent video: while a video plays, phones keep the display
+// on. Browsers only start it after a tap, so every tap retries until the
+// screen is held.
+//
+// iOS (WebKit) is picky: it only keeps the display on for a video that has
+// an audio track, is not muted and does not loop. So keep-awake.mp4 carries
+// a silent audio track, we jump back before the end instead of looping, and
+// on iOS the video plays unmuted (it is silent anyway).
 (function () {
   let lock = null;
   let video = null;
   let enabled = true;
   let started = false;
   let requesting = false;
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); // iPadOS reports as a Mac
 
   function getVideo() {
     if (video) return video;
     video = document.createElement('video');
     video.src = '/keep-awake.mp4';
-    video.muted = true;
-    video.loop = true;
+    video.muted = !isIOS;
     video.playsInline = true;
-    video.setAttribute('muted', '');
+    if (!isIOS) video.setAttribute('muted', '');
+    // Never reach the end: jump back instead of looping (see above).
+    video.addEventListener('timeupdate', () => { if (video.currentTime > 2) video.currentTime = 0.5; });
+    video.addEventListener('ended', () => { if (enabled) video.play().catch(() => {}); });
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
     video.setAttribute('aria-hidden', 'true');
