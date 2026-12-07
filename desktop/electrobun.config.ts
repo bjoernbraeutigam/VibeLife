@@ -28,7 +28,7 @@ export default {
 		},
 		win: {
 			bundleCEF: false,
-			icon: "assets/icon.png",
+			icon: "assets/icon-256.png",
 		},
 	},
 	runtime: {
