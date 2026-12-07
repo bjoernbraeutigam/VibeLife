@@ -1,0 +1,193 @@
+/*
+ * VibeLife design system – shared by the dashboard, the console and the phones.
+ * Tokens live in @theme (Tailwind v4), so they are usable as utilities (bg-abyss-900, text-gold-300,
+ * font-heading …) and as CSS variables (var(--color-gold-300)) inside the component classes below.
+ */
+
+@theme {
+  --font-display: "Cinzel Decorative", "Cinzel", Georgia, serif;
+  --font-heading: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-sans: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+
+  /* night-sky stone */
+  --color-abyss-950: #05060a;
+  --color-abyss-900: #0a0c13;
+  --color-abyss-850: #0f121b;
+  --color-abyss-800: #141824;
+  --color-abyss-700: #1c2131;
+  --color-abyss-600: #272d41;
+  --color-abyss-500: #394058;
+
+  /* parchment / ivory text */
+  --color-mist-50: #f6f1e4;
+  --color-mist-100: #ebe4d2;
+  --color-mist-300: #c9c0a9;
+  --color-mist-500: #918a77;
+  --color-mist-700: #5f5a4e;
+
+  /* gilt */
+  --color-gold-50: #fff9e6;
+  --color-gold-100: #f7e8bd;
+  --color-gold-200: #ecd48e;
+  --color-gold-300: #e0bd62;
+  --color-gold-400: #cfa142;
+  --color-gold-500: #b0832c;
+  --color-gold-600: #8a6420;
+  --color-gold-700: #5f4416;
+  --color-gold-800: #33250d;
+
+  /* damage, healing, magic */
+  --color-blood-300: #f08a7e;
+  --color-blood-400: #e0574a;
+  --color-blood-500: #b3261e;
+  --color-blood-700: #6e1410;
+  --color-blood-900: #2a0a09;
+  --color-verdant-300: #8ae8ad;
+  --color-verdant-400: #3fcf78;
+  --color-verdant-600: #1f8a4c;
+  --color-verdant-900: #0b2616;
+  --color-arcane-300: #b9a8ff;
+  --color-arcane-500: #7a62e0;
+
+  --radius-rune: 0.6rem;
+
+  --shadow-plate: inset 0 1px 0 rgb(255 240 200 / 0.08), inset 0 0 0 1px rgb(0 0 0 / 0.5), 0 8px 24px -10px rgb(0 0 0 / 0.8);
+  --shadow-glow: 0 0 0 1px var(--color-gold-400), 0 0 22px rgb(224 189 98 / 0.45);
+
+  --animate-rise-in: rise-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-shimmer: shimmer 6s linear infinite;
+
+  @keyframes rise-in {
+    from { transform: translateY(8px) scale(0.97); opacity: 0; }
+  }
+  @keyframes shimmer {
+    to { background-position: 200% 0; }
+  }
+}
+
+/* ---------- fonts (served locally from node_modules/@fontsource, see server.js) */
+@font-face { font-family: "Cinzel"; font-weight: 400; font-display: swap; src: url("/fonts/cinzel/files/cinzel-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 600; font-display: swap; src: url("/fonts/cinzel/files/cinzel-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 700; font-display: swap; src: url("/fonts/cinzel/files/cinzel-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel"; font-weight: 900; font-display: swap; src: url("/fonts/cinzel/files/cinzel-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel Decorative"; font-weight: 700; font-display: swap; src: url("/fonts/cinzel-decorative/files/cinzel-decorative-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Cinzel Decorative"; font-weight: 900; font-display: swap; src: url("/fonts/cinzel-decorative/files/cinzel-decorative-latin-900-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 400; font-display: swap; src: url("/fonts/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; font-display: swap; src: url("/fonts/alegreya-sans/files/alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 700; font-display: swap; src: url("/fonts/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 800; font-display: swap; src: url("/fonts/alegreya-sans/files/alegreya-sans-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/alegreya-sans/files/alegreya-sans-latin-400-italic.woff2") format("woff2"); }
+
+/* ---------- base */
+@layer base {
+  html, body { @apply m-0 h-full; }
+  body {
+    @apply font-sans text-mist-100 antialiased;
+    background-color: var(--color-abyss-950);
+    background-image:
+      radial-gradient(1100px 650px at 50% -12%, rgb(176 131 44 / 0.20), transparent 62%),
+      radial-gradient(800px 600px at 105% 105%, rgb(122 98 224 / 0.16), transparent 60%),
+      radial-gradient(800px 600px at -5% 105%, rgb(31 138 76 / 0.10), transparent 60%),
+      url("/img/grain.svg");
+    background-attachment: fixed;
+  }
+  h1, h2, h3 { @apply font-heading font-bold tracking-wide; }
+  ::selection { background: var(--color-gold-600); color: var(--color-gold-50); }
+  :focus-visible { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
+}
+
+/* ---------- reusable surfaces (utilities, so components can @apply them) */
+/* gilded card frame (corner ornaments from /img/frame.svg) */
+@utility frame {
+  border: 14px solid transparent;
+  border-image: url("/img/frame.svg") 24 / 14px stretch;
+  border-radius: 6px;
+}
+/* stone plate with a fine gold rim – panels, cards, list rows */
+@utility plate {
+  border-radius: var(--radius-rune);
+  border: 1px solid rgb(95 68 22 / 0.75);
+  box-shadow: var(--shadow-plate);
+  background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-850));
+}
+/* gold leaf text */
+@utility gilded {
+  background: linear-gradient(180deg, var(--color-gold-50) 0%, var(--color-gold-200) 38%, var(--color-gold-400) 62%, var(--color-gold-600) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+/* ornamental heading:  ─── TITLE ─── */
+@utility rune-heading {
+  display: flex; align-items: center; gap: 0.75rem;
+  font-family: var(--font-heading); font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em;
+  color: var(--color-gold-300);
+  &::before, &::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, var(--color-gold-600)); }
+  &::after { background: linear-gradient(90deg, var(--color-gold-600), transparent); }
+}
+
+/* ---------- shared components */
+@layer components {
+  /* buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-rune px-4 py-2.5 font-heading text-[0.92rem] font-bold tracking-wider text-gold-100 cursor-pointer select-none transition;
+    border: 1px solid var(--color-gold-700);
+    background: linear-gradient(180deg, var(--color-abyss-600), var(--color-abyss-700) 55%, var(--color-abyss-800));
+    box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.12), 0 2px 6px rgb(0 0 0 / 0.5);
+  }
+  .btn:hover:not(:disabled) { border-color: var(--color-gold-500); color: var(--color-gold-50); box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.18), 0 0 14px rgb(224 189 98 / 0.25); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { @apply opacity-40 cursor-not-allowed; }
+  .btn.primary {
+    @apply text-abyss-950;
+    border-color: var(--color-gold-300);
+    background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-300) 45%, var(--color-gold-500));
+    text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(0 0 0 / 0.15), 0 4px 14px -4px rgb(224 189 98 / 0.55);
+  }
+  .btn.primary:hover:not(:disabled) { color: var(--color-abyss-950); filter: brightness(1.07); }
+  .btn.danger {
+    @apply text-mist-50;
+    border-color: var(--color-blood-400);
+    background: linear-gradient(180deg, var(--color-blood-400), var(--color-blood-500) 50%, var(--color-blood-700));
+  }
+  .btn.ghost { background: transparent; box-shadow: none; }
+
+  /* form controls */
+  .input, .select, :where(input[type=text], input[type=number], input[type=password], select) {
+    @apply rounded-rune border border-abyss-500 bg-abyss-900 px-3 py-2 text-mist-100 font-sans text-base;
+    box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.55);
+  }
+  .input:focus, .select:focus, :where(input[type=text], input[type=number], input[type=password], select):focus { @apply outline-none border-gold-400; box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.55), 0 0 0 3px rgb(224 189 98 / 0.22); }
+  .select, :where(select) {
+    @apply appearance-none pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cfa142' stroke-width='1.8'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.75rem center; background-size: 0.7rem;
+  }
+  :where(select) option { background: var(--color-abyss-800); color: var(--color-mist-100); }
+  .checkbox, :where(input[type=checkbox]) {
+    @apply appearance-none size-5 shrink-0 rounded-[4px] border border-gold-600 bg-abyss-900 cursor-pointer grid place-content-center;
+  }
+  :where(input[type=checkbox])::before { content: ""; @apply size-2.5 scale-0 transition-transform; background: var(--color-gold-300); clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+  :where(input[type=checkbox]):checked { @apply border-gold-400; background: var(--color-gold-800); }
+  :where(input[type=checkbox]):checked::before { @apply scale-100; }
+
+  /* avatar portrait with a connection rim (green = connected, red = not) */
+  .av {
+    @apply inline-block shrink-0 overflow-hidden rounded-full;
+    width: 2.4em; height: 2.4em;
+    box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-verdant-400), 0 0 12px rgb(63 207 120 / 0.45);
+  }
+  .av.off { box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-blood-400), 0 0 12px rgb(224 87 74 / 0.45); }
+  .av svg { @apply block size-full; }
+
+  .spinner {
+    @apply size-11 rounded-full animate-spin;
+    border: 3px solid var(--color-abyss-600); border-top-color: var(--color-gold-300);
+    box-shadow: 0 0 18px rgb(224 189 98 / 0.2);
+  }
+
+  .hint { @apply text-mist-500; }
+  .error { @apply text-blood-300 min-h-[1.2em]; }
+}
+
+@keyframes blink { 50% { opacity: 0.45; } }

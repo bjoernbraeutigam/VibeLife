@@ -4,7 +4,9 @@
   "description": "Lebenspunkte-Tracker für Commander-Partien mit Smartphone-Anmeldung per QR-Code",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify",
+    "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch"
   },
   "repository": {
     "type": "git",
@@ -16,8 +18,15 @@
   },
   "homepage": "https://github.com/bjoernbraeutigam/VibeLife#readme",
   "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.0",
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/cinzel-decorative": "^5.3.0",
     "express": "^5.3.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
   }
 }

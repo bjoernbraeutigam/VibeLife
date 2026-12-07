@@ -263,7 +263,7 @@
     if (!key || MODE === 'admin') { ov.classList.add('hidden'); shownWinner = null; return; }
     const chip = (p) => {
       const hex = VL.colorHex(state, p.color);
-      return `<span class="win-chip" style="background:${hex};color:${VL.textOn(hex)}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
+      return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
     };
     $('winName').innerHTML = win.team
       ? `<div class="win-team">Team ${win.team}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
@@ -396,8 +396,7 @@
     const show = (p) => {
       const hex = VL.colorHex(state, p.color);
       nameEl.textContent = p.name;
-      nameEl.style.background = hex;
-      nameEl.style.color = VL.textOn(hex);
+      nameEl.style.setProperty('--c', hex);
     };
     const step = () => {
       if (run !== drawRun) return;

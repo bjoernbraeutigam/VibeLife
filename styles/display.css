@@ -1,0 +1,414 @@
+/* Dashboard (/dash), console (/admin) and both together (/). Build: npm run build:css */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../public/index.html";
+@source "../public/display.js";
+
+@layer base {
+  body { @apply flex flex-col overflow-hidden; }
+}
+
+@layer components {
+  /* ================================================================ top bar */
+  .topbar {
+    @apply relative z-10 flex items-center gap-4 px-5 py-2.5;
+    background: linear-gradient(180deg, rgb(20 24 36 / 0.96), rgb(8 10 16 / 0.94));
+    box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.8);
+  }
+  .topbar::after {
+    content: ""; @apply absolute inset-x-0 bottom-0 h-px;
+    background: linear-gradient(90deg, transparent, var(--color-gold-600) 15%, var(--color-gold-200) 50%, var(--color-gold-600) 85%, transparent);
+  }
+  .brand {
+    @apply font-display font-black text-[1.95rem] leading-none tracking-wide;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.7)) drop-shadow(0 0 14px rgb(224 189 98 / 0.25));
+  }
+  .brand span { color: inherit; }
+  .format-name {
+    @apply whitespace-nowrap rounded-full border border-gold-600 px-3.5 py-1 font-heading text-[0.85rem] font-bold uppercase tracking-[0.16em] text-gold-100;
+    background: linear-gradient(180deg, rgb(95 68 22 / 0.55), rgb(51 37 13 / 0.55));
+    box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.15);
+  }
+  .format-name:empty { display: none; }
+  .turn-info { @apply min-w-0 truncate font-heading font-bold text-mist-300; }
+  .turn-info:empty { display: none; }
+  .turn-info b { @apply text-gold-100; }
+  .turn-info .tt, .turn-panel .tt { @apply ml-2 font-heading font-black tabular-nums text-gold-300; }
+  [data-turn-timer].low { color: #ffb24d !important; }
+  [data-turn-timer].over { color: var(--color-blood-400) !important; animation: blink 1s steps(2) infinite; }
+  .status { @apply flex-1 text-blood-300; }
+  .icon-btn { @apply px-3 py-1.5 text-[0.82rem]; }
+
+  main { @apply flex min-h-0 flex-1; }
+
+  /* ================================================================ lobby */
+  .lobby { @apply grid flex-1 items-center gap-[4vw] px-[4vw] py-[4vh]; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .qr-card { @apply flex flex-col items-center gap-[3vh] text-center; }
+  .qr {
+    width: min(52vh, 38vw); height: min(52vh, 38vw);
+    background: var(--color-mist-50); background-clip: padding-box; padding: 1.2vmin;
+    filter: drop-shadow(0 0 40px rgb(224 189 98 / 0.22)) drop-shadow(0 18px 30px rgb(0 0 0 / 0.6));
+  }
+  .qr svg { @apply block size-full; }
+  .qr-text h1 { @apply m-0 gilded text-[clamp(1.4rem,2.8vw,2.7rem)] leading-tight; }
+  .qr-text p { @apply my-2 text-[clamp(1rem,1.45vw,1.35rem)] text-mist-300; }
+  .qr-text .url { @apply font-mono text-gold-300; }
+  .lobby-players h2 { @apply rune-heading m-0 mb-5 text-[clamp(1.2rem,2.1vw,1.9rem)]; }
+  .lobby-players h2 span { @apply font-sans font-normal normal-case tracking-normal text-mist-500; }
+  #lobbyList { @apply m-0 grid list-none grid-cols-2 gap-3 p-0; }
+  #lobbyList li {
+    @apply plate flex min-h-[3.8rem] items-center gap-3.5 px-4 py-3 font-heading text-[clamp(1rem,1.55vw,1.5rem)] font-bold text-mist-50 animate-rise-in;
+    border-left: 4px solid var(--c);
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--c) 38%, transparent), transparent 70%),
+      linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-850));
+  }
+  #lobbyList li .av { width: 2.3em; height: 2.3em; }
+  #lobbyList li .name { @apply flex-1 truncate; text-shadow: 0 2px 6px rgb(0 0 0 / 0.6); }
+  #lobbyList li.empty {
+    @apply justify-center border border-dashed border-gold-700/60 bg-none font-sans text-[clamp(0.9rem,1.3vw,1.2rem)] font-normal italic text-mist-700 shadow-none;
+    animation: none; background: rgb(10 12 19 / 0.4);
+  }
+  .lteam { @apply whitespace-nowrap rounded-full border border-gold-600 px-2 py-0.5 font-heading text-[0.6em] font-bold tracking-wider text-gold-200; background: rgb(51 37 13 / 0.7); }
+  #lobbyHint { @apply mt-6 text-center text-[clamp(1rem,1.4vw,1.35rem)] italic text-mist-500; }
+  #lobbyHint.restore { @apply font-bold not-italic text-gold-300; }
+
+  /* ================================================================ board */
+  .board {
+    @apply grid flex-1 gap-[1.2vmin] p-[1.2vmin];
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  }
+  .tile {
+    @apply relative flex flex-col overflow-hidden text-mist-50 frame;
+    container-type: size;
+    border-width: clamp(16px, 2.6vmin, 36px);
+    border-image-width: clamp(16px, 2.6vmin, 36px);
+    padding: 0 0.4vmin;
+    background:
+      radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--c) 78%, transparent), transparent 72%),
+      radial-gradient(90% 60% at 50% 100%, color-mix(in oklab, var(--c) 22%, transparent), transparent 80%),
+      linear-gradient(180deg, color-mix(in oklab, var(--c) 26%, var(--color-abyss-850)), var(--color-abyss-950));
+    background-clip: border-box; background-origin: border-box;
+    transition: filter 0.6s;
+  }
+  .tile > * { @apply relative; }
+  .tile-head { @apply flex min-w-0 items-center gap-[0.7em] pt-[0.35rem] pl-[0.35rem]; }
+  .tile-name {
+    @apply min-w-0 flex-1 truncate font-heading font-bold tracking-wide;
+    font-size: clamp(1rem, 6.6cqmin, 3rem);
+    text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
+  }
+  .badge {
+    @apply whitespace-nowrap rounded-full border border-gold-500 px-[0.7em] py-[0.2em] font-heading font-bold uppercase tracking-wider text-gold-100;
+    font-size: clamp(0.65rem, 3.2cqmin, 1.2rem);
+    background: linear-gradient(180deg, rgb(95 68 22 / 0.9), rgb(33 24 8 / 0.9));
+    box-shadow: 0 0 12px rgb(224 189 98 / 0.3);
+  }
+  .badge.turn { @apply border-gold-200 text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); }
+  .badge.turn [data-turn-timer] { @apply ml-[0.3em] tabular-nums; }
+  .badge.turn [data-turn-timer]:empty { display: none; }
+  .badge.turn [data-turn-timer].low { color: #9a3d00 !important; }
+  .badge.turn [data-turn-timer].over { color: var(--color-blood-500) !important; }
+  .life {
+    @apply flex flex-1 items-center justify-center font-heading font-bold leading-none tabular-nums text-mist-50;
+    font-size: var(--fs, 18vmin);
+    font-size: min(44cqh, 38cqw);
+    text-shadow:
+      0 0.02em 0 var(--color-gold-700),
+      0 0.05em 0.08em rgb(0 0 0 / 0.9),
+      0 0 0.35em color-mix(in oklab, var(--c) 75%, transparent);
+  }
+  .tile.down .life { animation: hitdown 0.6s ease-out; }
+  .tile.up .life { animation: hitup 0.6s ease-out; }
+  .cmds { @apply flex flex-wrap gap-[0.5vmin] pb-[0.3rem]; }
+  .cmd {
+    @apply flex max-w-full items-center gap-[0.35em] rounded-md border border-gold-700/60 px-[0.55em] py-[0.2em] text-mist-100 opacity-50;
+    font-size: clamp(0.7rem, 3.6cqmin, 1.35rem);
+    background: rgb(5 6 10 / 0.55);
+  }
+  .cmd.has { @apply border-gold-500 opacity-100; background: rgb(5 6 10 / 0.75); }
+  .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
+  .cmd .cmd-name { @apply max-w-[7em] truncate; }
+  .cmd b { @apply font-heading tabular-nums text-gold-100; }
+  .dot { @apply size-[0.8em] shrink-0 rounded-full; box-shadow: 0 0 0 1.5px var(--color-gold-300), 0 0 6px rgb(0 0 0 / 0.6); }
+  /* out: the tile turns to grey stone, the label stays blood red */
+  .tile.dead::before { content: ""; @apply pointer-events-none absolute inset-0; background: rgb(5 6 10 / 0.55); backdrop-filter: grayscale(1); }
+  .tile.dead > :not(.dead-label) { filter: grayscale(1) brightness(0.6); }
+  .dead-label {
+    position: absolute !important; @apply inset-0 flex items-center justify-center font-heading font-black uppercase tracking-[0.14em] text-blood-300;
+    font-size: clamp(1.2rem, 9.5cqmin, 4rem);
+    transform: rotate(-10deg);
+    text-shadow: 0 0 2px #000, 0 2px 14px #000, 0 0 30px rgb(179 38 30 / 0.8);
+  }
+  .tile.won { filter: none; }
+  .tile.won::after, .tile.active::after { content: ""; @apply pointer-events-none absolute inset-0 rounded-[3px]; }
+  .tile.won::after { box-shadow: inset 0 0 0 0.45vmin var(--color-gold-300), inset 0 0 5vmin rgb(224 189 98 / 0.55); }
+  .tile.active::after { box-shadow: inset 0 0 0 0.4vmin var(--color-gold-200), inset 0 0 4vmin rgb(247 232 189 / 0.45); animation: activeglow 2.2s ease-in-out infinite; }
+
+  /* teams (grouped board) */
+  .side { @apply flex min-h-0 min-w-0 flex-col gap-[0.6vmin]; }
+  .side.team {
+    @apply rounded-[1.4vmin] border border-gold-700 p-[0.8vmin];
+    background: linear-gradient(180deg, rgb(95 68 22 / 0.18), rgb(10 12 19 / 0.35));
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 0 30px rgb(0 0 0 / 0.4);
+  }
+  .side-label { @apply px-[0.6vmin] font-heading font-bold uppercase tracking-[0.12em] leading-tight text-gold-300 text-[clamp(0.9rem,2.6vmin,2rem)]; text-shadow: 0 0 14px rgb(224 189 98 / 0.4); }
+  .side.out .side-label { @apply text-mist-700; text-shadow: none; }
+  .side.won { @apply border-gold-300; box-shadow: 0 0 40px rgb(224 189 98 / 0.45), inset 0 0 30px rgb(224 189 98 / 0.15); }
+  .side-tiles {
+    @apply grid min-h-0 flex-1 gap-[1.2vmin];
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  }
+
+  /* ================================================================ winner / start player */
+  .winner {
+    @apply pointer-events-none fixed inset-0 z-40 flex items-center justify-center;
+    background: radial-gradient(ellipse at center, rgb(5 6 10 / 0.88) 0%, rgb(5 6 10 / 0.55) 75%);
+  }
+  .win-inner, .draw-inner { @apply text-center; }
+  .win-label {
+    @apply mb-[3vh] font-display font-black gilded text-[clamp(2.2rem,7.5vw,7rem)] leading-none;
+    filter: drop-shadow(0 0 30px rgb(224 189 98 / 0.55)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.8));
+  }
+  .win-label::before, .win-label::after { content: "❖"; @apply mx-[0.4em] align-middle text-[0.35em]; }
+  .win-name { @apply flex flex-col items-center gap-[2vh]; }
+  .win-team { @apply font-heading font-black uppercase tracking-[0.1em] text-mist-50 text-[clamp(2rem,6vw,5.5rem)]; text-shadow: 0 0 30px rgb(224 189 98 / 0.4); }
+  .win-members { @apply flex flex-wrap justify-center gap-[1.5vw]; }
+  .win-chip, .draw-name {
+    @apply inline-flex max-w-[90vw] items-center gap-[0.4em] font-heading font-black text-mist-50 frame;
+    overflow-wrap: anywhere;
+    padding: 0.15em 0.7em;
+    background:
+      radial-gradient(120% 120% at 50% 0%, color-mix(in oklab, var(--c, #555) 70%, transparent), transparent 75%),
+      linear-gradient(180deg, color-mix(in oklab, var(--c, #555) 35%, var(--color-abyss-850)), var(--color-abyss-950));
+    background-clip: border-box; background-origin: border-box;
+    text-shadow: 0 3px 12px rgb(0 0 0 / 0.8);
+    filter: drop-shadow(0 0 40px rgb(224 189 98 / 0.45));
+  }
+  .win-chip { font-size: clamp(1.8rem, 5vw, 5rem); }
+  .win-members .win-chip { font-size: clamp(1.3rem, 3.4vw, 3.2rem); }
+  .win-av { @apply size-[1.3em] shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-gold-300); }
+  .win-av svg { @apply block size-full; }
+  .winner.pop .win-inner { animation: winner 0.9s ease-out; }
+
+  .draw { @apply fixed inset-0 z-50 flex items-center justify-center; background: radial-gradient(ellipse at center, rgb(10 12 19 / 0.92), rgb(5 6 10 / 0.97)); }
+  .draw-label { @apply mb-[3vh] font-heading font-bold uppercase tracking-[0.2em] text-mist-300 text-[clamp(1.3rem,3.5vw,3.2rem)]; }
+  .draw-name { @apply min-w-[40vw] justify-center text-[clamp(2rem,5.5vw,6rem)]; transition: transform 0.15s; }
+  .draw.done .draw-name { animation: winner 0.8s ease-out; filter: drop-shadow(0 0 60px rgb(224 189 98 / 0.7)); }
+  .draw.done .draw-label { @apply gilded; }
+
+  /* ================================================================ console (modal on / and /dash, page on /admin) */
+  .modal { @apply fixed inset-0 z-[100] flex items-start justify-center overflow-auto px-[2vw] py-[4vh]; background: rgb(3 4 7 / 0.72); backdrop-filter: blur(3px); }
+  .modal-box {
+    @apply relative w-[min(1000px,100%)] p-6 frame;
+    border-width: 18px; border-image-width: 18px;
+    background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900));
+    background-clip: border-box; background-origin: border-box;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+  }
+  .modal-box h2 { @apply m-0 gilded text-[1.7rem]; }
+  .modal-box h3 { @apply mt-7 mb-3 flex items-center gap-3 font-heading text-[0.95rem] font-bold uppercase tracking-[0.14em] text-gold-300; }
+  .modal-box h3::after { content: ""; @apply h-px flex-1; background: linear-gradient(90deg, var(--color-gold-600), transparent); }
+  .close { @apply absolute top-2 right-3 cursor-pointer border-0 bg-transparent text-2xl text-gold-400 hover:text-gold-100; }
+  #pinView h2 { @apply mb-4; }
+  #pinForm { @apply flex gap-2.5; }
+
+  .adm-head { @apply flex items-center gap-4 pr-10; }
+  .adm-head .btn.ghost { @apply ml-auto; }
+  .adm-grid { @apply mt-4 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .adm-card, .ci-card, .turn-panel { @apply plate px-4 pt-3.5 pb-4 text-mist-300; }
+  .modal-box .adm-card h3, .ci-card h3 { @apply mt-0 mb-3; }
+  .admin-actions { @apply flex flex-wrap items-center gap-2.5; }
+  .adm-phase { @apply mt-1 mb-0 w-full italic; }
+  .adm-fields { @apply flex flex-col gap-3; }
+  .adm-field { @apply grid items-center gap-3; grid-template-columns: 9.5rem minmax(0, 1fr); }
+  .adm-field > span { @apply font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
+  .adm-field input[type=number] { @apply w-24; }
+  .check { @apply flex cursor-pointer items-center gap-3; }
+  .adm-danger {
+    @apply mt-9 flex flex-wrap items-center justify-between gap-4 rounded-rune border border-blood-500/60 px-4 py-3.5;
+    background: linear-gradient(180deg, rgb(110 20 16 / 0.25), rgb(42 10 9 / 0.45));
+  }
+  .modal-box .adm-danger h3 { @apply m-0 mb-1 text-blood-300; }
+  .modal-box .adm-danger h3::after { display: none; }
+  .adm-danger p { @apply m-0 text-mist-500; }
+  #adminError:empty { display: none; }
+
+  /* player rows */
+  .admin-players { @apply flex flex-col gap-2.5; }
+  .ap {
+    @apply plate px-3 py-2.5;
+    border-left: 5px solid var(--c);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--c) 18%, transparent), transparent 45%), linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-850));
+  }
+  /* fields wrap freely on the left; the remove button keeps its own column on the right */
+  .ap-main { @apply grid items-start gap-2.5; grid-template-columns: minmax(0, 1fr) auto; }
+  .ap-fields { @apply flex min-w-0 flex-col gap-2.5; }
+  .ap-who, .ap-play { @apply flex min-w-0 flex-wrap items-center gap-2; }
+  .ap-who input[type=text] { @apply min-w-28 flex-[1_1_9rem] font-heading font-bold; }
+  .ap-who select { @apply max-w-full min-w-0 flex-[0_1_auto]; }
+  .ap-av { @apply size-9; }
+  .ap-life { @apply flex items-center gap-1; }
+  .ap-life input { @apply w-[4.5rem] text-center font-heading font-bold text-gold-100; }
+  .ap-cmd { @apply flex flex-wrap gap-x-5 gap-y-2 px-1 pt-3 pb-1; }
+  .cmd-edit { @apply flex items-center gap-2; }
+  .cmd-edit b { @apply min-w-[1.6em] text-center font-heading text-gold-100; }
+  .cmd-from { @apply text-mist-500; }
+
+  .mini {
+    @apply inline-flex min-w-9 cursor-pointer items-center justify-center rounded-md px-2.5 py-1.5 font-heading text-[0.85rem] font-bold text-gold-100 transition;
+    border: 1px solid var(--color-gold-700);
+    background: linear-gradient(180deg, var(--color-abyss-600), var(--color-abyss-700));
+    box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.1);
+  }
+  .mini:hover { @apply border-gold-500 text-gold-50; }
+  .mini.danger { @apply border-blood-500 text-blood-300; background: linear-gradient(180deg, rgb(110 20 16 / 0.8), rgb(42 10 9 / 0.9)); }
+  .mini.danger:hover { @apply text-mist-50; }
+  .mini.wide { @apply px-3.5; }
+  .mini.reconnect { @apply border-gold-600 text-gold-300; background: rgb(51 37 13 / 0.6); }
+  .mini.reconnect.off { @apply border-gold-300 text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); }
+
+  /* console info cards (only /admin) */
+  .ci-card p { @apply my-1; }
+  .ci-join { @apply flex items-center gap-4; }
+  .small-qr { @apply size-[110px] shrink-0 rounded-md p-1.5; background: var(--color-mist-50); box-shadow: 0 0 0 1px var(--color-gold-500), 0 0 18px rgb(224 189 98 / 0.2); }
+  .dash-url { @apply font-mono text-[1.1rem] font-bold break-words text-gold-300; }
+  .dash-status.ok { @apply text-verdant-300; }
+  .dash-status.warn { color: #ffb24d; }
+  .ci-card .url, .claim-box .url { @apply font-mono text-[0.85rem] break-all text-mist-500; }
+
+  /* reconnect QR */
+  #claimModal { @apply z-[110] items-center; }
+  .claim-box { @apply w-[min(560px,100%)] text-center; }
+  .claim-box h2 { @apply pr-8 break-words; }
+  .claim-qr { @apply mx-auto mt-4 mb-4 w-[min(360px,70vw,55vh)] rounded-md p-3; background: var(--color-mist-50); box-shadow: 0 0 0 2px var(--color-gold-400), 0 0 30px rgb(224 189 98 / 0.25); }
+  .claim-qr svg { @apply block size-full; }
+
+  /* restore after restart */
+  .restore-box {
+    @apply mt-4 mb-4 rounded-rune border-2 border-gold-400 px-5 py-4;
+    background: linear-gradient(180deg, rgb(95 68 22 / 0.45), rgb(33 24 8 / 0.6));
+    box-shadow: 0 0 30px rgb(224 189 98 / 0.2);
+  }
+  .modal-box .restore-box h3 { @apply m-0 mb-2 text-gold-200; }
+  .modal-box .restore-box h3::after { display: none; }
+  .restore-box p { @apply my-1.5 text-mist-100; }
+  .restore-btns { @apply mt-3 mb-1.5 flex flex-wrap gap-2.5; }
+  #adminView.restore-pending > :not(.adm-head):not(#restoreBox):not(.error) { display: none !important; }
+
+  /* ================================================================ table editor */
+  .tbl-tools { @apply flex flex-wrap items-center gap-2.5 text-mist-300; }
+  .tbl-tools label { @apply flex items-center gap-2 font-heading text-[0.85rem] font-bold tracking-wide; }
+  .tbl-wrap { @apply mt-4 grid items-start gap-5; grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); }
+  .tbl {
+    @apply relative w-full touch-none select-none rounded-rune border border-gold-700/60;
+    aspect-ratio: 16 / 10;
+    background: radial-gradient(ellipse at 50% 45%, rgb(39 45 65 / 0.6), rgb(10 12 19 / 0.9));
+    box-shadow: inset 0 0 40px rgb(0 0 0 / 0.6);
+  }
+  .tbl.shape-square { @apply max-w-[460px]; aspect-ratio: 1; }
+  .tbl-top {
+    @apply absolute flex items-center justify-center font-heading text-[0.8rem] font-bold tracking-wider;
+    color: rgb(247 232 189 / 0.55);
+    background: radial-gradient(ellipse at 40% 30%, #5a4020, #2d1f0f 70%);
+    border: 3px solid var(--color-gold-600);
+    box-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.5), inset 0 0 0 5px rgb(207 161 66 / 0.25), inset 0 0 34px rgb(0 0 0 / 0.6), 0 10px 30px rgb(0 0 0 / 0.6);
+  }
+  .tbl.shape-round .tbl-top { inset: 20% 18%; border-radius: 50%; }
+  .tbl.shape-rect .tbl-top { inset: 24% 8%; border-radius: 14px; }
+  .tbl.shape-square .tbl-top { inset: 20%; border-radius: 10px; }
+  .seat {
+    @apply absolute z-[1] flex min-h-[3.1rem] w-[5.6rem] cursor-grab flex-col items-center justify-center gap-0.5 rounded-lg p-1.5 font-heading text-[0.8rem] font-bold;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 0 1.5px var(--color-gold-400), 0 4px 12px rgb(0 0 0 / 0.6);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  }
+  .seat.empty { @apply border-2 border-dashed border-gold-700 bg-abyss-800/80 font-normal text-mist-700 shadow-none; text-shadow: none; }
+  .seat.sel { @apply outline-3 outline-offset-2 outline-gold-200; }
+  .seat.active { box-shadow: 0 0 0 2px var(--color-gold-100), 0 0 20px rgb(247 232 189 / 0.7); }
+  .seat.dragging { @apply z-[2] cursor-grabbing opacity-90; }
+  .seat-no {
+    @apply absolute -top-2.5 -left-2.5 flex size-6 items-center justify-center rounded-full font-heading text-[0.72rem] font-black text-abyss-950;
+    background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400));
+    box-shadow: 0 0 0 1px var(--color-gold-700), 0 2px 4px rgb(0 0 0 / 0.6);
+  }
+  .seat-name { @apply max-w-full truncate; }
+  .seat-star { @apply absolute -top-2.5 -right-2 text-gold-200; text-shadow: 0 0 4px #000, 0 0 10px rgb(224 189 98 / 0.8); }
+  .tbl-side { @apply flex flex-col gap-3.5; }
+  .tbl-hint { @apply text-[0.95rem] text-mist-500; }
+  .tbl-hint .mini { @apply mt-2 flex; }
+  .tbl-free { @apply flex flex-wrap items-center gap-2; }
+  .tbl-free-title { @apply w-full font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
+  .free-chip { @apply cursor-pointer rounded-md border-0 px-3 py-1.5 font-heading text-[0.85rem] font-bold; box-shadow: 0 0 0 1px var(--color-gold-500), 0 2px 6px rgb(0 0 0 / 0.5); }
+  .free-chip.sel { @apply outline-3 outline-offset-2 outline-gold-200; }
+  .tbl-ok { @apply text-verdant-300; }
+  .turn-panel p { @apply mt-0 mb-2.5; }
+  .turn-panel .warn { @apply font-bold; color: #ffb24d; }
+  .turn-btns { @apply flex flex-wrap gap-2; }
+  .order { @apply m-0 mb-3 list-decimal pl-6 marker:font-heading marker:text-gold-500; }
+  .order li { @apply py-0.5; }
+  .order li span { @apply inline-block min-w-32; }
+  .order li.done { @apply text-verdant-300; }
+  .order li.now { @apply font-bold text-gold-100; }
+
+  /* ================================================================ avatars */
+  .tile-av {
+    width: clamp(2.2rem, 17cqmin, 6rem); height: clamp(2.2rem, 17cqmin, 6rem);
+    box-shadow: 0 0 0 0.18rem var(--color-abyss-950), 0 0 0 0.4rem var(--color-verdant-400), 0 0 1.2rem rgb(63 207 120 / 0.55);
+  }
+  .tile-av.off { box-shadow: 0 0 0 0.18rem var(--color-abyss-950), 0 0 0 0.4rem var(--color-blood-400), 0 0 1.2rem rgb(224 87 74 / 0.55); }
+
+  /* ================================================================ modes: /dash (display only), /admin (console), / (both) */
+  .console-title, #fsBtn, .console-info { display: none; }
+  body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
+  body.mode-dash #fsBtn { display: inline-flex; transition: opacity 0.4s; }
+  body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }
+  body.mode-dash.idle #fsBtn { opacity: 0; }
+
+  body.mode-admin { overflow: auto; }
+  body.mode-admin main, body.mode-admin #draw, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
+  body.mode-admin .console-title { @apply block font-heading text-[0.85rem] font-bold uppercase tracking-[0.18em] text-mist-500; }
+  body.mode-admin #adminModal { position: static; background: none; backdrop-filter: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
+  body.mode-admin #adminModal .close { display: none; }
+  body.mode-admin .modal-box { width: min(1100px, 100%); }
+  body.mode-admin .console-info { @apply mb-2 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+
+@media (max-width: 800px) {
+  .lobby { grid-template-columns: 1fr; overflow: auto; }
+  .qr { width: min(70vw, 45vh); height: min(70vw, 45vh); }
+  .tbl-wrap { grid-template-columns: 1fr; }
+}
+
+/* ================================================================ animations */
+@keyframes hitdown { 0% { transform: scale(1.18); color: #fff; text-shadow: 0 0 0.3em #ff2a1a, 0 0 0.6em #b3261e; } 100% { transform: none; } }
+@keyframes hitup { 0% { transform: scale(1.18); color: #fff; text-shadow: 0 0 0.3em #3fcf78, 0 0 0.6em #1f8a4c; } 100% { transform: none; } }
+@keyframes activeglow { 50% { opacity: 0.45; } }
+@keyframes winner { 0% { transform: scale(0.7); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* ================================================================ blood splatter / life gain (unchanged effects) */
+.fx { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.splat { position: absolute; overflow: visible; animation: splat-fade 3.3s ease-in forwards; }
+.splat g { fill: #8a0707; }
+.splat .core { transform-box: fill-box; transform-origin: center; animation: splat-pop 0.18s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.splat .drop { animation: splat-fly 0.32s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+.splat .drip { transform-origin: top; transform-box: fill-box; animation: splat-drip 1.6s ease-in both; }
+@keyframes splat-pop { from { transform: scale(0); } }
+@keyframes splat-fly { from { transform: translate(0, 0) scale(0.4); } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes splat-drip { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes splat-fade { 0%, 65% { opacity: 0.85; } 100% { opacity: 0; } }
+
+/* life gain: only transform/opacity are animated, which keeps it cheap */
+.heal { position: absolute; width: 0; height: 0; }
+.heal > span { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.heal-ring { width: calc(var(--s) * 0.9); height: calc(var(--s) * 0.9); margin: calc(var(--s) * -0.45) 0 0 calc(var(--s) * -0.45); border-radius: 50%;
+  background: radial-gradient(circle, rgb(120 255 160 / 0.55) 0%, rgb(60 220 120 / 0.25) 45%, rgb(60 220 120 / 0) 70%); animation: heal-ring 1.1s ease-out both; }
+.heal-spark { width: calc(var(--s) * 0.06); height: calc(var(--s) * 0.06); margin: calc(var(--s) * -0.03) 0 0 calc(var(--s) * -0.03); border-radius: 50%;
+  background: #b9ffcf; box-shadow: 0 0 calc(var(--s) * 0.05) #3dff8a; animation: heal-rise 1.5s ease-out var(--d) both; }
+.heal-plus { font: 900 calc(var(--s) * 0.16) / 1 var(--font-heading); color: #7dffaa; text-shadow: 0 0 calc(var(--s) * 0.05) #00c853; margin: calc(var(--s) * -0.08) 0 0 calc(var(--s) * -0.05); animation: heal-rise 1.5s ease-out var(--d) both; }
+@keyframes heal-ring { from { transform: scale(0.3); opacity: 0; } 30% { opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+@keyframes heal-rise { from { transform: translate(calc(var(--x) * 0.3), calc(var(--s) * 0.15)) scale(0.4); opacity: 0; } 20% { opacity: 1; }
+  to { transform: translate(var(--x), calc(var(--y) * -1)) scale(var(--z)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .splat, .splat *, .heal * { animation-duration: 0.01s !important; } }

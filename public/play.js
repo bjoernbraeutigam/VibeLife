@@ -312,7 +312,7 @@
       panel.classList.toggle('mine', mine);
       if (mine) {
         panel.innerHTML = `<div class="t-row"><span class="t-label">Du bist am Zug · Runde ${t.number}</span><span class="t-timer" data-turn-timer></span></div>
-          <button id="endTurn" class="end-btn">Zug beenden ⏭</button>`;
+          <button id="endTurn" class="btn primary end-btn">Zug beenden ⏭</button>`;
         $('endTurn').onclick = () => {
           $('endTurn').disabled = true;
           buzz(25);
