@@ -1,56 +1,57 @@
 # Dashboard
 
-Das Dashboard ist die große Anzeige für alle am Tisch, gedacht für einen Fernseher oder zweiten Bildschirm.
-Adresse: `http://<IP>:3000/dash` (die alte Adresse `/tv` leitet weiter). Unter `/` gibt es das Dashboard
-zusätzlich mit dem Knopf **⚙ Spielleiter**.
+The dashboard is the big display for everyone at the table, meant for a TV or second screen.
+Address: `http://<IP>:3000/dash` (the old address `/tv` redirects). At `/` the dashboard is also
+available with the **⚙ Game master** button.
 
-## Vollbild
+## Fullscreen
 
-**⛶ Vollbild** schaltet die Anzeige bildschirmfüllend. Mauszeiger und Knopf blenden sich nach 3 Sekunden
-ohne Bewegung aus. Solange das Dashboard offen ist, bleibt der Bildschirm an (bei manchen Fernsehern
-erst nach einem Klick oder Tastendruck auf der Fernbedienung).
+**⛶ Fullscreen** makes the display fill the screen. The mouse pointer and the button hide after 3
+seconds without movement. While the dashboard is open, the screen stays on (on some TVs only after a
+click or a key press on the remote).
 
-## Titelleiste
+## Title bar
 
-- **VibeLife** und das gewählte **Format**, z. B. „Commander (EDH)“
-- mit Rundentimer: **Runde**, wer am Zug ist, und die Restzeit
+- **VibeLife** and the selected **format**, e.g. "Commander (EDH)"
+- with the turn timer: **round**, whose turn it is, and the time left
 
 ## Lobby
 
-Vor dem Start zeigt das Dashboard den QR-Code zum Mitspielen und die Liste der angemeldeten Spieler mit
-freien Plätzen (bis 8).
+Before the start the dashboard shows the QR code for joining and the list of joined players with
+free seats (up to 8).
 
-## Spielfeld
+## Playing field
 
-Jeder Spieler hat eine Kachel in seiner Farbe mit goldenem Rahmen:
+Each player has a tile in their colour with a gold frame:
 
-- **Avatar mit Verbindungsrahmen:** grün = Handy verbunden, rot = getrennt
-- **Name**, Hinweis **Startspieler** bzw. **▶ Am Zug** mit Restzeit
-- **Lebenspunkte** groß in der Mitte
-- **Commander-Schaden** pro Gegner am unteren Rand, rot ab 21
+- **Avatar with connection ring:** green = phone connected, red = disconnected
+- **Name**, the label **Starting player** or **▶ Turn** with the time left
+- **Life** large in the middle
+- **Commander damage** per opponent along the bottom, red from 21
 
-Die Kacheln sind so angeordnet, wie die Spieler am Tisch sitzen (siehe
-[Tisch & Zugreihenfolge](spielleiter.md#tisch--zugreihenfolge)). Der Spieler am Zug hat einen pulsierenden
-Goldrand. Ausgeschiedene Spieler werden grau mit dem Schriftzug **Ausgeschieden**.
+The tiles are arranged the way the players sit at the table (see
+[Table & turn order](game-master.md#table--turn-order)). The active player has a pulsing gold border.
+Eliminated players turn grey with the label **Eliminated**.
 
-Mit **Teams** stehen die Mitglieder eines Teams gemeinsam in einem Rahmen mit Teamnamen. Ein Team, das
-komplett raus ist, wird als „raus“ markiert.
+With **teams**, the members of a team share one frame with the team name. A team that is completely
+out is marked "out".
 
-## Animationen
+The dashboard uses the language the game master selected in the console.
 
-Mit **Animationen aktiviert** in der Konsole (Standard: an) zeigt das Dashboard:
+## Animations
 
-- **Blutspritzer**, wenn ein Spieler Leben verliert
-- **Aufsteigende grüne Funken**, wenn ein Spieler Leben gewinnt
+With **Animations enabled** in the console (default: on) the dashboard shows:
 
-Damit das Dashboard auch bei vielen schnellen Änderungen flüssig bleibt, sind höchstens 6 Effekte je Art
-gleichzeitig zu sehen, höchstens 2 pro Spieler und höchstens einer alle 250 ms pro Spieler. Ältere Effekte
-werden dafür entfernt.
+- **Blood splatter** when a player loses life
+- **Rising green sparks** when a player gains life
 
-## Startspieler und Gewinner
+To keep the dashboard smooth even with many quick changes, at most 6 effects of each kind are visible
+at once, at most 2 per player and at most one every 250 ms per player. Older effects are removed.
 
-- **Start:** Eine Animation lost den Startspieler aus („Wer beginnt?“ → „Es beginnt:“).
-- **Gewinner:** Steht der Gewinner fest, erscheint **Gewonnen** mit Name und Avatar, bei Teams mit allen
-  Mitgliedern des Siegerteams.
+## Starting player and winner
 
-Geht der Spielleiter zurück in die Lobby, verschwinden Gewinneranzeige und Effekte.
+- **Start:** an animation draws the starting player ("Who goes first?" → "Going first:").
+- **Winner:** once the winner is decided, **Victory** appears with name and avatar, for teams with all
+  members of the winning team.
+
+When the game master goes back to the lobby, the winner display and effects disappear.

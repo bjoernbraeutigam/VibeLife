@@ -11,6 +11,7 @@ const { Server } = require('socket.io');
 const QRCode = require('qrcode');
 const VL = require('./public/common.js');
 const AVATARS = require('./public/avatars.js');
+const I18N = require('./public/i18n.js');
 
 const PORT = Number(process.env.PORT) || 3000;
 // A PIN from the environment wins; otherwise the game master sets one on first start (stored hashed in PIN_FILE).
@@ -26,26 +27,27 @@ const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
 const MAX_NAME = 28;
 const PALETTE = [
-  { id: 'red', name: 'Rot', hex: '#b52a22' },
+  { id: 'red', name: 'Red', hex: '#b52a22' },
   { id: 'pink', name: 'Pink', hex: '#b8326a' },
-  { id: 'purple', name: 'Lila', hex: '#82309a' },
-  { id: 'violet', name: 'Violett', hex: '#5a3aa6' },
+  { id: 'purple', name: 'Purple', hex: '#82309a' },
+  { id: 'violet', name: 'Violet', hex: '#5a3aa6' },
   { id: 'indigo', name: 'Indigo', hex: '#2f3f95' },
-  { id: 'blue', name: 'Blau', hex: '#1f62b0' },
-  { id: 'sky', name: 'Hellblau', hex: '#3a8fcf' },
+  { id: 'blue', name: 'Blue', hex: '#1f62b0' },
+  { id: 'sky', name: 'Light blue', hex: '#3a8fcf' },
   { id: 'cyan', name: 'Cyan', hex: '#16929e' },
-  { id: 'teal', name: 'Türkis', hex: '#17705f' },
-  { id: 'green', name: 'Grün', hex: '#2e7d3a' },
-  { id: 'lightgreen', name: 'Hellgrün', hex: '#6b9b2f' },
-  { id: 'lime', name: 'Limette', hex: '#a3a52a' },
-  { id: 'yellow', name: 'Gelb', hex: '#d4a22a' },
+  { id: 'teal', name: 'Teal', hex: '#17705f' },
+  { id: 'green', name: 'Green', hex: '#2e7d3a' },
+  { id: 'lightgreen', name: 'Light green', hex: '#6b9b2f' },
+  { id: 'lime', name: 'Lime', hex: '#a3a52a' },
+  { id: 'yellow', name: 'Yellow', hex: '#d4a22a' },
   { id: 'orange', name: 'Orange', hex: '#c8621c' },
-  { id: 'brown', name: 'Braun', hex: '#7a4a2a' },
-  { id: 'grey', name: 'Grau', hex: '#747a86' },
+  { id: 'brown', name: 'Brown', hex: '#7a4a2a' },
+  { id: 'grey', name: 'Grey', hex: '#747a86' },
 ];
 const COLOR_IDS = new Set(PALETTE.map((c) => c.id));
 const AVATAR_IDS = new Set(AVATARS.ids);
 // Common Magic formats and their starting life. 'custom' = life set by hand.
+// Names are English; the pages translate colours, avatars and the custom format by id (public/i18n.js).
 const FORMATS = [
   { id: 'commander', name: 'Commander (EDH)', life: 40 },
   { id: 'paupercmd', name: 'Pauper Commander (PDH)', life: 30 },
@@ -59,7 +61,7 @@ const FORMATS = [
   { id: 'vintage', name: 'Vintage', life: 20 },
   { id: 'pauper', name: 'Pauper', life: 20 },
   { id: 'limited', name: 'Limited (Draft / Sealed)', life: 20 },
-  { id: 'custom', name: 'Eigene Lebenszahl', life: null },
+  { id: 'custom', name: 'Custom life total', life: null },
 ];
 const formatById = (id) => FORMATS.find((f) => f.id === id);
 const TABLE_SHAPES = ['round', 'rect', 'square'];
@@ -70,7 +72,7 @@ function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null },
+    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), life, cmd: { [fromId]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
@@ -139,6 +141,8 @@ function loadState() {
     if ('bloodFx' in settings) { if (!(s.settings && 'animations' in s.settings)) settings.animations = settings.bloodFx !== false; delete settings.bloodFx; }
     // Saved before formats existed: keep the saved life total.
     if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
+    // Saved before the language setting existed: those games were played in German.
+    if (!I18N.ids.includes(s.settings && s.settings.language)) settings.language = 'de';
     const st = { ...base, ...s, settings };
     syncSeats(st);
     // Saved before avatars existed: give everybody a free one.
@@ -314,7 +318,7 @@ function resetScores() {
 }
 
 function startGame() {
-  if (state.players.length === 0) return 'Keine Spieler angemeldet.';
+  if (state.players.length === 0) return 'err.noPlayers';
   resetScores();
   const pick = state.players[crypto.randomInt(state.players.length)];
   state.startPlayerId = pick.id;
@@ -446,7 +450,7 @@ io.on('connection', (socket) => {
     const claim = claims.get(code);
     claims.delete(code);
     const p = claim && claim.expires > Date.now() && findPlayer(claim.playerId);
-    if (!p) return ack(cb, { error: 'Der Code ist ungültig oder abgelaufen. Bitte den Spielleiter um einen neuen.' });
+    if (!p) return ack(cb, { error: 'err.claimInvalid' });
     // New token: the old device can no longer reconnect as this player.
     p.token = crypto.randomUUID();
     for (const [sid, pid] of sockets) {
@@ -462,17 +466,17 @@ io.on('connection', (socket) => {
   });
 
   socket.on('player:join', (data, cb) => {
-    if (pendingRestore) return ack(cb, { error: 'Der Spielleiter entscheidet gerade, ob die letzte Partie weitergeht. Bitte kurz warten.' });
-    if (state.phase !== 'lobby') return ack(cb, { error: 'Das Spiel läuft bereits. Der Spielleiter muss erst zurück in die Lobby.' });
-    if (state.players.length >= MAX_PLAYERS) return ack(cb, { error: `Maximal ${MAX_PLAYERS} Spieler.` });
+    if (pendingRestore) return ack(cb, { error: 'err.restorePending' });
+    if (state.phase !== 'lobby') return ack(cb, { error: 'err.running' });
+    if (state.players.length >= MAX_PLAYERS) return ack(cb, { error: 'err.maxPlayers', params: { n: MAX_PLAYERS } });
     const name = cleanName(data && data.name);
-    if (!name) return ack(cb, { error: 'Bitte einen Namen eingeben.' });
+    if (!name) return ack(cb, { error: 'err.name' });
     const color = data && data.color;
-    if (!COLOR_IDS.has(color)) return ack(cb, { error: 'Bitte eine Farbe wählen.' });
-    if (colorTaken(color)) return ack(cb, { error: 'Diese Farbe ist schon vergeben.' });
+    if (!COLOR_IDS.has(color)) return ack(cb, { error: 'err.color' });
+    if (colorTaken(color)) return ack(cb, { error: 'err.colorTaken' });
     const avatar = data && data.avatar;
-    if (!AVATAR_IDS.has(avatar)) return ack(cb, { error: 'Bitte einen Avatar wählen.' });
-    if (avatarTaken(avatar)) return ack(cb, { error: 'Dieser Avatar ist schon vergeben.' });
+    if (!AVATAR_IDS.has(avatar)) return ack(cb, { error: 'err.avatar' });
+    if (avatarTaken(avatar)) return ack(cb, { error: 'err.avatarTaken' });
     const p = {
       id: crypto.randomUUID().slice(0, 8),
       token: crypto.randomUUID(),
@@ -492,19 +496,19 @@ io.on('connection', (socket) => {
 
   socket.on('player:update', (data, cb) => {
     const p = currentPlayer();
-    if (!p) return ack(cb, { error: 'Nicht angemeldet.' });
+    if (!p) return ack(cb, { error: 'err.notJoined' });
     if (data && data.avatar !== undefined) {
-      if (!AVATAR_IDS.has(data.avatar)) return ack(cb, { error: 'Ungültiger Avatar.' });
-      if (avatarTaken(data.avatar, p.id)) return ack(cb, { error: 'Dieser Avatar ist schon vergeben.' });
+      if (!AVATAR_IDS.has(data.avatar)) return ack(cb, { error: 'err.avatarInvalid' });
+      if (avatarTaken(data.avatar, p.id)) return ack(cb, { error: 'err.avatarTaken' });
     }
     if (data && data.name !== undefined) {
       const name = cleanName(data.name);
-      if (!name) return ack(cb, { error: 'Bitte einen Namen eingeben.' });
+      if (!name) return ack(cb, { error: 'err.name' });
       p.name = name;
     }
     if (data && data.color !== undefined) {
-      if (!COLOR_IDS.has(data.color)) return ack(cb, { error: 'Ungültige Farbe.' });
-      if (colorTaken(data.color, p.id)) return ack(cb, { error: 'Diese Farbe ist schon vergeben.' });
+      if (!COLOR_IDS.has(data.color)) return ack(cb, { error: 'err.colorInvalid' });
+      if (colorTaken(data.color, p.id)) return ack(cb, { error: 'err.colorTaken' });
       p.color = data.color;
     }
     if (data && data.avatar !== undefined) p.avatar = data.avatar;
@@ -515,7 +519,7 @@ io.on('connection', (socket) => {
   socket.on('player:leave', (_d, cb) => {
     const p = currentPlayer();
     if (!p) return ack(cb, { ok: true });
-    if (state.phase !== 'lobby') return ack(cb, { error: 'Während des Spiels kann man nicht austreten.' });
+    if (state.phase !== 'lobby') return ack(cb, { error: 'err.leaveRunning' });
     removePlayer(p.id);
     ack(cb, { ok: true });
     broadcast();
@@ -524,7 +528,7 @@ io.on('connection', (socket) => {
   socket.on('player:life', (data, cb) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
-    if (!p || state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'Nicht möglich.' });
+    if (!p || state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'err.notPossible' });
     p.life += delta;
     ack(cb, { ok: true });
     broadcast();
@@ -533,7 +537,7 @@ io.on('connection', (socket) => {
   socket.on('player:cmd', (data, cb) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
-    if (!p || state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'Nicht möglich.' });
+    if (!p || state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
     changeCmd(p, data.fromId, delta);
     ack(cb, { ok: true });
     broadcast();
@@ -542,7 +546,7 @@ io.on('connection', (socket) => {
   socket.on('player:confirmOrder', (data, cb) => {
     const p = currentPlayer();
     const t = state.turn;
-    if (!p || t.status !== 'confirm' || t.order[t.confirmed] !== p.id) return ack(cb, { error: 'Nicht möglich.' });
+    if (!p || t.status !== 'confirm' || t.order[t.confirmed] !== p.id) return ack(cb, { error: 'err.notPossible' });
     if (data && data.ok) {
       t.confirmed += 1;
       if (t.confirmed >= t.order.length) startTurns();
@@ -558,7 +562,7 @@ io.on('connection', (socket) => {
   socket.on('player:endTurn', (_d, cb) => {
     const p = currentPlayer();
     const t = state.turn;
-    if (!p || t.status !== 'running' || t.order[t.active] !== p.id) return ack(cb, { error: 'Du bist nicht am Zug.' });
+    if (!p || t.status !== 'running' || t.order[t.active] !== p.id) return ack(cb, { error: 'err.notYourTurn' });
     stepTurn(1);
     ack(cb, { ok: true });
     broadcast();
@@ -573,15 +577,15 @@ io.on('connection', (socket) => {
 
   // First start: no PIN yet. Only the server machine itself may set it.
   socket.on('admin:setupPin', (data, cb) => {
-    if (!pinMissing()) return ack(cb, { error: 'Es ist bereits eine PIN festgelegt.' });
-    if (!isLocalAddress(socket.handshake.address)) return ack(cb, { error: 'Die PIN kann nur direkt am Server-Rechner festgelegt werden.' });
+    if (!pinMissing()) return ack(cb, { error: 'err.pinExists' });
+    if (!isLocalAddress(socket.handshake.address)) return ack(cb, { error: 'err.pinLocal' });
     const pin = String((data && data.pin) || '');
-    if (pin.length < MIN_PIN) return ack(cb, { error: `Die PIN braucht mindestens ${MIN_PIN} Zeichen.` });
-    if (pin.length > 64) return ack(cb, { error: 'Die PIN ist zu lang.' });
+    if (pin.length < MIN_PIN) return ack(cb, { error: 'err.pinShort', params: { n: MIN_PIN } });
+    if (pin.length > 64) return ack(cb, { error: 'err.pinLong' });
     try {
       savePin(pin);
     } catch (e) {
-      return ack(cb, { error: 'PIN konnte nicht gespeichert werden.' });
+      return ack(cb, { error: 'err.pinSave' });
     }
     socket.data.isAdmin = true;
     ack(cb, { ok: true });
@@ -590,8 +594,8 @@ io.on('connection', (socket) => {
 
   const adminOn = (event, handler) => {
     socket.on(event, (data, cb) => {
-      if (!socket.data.isAdmin) return ack(cb, { error: 'Kein Adminzugang.' });
-      if (pendingRestore && event !== 'admin:restore') return ack(cb, { error: 'Erst entscheiden: letzte Session wiederherstellen oder neue starten.' });
+      if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
+      if (pendingRestore && event !== 'admin:restore') return ack(cb, { error: 'err.restoreFirst' });
       const err = handler(data || {});
       ack(cb, err ? { error: err } : { ok: true });
       broadcast();
@@ -600,7 +604,7 @@ io.on('connection', (socket) => {
 
   // After a restart: continue the saved session or start a new one (keeping the settings).
   adminOn('admin:restore', ({ restore }) => {
-    if (!pendingRestore) return 'Es gibt nichts wiederherzustellen.';
+    if (!pendingRestore) return 'err.nothingToRestore';
     state = restore ? pendingRestore.state : newSession(pendingRestore.state);
     pendingRestore = null;
     sockets.clear();
@@ -612,7 +616,7 @@ io.on('connection', (socket) => {
   adminOn('admin:start', () => startGame());
 
   adminOn('admin:rerollStart', () => {
-    if (state.phase !== 'running' || !state.players.length) return 'Spiel läuft nicht.';
+    if (state.phase !== 'running' || !state.players.length) return 'err.notRunning';
     state.startPlayerId = state.players[crypto.randomInt(state.players.length)].id;
     state.round += 1;
     initTurns();
@@ -642,60 +646,60 @@ io.on('connection', (socket) => {
 
   // Not via adminOn: it answers with data and changes no shared state.
   socket.on('admin:claimCode', async (data, cb) => {
-    if (!socket.data.isAdmin) return ack(cb, { error: 'Kein Adminzugang.' });
+    if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
     const p = findPlayer(data && data.id);
-    if (!p) return ack(cb, { error: 'Spieler nicht gefunden.' });
+    if (!p) return ack(cb, { error: 'err.playerNotFound' });
     const url = `${joinUrl(socket.handshake.headers.host)}?claim=${createClaim(p.id)}`;
     const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
     ack(cb, { ok: true, url, svg, minutes: CLAIM_TTL_MS / 60000 });
   });
 
   adminOn('admin:kick', ({ id }) => {
-    if (!findPlayer(id)) return 'Spieler nicht gefunden.';
+    if (!findPlayer(id)) return 'err.playerNotFound';
     removePlayer(id);
   });
 
   adminOn('admin:edit', ({ id, name, color, avatar }) => {
     const p = findPlayer(id);
-    if (!p) return 'Spieler nicht gefunden.';
+    if (!p) return 'err.playerNotFound';
     if (avatar !== undefined) {
-      if (!AVATAR_IDS.has(avatar)) return 'Ungültiger Avatar.';
-      if (avatarTaken(avatar, id)) return 'Avatar schon vergeben.';
+      if (!AVATAR_IDS.has(avatar)) return 'err.avatarInvalid';
+      if (avatarTaken(avatar, id)) return 'err.avatarTaken';
       p.avatar = avatar;
     }
     if (name !== undefined) {
       const n = cleanName(name);
-      if (!n) return 'Ungültiger Name.';
+      if (!n) return 'err.nameInvalid';
       p.name = n;
     }
     if (color !== undefined) {
-      if (!COLOR_IDS.has(color)) return 'Ungültige Farbe.';
-      if (colorTaken(color, id)) return 'Farbe schon vergeben.';
+      if (!COLOR_IDS.has(color)) return 'err.colorInvalid';
+      if (colorTaken(color, id)) return 'err.colorTaken';
       p.color = color;
     }
   });
 
   adminOn('admin:team', ({ id, team }) => {
     const p = findPlayer(id);
-    if (!p) return 'Spieler nicht gefunden.';
+    if (!p) return 'err.playerNotFound';
     if (team === null || team === '' || team === 0 || team === '0') p.team = null;
     else {
       const t = clampInt(team, 1, MAX_TEAMS);
-      if (t === null) return 'Ungültiges Team.';
+      if (t === null) return 'err.teamInvalid';
       p.team = t;
     }
   });
 
   adminOn('admin:life', ({ id, delta, value }) => {
     const p = findPlayer(id);
-    if (!p) return 'Spieler nicht gefunden.';
+    if (!p) return 'err.playerNotFound';
     if (value !== undefined) {
       const v = clampInt(value, -999, 9999);
-      if (v === null) return 'Ungültiger Wert.';
+      if (v === null) return 'err.valueInvalid';
       p.life = v;
     } else {
       const d = clampInt(delta, -100, 100);
-      if (d === null) return 'Ungültiger Wert.';
+      if (d === null) return 'err.valueInvalid';
       p.life += d;
     }
   });
@@ -703,7 +707,7 @@ io.on('connection', (socket) => {
   adminOn('admin:cmd', ({ id, fromId, delta }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
-    if (!p || d === null) return 'Ungültig.';
+    if (!p || d === null) return 'err.invalid';
     changeCmd(p, fromId, d);
   });
 
@@ -711,9 +715,9 @@ io.on('connection', (socket) => {
   adminOn('admin:seat', ({ seat, pid }) => {
     const seats = state.table.seats;
     const target = seats[seat];
-    if (!target) return 'Platz nicht gefunden.';
+    if (!target) return 'err.seatNotFound';
     if (pid) {
-      if (!findPlayer(pid)) return 'Spieler nicht gefunden.';
+      if (!findPlayer(pid)) return 'err.playerNotFound';
       const from = seats.find((x) => x.pid === pid);
       if (from) from.pid = target.pid; // swap with whoever sat here
       target.pid = pid;
@@ -726,7 +730,7 @@ io.on('connection', (socket) => {
   adminOn('admin:seatPos', ({ seat, x, y }) => {
     const target = state.table.seats[seat];
     const nx = Number(x), ny = Number(y);
-    if (!target || !Number.isFinite(nx) || !Number.isFinite(ny)) return 'Ungültige Position.';
+    if (!target || !Number.isFinite(nx) || !Number.isFinite(ny)) return 'err.positionInvalid';
     target.x = Math.round(Math.min(0.97, Math.max(0.03, nx)) * 1000) / 1000;
     target.y = Math.round(Math.min(0.97, Math.max(0.03, ny)) * 1000) / 1000;
     seatingChanged();
@@ -736,7 +740,7 @@ io.on('connection', (socket) => {
     const seats = state.table.seats;
     if (shape !== undefined || action === 'relayout') {
       if (shape !== undefined) {
-        if (!TABLE_SHAPES.includes(shape)) return 'Unbekannte Tischform.';
+        if (!TABLE_SHAPES.includes(shape)) return 'err.shapeUnknown';
         state.table.shape = shape;
       }
       const order = VL.seatOrder(state.table).map((x) => x.pid);
@@ -748,48 +752,52 @@ io.on('connection', (socket) => {
     } else if (action === 'clear') {
       seats.forEach((x) => { x.pid = null; });
     } else {
-      return 'Unbekannte Aktion.';
+      return 'err.actionUnknown';
     }
     seatingChanged();
   });
 
   adminOn('admin:turn', ({ action }) => {
     const t = state.turn;
-    if (state.phase !== 'running' || !VL.turnsOn(state)) return 'Zugreihenfolge ist nicht aktiv.';
+    if (state.phase !== 'running' || !VL.turnsOn(state)) return 'err.turnsOff';
     if (action === 'fixOrder') {
-      if (!VL.seatingComplete(state)) return 'Erst alle Spieler am Tisch platzieren.';
+      if (!VL.seatingComplete(state)) return 'err.seatAllFirst';
       // Once turns have been played, the order is re-confirmed starting with whoever is on turn
       // and play continues with them.
       const fromId = t.number > 0 && findPlayer(t.order[t.active]) ? t.order[t.active] : state.startPlayerId;
       beginConfirm(fromId);
     } else if (action === 'skipConfirm') {
-      if (t.status !== 'confirm') return 'Es wird gerade nichts bestätigt.';
+      if (t.status !== 'confirm') return 'err.nothingToConfirm';
       startTurns();
     } else if (action === 'next' || action === 'prev') {
-      if (t.status !== 'running') return 'Die Züge laufen noch nicht.';
+      if (t.status !== 'running') return 'err.turnsNotRunning';
       stepTurn(action === 'next' ? 1 : -1);
     } else if (action === 'restartTimer') {
-      if (t.status !== 'running') return 'Die Züge laufen noch nicht.';
+      if (t.status !== 'running') return 'err.turnsNotRunning';
       t.startedAt = Date.now();
     } else {
-      return 'Unbekannte Aktion.';
+      return 'err.actionUnknown';
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, animations, turnTimer }) => {
+  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, animations, turnTimer, language }) => {
+    if (language !== undefined) {
+      if (!I18N.ids.includes(language)) return 'err.languageUnknown';
+      state.settings.language = language;
+    }
     if (turnTimer !== undefined) {
       const wasOn = VL.turnsOn(state);
       if (turnTimer === null || turnTimer === '') state.settings.turnTimer = null;
       else {
         const v = clampInt(turnTimer, 0, 3600);
-        if (v === null) return 'Ungültiger Rundentimer.';
+        if (v === null) return 'err.timerInvalid';
         state.settings.turnTimer = v;
       }
       if (wasOn !== VL.turnsOn(state)) initTurns();
     }
     if (format !== undefined) {
       const f = formatById(format);
-      if (!f) return 'Unbekanntes Format.';
+      if (!f) return 'err.formatUnknown';
       state.settings.format = f.id;
       if (f.life) {
         state.settings.startingLife = f.life;
@@ -798,7 +806,7 @@ io.on('connection', (socket) => {
     }
     if (startingLife !== undefined) {
       const v = clampInt(startingLife, 1, 999);
-      if (v === null) return 'Ungültige Startlebenspunkte.';
+      if (v === null) return 'err.lifeInvalid';
       state.settings.startingLife = v;
       // A life total that doesn't fit the chosen format makes it a custom setting.
       const f = formatById(state.settings.format);
@@ -864,19 +872,19 @@ function openBrowser(url) {
 server.listen(PORT, () => {
   if (pendingRestore) {
     const r = pendingRestore.state;
-    console.log(`Gespeicherte Session gefunden (${r.players.length} Spieler, ${r.phase === 'running' ? 'Spiel lief' : 'Lobby'}).`);
-    console.log('  → In der Spielleiter-Konsole wählen: wiederherstellen oder neue Session starten.');
+    console.log(`Saved session found (${r.players.length} player${r.players.length === 1 ? '' : 's'}, ${r.phase === 'running' ? 'game in progress' : 'lobby'}).`);
+    console.log('  → Choose in the game master console: restore it or start a new session.');
   }
   const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
-  console.log(`VibeLife läuft.`);
-  console.log(`  Spielleiter (Laptop):  http://localhost:${PORT}/admin`);
-  console.log(`  Dashboard (Anzeige):   ${base}/dash`);
-  console.log(`  Alles auf einem Gerät: ${base}/`);
-  console.log(`  Spieler:               ${base}/play`);
-  if (ENV_PIN) console.log('  Admin-PIN:             aus der Umgebungsvariable ADMIN_PIN');
-  else if (pinRecord) console.log(`  Admin-PIN:             festgelegt (vergessen? ${PIN_FILE} löschen und neu starten)`);
-  else console.log('  Admin-PIN:             noch keine – beim ersten Öffnen der Spielleiter-Konsole auf diesem Rechner festlegen');
+  console.log('VibeLife is running.');
+  console.log(`  Game master (laptop):  http://localhost:${PORT}/admin`);
+  console.log(`  Dashboard (display):   ${base}/dash`);
+  console.log(`  All on one device:     ${base}/`);
+  console.log(`  Players:               ${base}/play`);
+  if (ENV_PIN) console.log('  Admin PIN:             from the environment variable ADMIN_PIN');
+  else if (pinRecord) console.log(`  Admin PIN:             set (forgot it? delete ${PIN_FILE} and restart)`);
+  else console.log('  Admin PIN:             none yet – set it when you first open the game master console on this computer');
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
-    console.log('  Spielleiter-Konsole wird im Browser geöffnet (abschalten mit OPEN_BROWSER=0).');
+    console.log('  Opening the game master console in the browser (turn off with OPEN_BROWSER=0).');
   }
 });

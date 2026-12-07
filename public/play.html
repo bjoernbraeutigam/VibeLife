@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -12,42 +12,41 @@
 <body>
 <div id="connecting" class="screen center">
   <div class="spinner"></div>
-  <p>Verbinde …</p>
+  <p data-i18n="play.connecting">Connecting …</p>
 </div>
 
 <!-- Join / edit -->
 <form id="joinScreen" class="screen form hidden" autocomplete="off">
-  <h1 id="joinTitle">Mitspielen</h1>
+  <h1 id="joinTitle">Join the game</h1>
   <label class="field">
-    <span>Name <small id="nameCount"></small></span>
-    <input id="nameInput" type="text" maxlength="28" placeholder="Dein Name" enterkeyhint="done">
+    <span><span data-i18n="join.name">Name</span> <small id="nameCount"></small></span>
+    <input id="nameInput" type="text" maxlength="28" data-i18n-placeholder="join.namePh" enterkeyhint="done">
   </label>
   <div class="field">
-    <span>Farbe</span>
+    <span data-i18n="join.color">Colour</span>
     <div id="palette" class="palette"></div>
   </div>
   <div class="field">
-    <span>Avatar <small id="avatarName"></small></span>
+    <span><span data-i18n="join.avatar">Avatar</span> <small id="avatarName"></small></span>
     <div id="avatarGrid" class="avatar-grid"></div>
   </div>
   <p id="joinError" class="error"></p>
-  <button id="joinBtn" class="btn primary big-btn" type="submit">Beitreten</button>
-  <button id="cancelEdit" class="link-btn hidden" type="button">Abbrechen</button>
+  <button id="joinBtn" class="btn primary big-btn" type="submit">Join</button>
+  <button id="cancelEdit" class="link-btn hidden" type="button" data-i18n="dlg.cancel">Cancel</button>
 </form>
 
 <!-- Closed -->
 <div id="closedScreen" class="screen center hidden">
-  <h1>Spiel läuft bereits</h1>
-  <p>Sobald der Spielleiter zurück in die Lobby geht, kannst du dich anmelden.</p>
-  <p class="muted">Du warst schon dabei und hast ein neues Gerät oder die Verbindung verloren?
-    Der Spielleiter kann dir unter <b>⚙ Spielleiter → Neu verbinden</b> einen QR-Code anzeigen, mit dem du deinen Platz übernimmst.</p>
+  <h1></h1>
+  <p data-i18n="closed.text"></p>
+  <p class="muted" data-i18n-html="closed.hint"></p>
 </div>
 
 <!-- Server restarted: waiting for the game master to restore or start a session -->
 <div id="restoreScreen" class="screen center hidden">
   <div class="spinner"></div>
-  <h1>Server neu gestartet</h1>
-  <p class="muted">Der Spielleiter entscheidet gleich, ob die letzte Partie weitergeht. Du bleibst angemeldet und kommst danach automatisch auf deinen Platz zurück.</p>
+  <h1 data-i18n="rs.title">Server restarted</h1>
+  <p class="muted" data-i18n="rs.text"></p>
 </div>
 
 <!-- Notice (seat transferred, invalid code …) -->
@@ -60,18 +59,18 @@
 <!-- Waiting in lobby -->
 <div id="waitScreen" class="screen center tinted hidden">
   <div id="meCard" class="me-card"></div>
-  <p class="muted">Warte auf den Spielleiter …</p>
+  <p class="muted" data-i18n="wait.wait">Waiting for the game master …</p>
   <p id="waitCount" class="muted"></p>
   <div class="row">
-    <button id="editBtn" class="btn">Bearbeiten</button>
-    <button id="leaveBtn" class="btn danger">Austreten</button>
+    <button id="editBtn" class="btn" data-i18n="wait.edit">Edit</button>
+    <button id="leaveBtn" class="btn danger" data-i18n="wait.leave">Leave</button>
   </div>
-  <label class="awake-opt"><input type="checkbox" class="awake-toggle"> Bildschirm anlassen</label>
+  <label class="awake-opt"><input type="checkbox" class="awake-toggle"> <span data-i18n="awake">Keep screen on</span></label>
 </div>
 
 <!-- Game -->
 <div id="gameScreen" class="screen game tinted hidden">
-  <div id="gOverview" class="overview" aria-label="Lebenspunkte aller Spieler"></div>
+  <div id="gOverview" class="overview" data-i18n-aria="game.overview"></div>
   <div class="g-head">
     <span id="gName" class="g-name"></span>
     <span id="gStart" class="g-start"></span>
@@ -85,26 +84,27 @@
     <button class="lbtn plus" data-d="5">+5</button>
   </div>
   <div id="gWin" class="g-win hidden"></div>
-  <div id="gDead" class="g-dead hidden">Ausgeschieden</div>
+  <div id="gDead" class="g-dead hidden" data-i18n="game.out">Eliminated</div>
   <div class="cmd-panel">
-    <h2>Commander-Schaden erhalten von</h2>
+    <h2 data-i18n="game.cmdTitle">Commander damage received from</h2>
     <div id="gCmd" class="cmd-list"></div>
     <p id="gCmdHint" class="cmd-hint"></p>
   </div>
-  <label class="awake-opt"><input type="checkbox" class="awake-toggle"> Bildschirm anlassen</label>
+  <label class="awake-opt"><input type="checkbox" class="awake-toggle"> <span data-i18n="awake">Keep screen on</span></label>
   <!-- Seating confirmation, shown to one player after the other -->
   <div id="confirmBox" class="confirm-box hidden">
     <div class="confirm-card">
-      <h2>Sitzordnung bestätigen</h2>
+      <h2 data-i18n="confirm.title">Confirm seating order</h2>
       <p id="confirmText"></p>
       <ol id="confirmOrder" class="confirm-order"></ol>
-      <button id="confirmYes" class="btn primary big-btn">✓ Stimmt</button>
-      <button id="confirmNo" class="link-btn">Stimmt nicht – Spielleiter informieren</button>
+      <button id="confirmYes" class="btn primary big-btn" data-i18n="confirm.yes">✓ Correct</button>
+      <button id="confirmNo" class="link-btn" data-i18n="confirm.no">Not correct – tell the game master</button>
     </div>
   </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/i18n.js"></script>
 <script src="/avatars.js"></script>
 <script src="/common.js"></script>
 <script src="/dialog.js"></script>

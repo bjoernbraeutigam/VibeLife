@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,9 +14,9 @@
   <div id="formatName" class="format-name"></div>
   <div id="turnInfo" class="turn-info"></div>
   <div id="status" class="status"></div>
-  <div class="console-title">Spielleiter-Konsole</div>
-  <button id="fsBtn" class="btn icon-btn" title="Vollbild">⛶ Vollbild</button>
-  <button id="adminBtn" class="btn icon-btn" title="Spielleiter">⚙ Spielleiter</button>
+  <div class="console-title" data-i18n="top.console">Game master console</div>
+  <button id="fsBtn" class="btn icon-btn" data-i18n="top.fullscreen" data-i18n-title="top.fullscreenTitle">⛶ Fullscreen</button>
+  <button id="adminBtn" class="btn icon-btn" data-i18n="top.admin" data-i18n-title="top.adminTitle">⚙ Game master</button>
 </header>
 
 <main>
@@ -25,15 +25,15 @@
     <div class="qr-card">
       <div id="qr" class="qr frame"></div>
       <div class="qr-text">
-        <h1>Mit dem Smartphone scannen</h1>
-        <p>Name &amp; Farbe wählen und los geht's.</p>
+        <h1 data-i18n="lobby.scan">Scan with your phone</h1>
+        <p data-i18n="lobby.scanSub">Pick a name &amp; colour and off you go.</p>
         <p class="url" id="joinUrl"></p>
       </div>
     </div>
     <div class="lobby-players">
-      <h2>Spieler <span id="lobbyCount"></span></h2>
+      <h2><span data-i18n="lobby.players">Players</span> <span id="lobbyCount"></span></h2>
       <ul id="lobbyList"></ul>
-      <p class="hint" id="lobbyHint">Warte auf den Spielleiter …</p>
+      <p class="hint" id="lobbyHint"></p>
     </div>
   </section>
 
@@ -44,7 +44,7 @@
 <!-- Winner (shown while exactly one player / team is left) -->
 <div id="winner" class="winner hidden">
   <div class="win-inner">
-    <div class="win-label">Gewonnen</div>
+    <div class="win-label" data-i18n="win.label">Victory</div>
     <div id="winName" class="win-name"></div>
   </div>
 </div>
@@ -58,7 +58,7 @@
 <!-- Start-player draw overlay -->
 <div id="draw" class="draw hidden">
   <div class="draw-inner">
-    <div class="draw-label">Wer beginnt?</div>
+    <div class="draw-label" data-i18n="draw.who">Who goes first?</div>
     <div id="drawName" class="draw-name"></div>
   </div>
 </div>
@@ -70,105 +70,106 @@
     <!-- Only in console mode (/admin): how to bring up the dashboard, live status -->
     <div id="consoleInfo" class="console-info">
       <div class="ci-card">
-        <h3>Dashboard</h3>
-        <p>Auf dem großen Bildschirm (z. B. Fernseher) diese Adresse öffnen:</p>
+        <h3 data-i18n="ci.dash">Dashboard</h3>
+        <p data-i18n="ci.dashText">Open this address on the big screen (e.g. a TV):</p>
         <p class="dash-url" id="dashUrl"></p>
         <p id="dashStatus" class="dash-status"></p>
       </div>
       <div class="ci-card ci-join">
         <div id="consoleQr" class="qr small-qr"></div>
         <div>
-          <h3>Spieler</h3>
-          <p>QR-Code auf dem Dashboard scannen – oder hier:</p>
+          <h3 data-i18n="ci.players">Players</h3>
+          <p data-i18n="ci.playersText">Scan the QR code on the dashboard – or here:</p>
           <p class="url" id="consoleJoinUrl"></p>
         </div>
       </div>
       <div class="ci-card">
-        <h3>Spielstand</h3>
+        <h3 data-i18n="ci.status">Game status</h3>
         <p id="gameStatus"></p>
       </div>
     </div>
     <div id="pinView">
       <div id="pinLogin">
-        <h2>Spielleiter</h2>
+        <h2 data-i18n="pin.title">Game master</h2>
         <form id="pinForm">
           <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
-          <button class="btn primary" type="submit">Anmelden</button>
+          <button class="btn primary" type="submit" data-i18n="pin.login">Log in</button>
         </form>
         <p id="pinError" class="error"></p>
       </div>
       <!-- First start: no PIN yet. Only possible on the server machine (localhost). -->
       <div id="pinSetup" class="pin-setup hidden">
-        <h2>Admin-PIN festlegen</h2>
-        <p>Willkommen! Lege eine PIN für die Spielleiter-Konsole fest. Mit ihr meldest du dich künftig an, auch von anderen Geräten aus.</p>
+        <h2 data-i18n="setup.title">Set the admin PIN</h2>
+        <p data-i18n="setup.text"></p>
         <form id="setupForm" class="setup-form">
-          <label class="adm-field"><span>Neue PIN</span><input id="setupPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="mindestens 4 Zeichen"></label>
-          <label class="adm-field"><span>PIN wiederholen</span><input id="setupPin2" type="password" inputmode="numeric" autocomplete="new-password"></label>
-          <button class="btn primary" type="submit">PIN festlegen</button>
+          <label class="adm-field"><span data-i18n="setup.new">New PIN</span><input id="setupPin" type="password" inputmode="numeric" autocomplete="new-password" data-i18n-placeholder="setup.newPh"></label>
+          <label class="adm-field"><span data-i18n="setup.repeat">Repeat PIN</span><input id="setupPin2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+          <button class="btn primary" type="submit" data-i18n="setup.submit">Set PIN</button>
         </form>
         <p id="setupError" class="error"></p>
-        <p class="hint">Die PIN wird verschlüsselt auf diesem Rechner gespeichert. Vergessen? Die Datei <code>admin.json</code> im Datenordner löschen (Server: <code>data/</code>, Desktop-App: siehe Dokumentation) und VibeLife neu starten.</p>
+        <p class="hint" data-i18n-html="setup.hint"></p>
       </div>
       <div id="pinSetupRemote" class="pin-setup hidden">
-        <h2>Noch keine Admin-PIN</h2>
-        <p>Die PIN wird beim ersten Start direkt am Server-Rechner festgelegt: dort <code>http://localhost:…/admin</code> öffnen. Danach kannst du dich hier anmelden.</p>
+        <h2 data-i18n="setupRemote.title">No admin PIN yet</h2>
+        <p data-i18n-html="setupRemote.text"></p>
       </div>
     </div>
     <div id="adminView" class="hidden">
       <div class="adm-head">
-        <h2>Spielleiter</h2>
-        <button class="btn ghost" id="logoutBtn">Abmelden</button>
+        <h2 data-i18n="adm.title">Game master</h2>
+        <button class="btn ghost" id="logoutBtn" data-i18n="adm.logout">Log out</button>
       </div>
       <p id="adminError" class="error"></p>
       <!-- After a server restart: continue the saved session or start a new one -->
       <div id="restoreBox" class="restore-box hidden">
-        <h3>Server wurde neu gestartet</h3>
+        <h3 data-i18n="restore.title">The server was restarted</h3>
         <p id="restoreText"></p>
         <div class="restore-btns">
-          <button class="btn primary" id="restoreYes">Letzte Session wiederherstellen</button>
-          <button class="btn" id="restoreNo">Neue Session starten</button>
+          <button class="btn primary" id="restoreYes" data-i18n="restore.yes">Restore last session</button>
+          <button class="btn" id="restoreNo" data-i18n="restore.no">Start new session</button>
         </div>
-        <p class="hint">Bis zur Entscheidung warten Dashboard und Handys. Einstellungen wie Format und Rundentimer bleiben in beiden Fällen erhalten.</p>
+        <p class="hint" data-i18n="restore.hint"></p>
       </div>
       <div class="adm-grid">
         <section class="adm-card">
-          <h3>Partie</h3>
+          <h3 data-i18n="adm.game">Game</h3>
           <div class="admin-actions" id="adminActions"></div>
         </section>
         <section class="adm-card">
-          <h3>Einstellungen</h3>
+          <h3 data-i18n="adm.settings">Settings</h3>
           <div class="adm-fields">
-            <label class="adm-field"><span>Format</span><select id="setFormat"></select></label>
-            <label class="adm-field"><span>Startlebenspunkte</span><input id="setLife" type="number" min="1" max="999"></label>
-            <label class="adm-field"><span>Rundentimer</span>
+            <label class="adm-field"><span data-i18n="set.format">Format</span><select id="setFormat"></select></label>
+            <label class="adm-field"><span data-i18n="set.life">Starting life</span><input id="setLife" type="number" min="1" max="999"></label>
+            <label class="adm-field"><span data-i18n="set.timer">Turn timer</span>
               <select id="setTimer">
-                <option value="">Aus</option>
-                <option value="0">Zugwechsel ohne Zeitlimit</option>
-                <option value="60">1 Minute pro Zug</option>
-                <option value="120">2 Minuten pro Zug</option>
-                <option value="180">3 Minuten pro Zug</option>
-                <option value="300">5 Minuten pro Zug</option>
-                <option value="600">10 Minuten pro Zug</option>
-                <option value="900">15 Minuten pro Zug</option>
+                <option value="" data-i18n="timer.off">Off</option>
+                <option value="0" data-i18n="timer.none">Track turns without time limit</option>
+                <option value="60" data-i18n="timer.min1">1 minute per turn</option>
+                <option value="120" data-i18n="timer.mins" data-i18n-params='{"n":2}'>2 minutes per turn</option>
+                <option value="180" data-i18n="timer.mins" data-i18n-params='{"n":3}'>3 minutes per turn</option>
+                <option value="300" data-i18n="timer.mins" data-i18n-params='{"n":5}'>5 minutes per turn</option>
+                <option value="600" data-i18n="timer.mins" data-i18n-params='{"n":10}'>10 minutes per turn</option>
+                <option value="900" data-i18n="timer.mins" data-i18n-params='{"n":15}'>15 minutes per turn</option>
               </select>
             </label>
-            <label class="check"><input id="setCmdLife" type="checkbox"> Commander-Schaden zieht auch Lebenspunkte ab</label>
-            <label class="check"><input id="setAnim" type="checkbox"> Animationen aktiviert</label>
+            <label class="check"><input id="setCmdLife" type="checkbox"> <span data-i18n="set.cmdLife">Commander damage also reduces life</span></label>
+            <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
+            <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
           </div>
         </section>
       </div>
-      <h3>Tisch &amp; Zugreihenfolge</h3>
+      <h3 data-i18n="tbl.title">Table &amp; turn order</h3>
       <div class="tbl-tools">
-        <label>Tischform
+        <label><span data-i18n="tbl.shape">Table shape</span>
           <select id="tblShape">
-            <option value="round">Rund</option>
-            <option value="rect">Rechteckig (lange Seiten)</option>
-            <option value="square">Quadratisch</option>
+            <option value="round" data-i18n="shape.round">Round</option>
+            <option value="rect" data-i18n="shape.rect">Rectangular (long sides)</option>
+            <option value="square" data-i18n="shape.square">Square</option>
           </select>
         </label>
-        <button class="mini wide" id="tblAuto" title="Freie Plätze in Beitrittsreihenfolge besetzen">Freie Plätze automatisch besetzen</button>
-        <button class="mini wide" id="tblClear">Alle Plätze leeren</button>
-        <button class="mini wide" id="tblRelayout" title="Plätze wieder gleichmäßig um den Tisch verteilen">Plätze neu verteilen</button>
+        <button class="mini wide" id="tblAuto" data-i18n="tbl.auto" data-i18n-title="tbl.autoTitle">Fill empty seats automatically</button>
+        <button class="mini wide" id="tblClear" data-i18n="tbl.clear">Clear all seats</button>
+        <button class="mini wide" id="tblRelayout" data-i18n="tbl.relayout" data-i18n-title="tbl.relayoutTitle">Spread seats evenly</button>
       </div>
       <div class="tbl-wrap">
         <div id="tbl" class="tbl"></div>
@@ -178,14 +179,14 @@
           <div id="turnPanel" class="turn-panel"></div>
         </div>
       </div>
-      <h3>Spieler</h3>
+      <h3 data-i18n="adm.players">Players</h3>
       <div id="adminPlayers" class="admin-players"></div>
       <section class="adm-danger">
         <div>
-          <h3>Alles zurücksetzen</h3>
-          <p>Beendet die Partie und meldet alle Spieler ab. Einstellungen bleiben erhalten.</p>
+          <h3 data-i18n="reset.title">Reset everything</h3>
+          <p data-i18n="reset.text"></p>
         </div>
-        <button class="btn danger" id="resetAllBtn">Alles zurücksetzen</button>
+        <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
       </section>
     </div>
   </div>
@@ -195,15 +196,16 @@
 <div id="claimModal" class="modal hidden">
   <div class="modal-box claim-box">
     <button class="close" data-close-claim>✕</button>
-    <h2>Neu verbinden: <span id="claimName"></span></h2>
+    <h2><span data-i18n="claim.title">Reconnect:</span> <span id="claimName"></span></h2>
     <div id="claimQr" class="qr claim-qr"></div>
-    <p>Mit dem neuen Smartphone scannen – der Spieler übernimmt seinen Platz mit allen Punkten.</p>
-    <p class="hint">Das bisherige Gerät wird dabei abgemeldet. Der Code gilt einmal und <span id="claimMin"></span> Minuten lang.</p>
+    <p data-i18n="claim.text"></p>
+    <p class="hint" id="claimHint"></p>
     <p class="url" id="claimUrl"></p>
   </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
+<script src="/i18n.js"></script>
 <script src="/avatars.js"></script>
 <script src="/common.js"></script>
 <script src="/dialog.js"></script>

@@ -19,8 +19,9 @@
       const no = wrap.querySelector('[data-answer="no"]');
       const yes = wrap.querySelector('[data-answer="yes"]');
       text.textContent = message;
-      no.textContent = opts.cancel || 'Abbrechen';
-      yes.textContent = opts.ok || 'OK';
+      const tr = (key, fallback) => (window.I18N ? I18N.t(key) : fallback);
+      no.textContent = opts.cancel || tr('dlg.cancel', 'Cancel');
+      yes.textContent = opts.ok || tr('dlg.ok', 'OK');
       yes.classList.add(opts.danger === false ? 'primary' : 'danger');
 
       let done = false;

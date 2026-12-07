@@ -5,7 +5,7 @@ import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/main";
 import Electrobun from "electrobun/main";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 
@@ -43,24 +43,65 @@ async function findPort(): Promise<number | null> {
 	return null;
 }
 
+// Game state and admin PIN live in the user's app data folder, not in the app bundle.
+const dataDir = Utils.paths.userData;
+mkdirSync(dataDir, { recursive: true });
+process.env.STATE_FILE ??= join(dataDir, "state.json");
+
+// Menu texts follow the language chosen in the console (read once at start).
+// Saves from before the language setting were German, like in the server.
+const TEXT = {
+	en: {
+		cantStart: "VibeLife cannot start.",
+		portsBusy: (a: number, b: number) => `Ports ${a}–${b} are all in use. Is VibeLife already running?`,
+		quitBtn: "Quit",
+		windowTitle: "VibeLife – Game Master",
+		openConsole: "Open game master console",
+		openDash: "Open dashboard in browser",
+		copyPlay: "Copy player address",
+		openData: "Open data folder",
+		quit: "Quit VibeLife",
+		edit: "Edit",
+		window: "Window",
+	},
+	de: {
+		cantStart: "VibeLife kann nicht starten.",
+		portsBusy: (a: number, b: number) => `Die Ports ${a}–${b} sind alle belegt. Läuft VibeLife schon?`,
+		quitBtn: "Beenden",
+		windowTitle: "VibeLife – Spielleiter",
+		openConsole: "Spielleiter-Konsole öffnen",
+		openDash: "Dashboard im Browser öffnen",
+		copyPlay: "Spieler-Adresse kopieren",
+		openData: "Datenordner öffnen",
+		quit: "VibeLife beenden",
+		edit: "Bearbeiten",
+		window: "Fenster",
+	},
+};
+function savedLanguage(): "en" | "de" {
+	try {
+		const s = JSON.parse(readFileSync(process.env.STATE_FILE as string, "utf8"));
+		const lang = s && s.settings && s.settings.language;
+		return lang === "en" || lang === "de" ? lang : "de";
+	} catch {
+		return "en"; // first start
+	}
+}
+const T = TEXT[savedLanguage()];
+
 const port = await findPort();
 if (port === null) {
 	await Utils.showMessageBox({
 		type: "error",
 		title: "VibeLife",
-		message: "VibeLife kann nicht starten.",
-		detail: `Die Ports ${FIRST_PORT}–${FIRST_PORT + PORT_TRIES - 1} sind alle belegt. Läuft VibeLife schon?`,
-		buttons: ["Beenden"],
+		message: T.cantStart,
+		detail: T.portsBusy(FIRST_PORT, FIRST_PORT + PORT_TRIES - 1),
+		buttons: [T.quitBtn],
 	});
 	Utils.quit(1);
 	throw new Error("no free port");
 }
-
-// Game state and admin PIN live in the user's app data folder, not in the app bundle.
-const dataDir = Utils.paths.userData;
-mkdirSync(dataDir, { recursive: true });
 process.env.PORT = String(port);
-process.env.STATE_FILE ??= join(dataDir, "state.json");
 process.env.OPEN_BROWSER = "0";
 
 const require = createRequire(import.meta.url);
@@ -77,7 +118,7 @@ function openConsole() {
 		return;
 	}
 	win = new BrowserWindow({
-		title: "VibeLife – Spielleiter",
+		title: T.windowTitle,
 		url: `${localUrl}/admin`,
 		frame: { width: 1180, height: 860, x: 120, y: 80 },
 	});
@@ -95,12 +136,12 @@ const tray = new Tray({
 	height: isMac ? 18 : 24,
 });
 tray.setMenu([
-	{ type: "normal", label: "Spielleiter-Konsole öffnen", action: "console" },
-	{ type: "normal", label: "Dashboard im Browser öffnen", action: "dash" },
-	{ type: "normal", label: "Spieler-Adresse kopieren", action: "copy-play" },
-	{ type: "normal", label: "Datenordner öffnen", action: "data" },
+	{ type: "normal", label: T.openConsole, action: "console" },
+	{ type: "normal", label: T.openDash, action: "dash" },
+	{ type: "normal", label: T.copyPlay, action: "copy-play" },
+	{ type: "normal", label: T.openData, action: "data" },
 	{ type: "separator" },
-	{ type: "normal", label: "VibeLife beenden", action: "quit" },
+	{ type: "normal", label: T.quit, action: "quit" },
 ]);
 tray.on("tray-clicked", (event: any) => {
 	switch (event?.data?.action) {
@@ -132,7 +173,7 @@ tray.on("tray-clicked", (event: any) => {
 ApplicationMenu.setApplicationMenu([
 	{
 		submenu: [
-			{ label: "Spielleiter-Konsole öffnen", action: "console", accelerator: "CommandOrControl+N" },
+			{ label: T.openConsole, action: "console", accelerator: "CommandOrControl+N" },
 			{ type: "separator" },
 			{ role: "hide" },
 			{ role: "hideOthers" },
@@ -141,7 +182,7 @@ ApplicationMenu.setApplicationMenu([
 		],
 	},
 	{
-		label: "Bearbeiten",
+		label: T.edit,
 		submenu: [
 			{ role: "undo" },
 			{ role: "redo" },
@@ -153,7 +194,7 @@ ApplicationMenu.setApplicationMenu([
 		],
 	},
 	{
-		label: "Fenster",
+		label: T.window,
 		submenu: [{ role: "minimize" }, { role: "toggleFullScreen" }, { role: "close" }],
 	},
 ]);
@@ -165,4 +206,4 @@ ApplicationMenu.on("application-menu-clicked", (event: any) => {
 Electrobun.events.on("reopen", () => openConsole());
 
 openConsole();
-console.log(`VibeLife Desktop: Server auf ${localUrl}, Daten in ${dataDir}`);
+console.log(`VibeLife Desktop: server at ${localUrl}, data in ${dataDir}`);

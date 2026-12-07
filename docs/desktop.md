@@ -1,117 +1,118 @@
-# Desktop-App
+# Desktop app
 
-VibeLife gibt es als native App für **macOS, Windows und Linux**. Sie enthält den kompletten Server und
-braucht weder Node.js noch npm. Gebaut wird sie mit [Electrobun](https://docs.electrobun.dev): Die App
-bringt ihre eigene Bun-Laufzeit mit und zeigt die Spielleiter-Konsole in der Web-Ansicht des
-Betriebssystems (WebKit bzw. WebView2). Daher ist sie mit rund 40 MB deutlich kleiner als eine
-Electron-App.
+VibeLife is available as a native app for **macOS, Windows and Linux**. It contains the complete server
+and needs neither Node.js nor npm. It is built with [Electrobun](https://docs.electrobun.dev): the app
+ships its own Bun runtime and shows the game master console in the operating system's web view
+(WebKit or WebView2). That is why, at around 40 MB, it is much smaller than an Electron app.
 
-## Herunterladen und installieren
+## Download and install
 
-Die fertigen Pakete liegen unter **Releases** auf GitHub (bei jedem Versions-Tag `v*`). Einzelne
-Builds gibt es auch als Artefakte des Workflows **Desktop-App** unter **Actions**.
+The finished packages are under **Releases** on GitHub (for every version tag `v*`). Individual
+builds are also available as artifacts of the **Desktop app** workflow under **Actions**.
 
-| System | Datei | Installation |
-|--------|-------|--------------|
-| macOS 14+ (Apple Silicon) | `…VibeLife.dmg` | DMG öffnen, VibeLife in **Programme** ziehen |
-| Windows 11 (x64) | `…VibeLife-Setup.zip` | ZIP entpacken, Setup starten |
-| Linux (Ubuntu 24.04+, x64) | `…VibeLife-Setup.tar.gz` | Entpacken, Installer starten |
+| System | File | Installation |
+|--------|------|--------------|
+| macOS 14+ (Apple Silicon) | `…VibeLife.dmg` | Open the DMG, drag VibeLife to **Applications** |
+| Windows 11 (x64) | `…VibeLife-Setup.zip` | Unzip, run the setup |
+| Linux (Ubuntu 24.04+, x64) | `…VibeLife-Setup.tar.gz` | Extract, run the installer |
 
-Linux braucht diese Systembibliotheken:
+Linux needs these system libraries:
 
 ```bash
 sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
 ```
 
-> **Nicht notarisiert:** Die Pakete sind nicht mit einem Apple- oder Microsoft-Zertifikat signiert.
+> **Not notarized:** the packages are not signed with an Apple or Microsoft certificate.
 >
-> - **macOS:** Beim ersten Start meldet macOS, dass VibeLife nicht geöffnet werden konnte, weil Apple
->   die App nicht überprüfen kann. Auf **Fertig** klicken, dann **Systemeinstellungen → Datenschutz &
->   Sicherheit** öffnen und unten bei VibeLife **Dennoch öffnen** wählen. Alternativ im Terminal:
+> - **macOS:** on first start macOS reports that VibeLife could not be opened because Apple cannot
+>   check it. Click **Done**, then open **System Settings → Privacy & Security** and choose
+>   **Open Anyway** for VibeLife at the bottom. Alternatively, in the terminal:
 >   `xattr -dr com.apple.quarantine /Applications/VibeLife.app`
-> - **Windows:** SmartScreen meldet einen unbekannten Herausgeber: **Weitere Informationen** →
->   **Trotzdem ausführen**.
+> - **Windows:** SmartScreen reports an unknown publisher: **More info** → **Run anyway**.
 >
-> Meldet macOS, die App sei **beschädigt**, stammt sie aus einem Build vor v0.0.2. Der Terminal-Befehl
-> oben hilft auch dort.
+> If macOS says the app is **damaged**, it comes from a build before v0.0.2. The terminal command
+> above helps there too.
 
-## Bedienung
+## Usage
 
-Beim Start läuft der Server sofort und das Fenster **VibeLife – Spielleiter** zeigt die
-Spielleiter-Konsole. Beim allerersten Start legst du dort die Admin-PIN fest. Fernseher und
-Smartphones verbinden sich wie gewohnt über die Adressen und den QR-Code in der Konsole.
+On start the server runs right away and the window **VibeLife – Game Master** shows the game master
+console. On the very first start you set the admin PIN there. TV and phones connect as usual via the
+addresses and the QR code in the console.
 
-**Das Fenster schließen beendet VibeLife nicht.** Der Server läuft weiter, damit Dashboard und
-Smartphones verbunden bleiben. Über das Symbol in der Menüleiste (macOS) bzw. im Infobereich der
-Taskleiste (Windows/Linux):
+**Closing the window does not quit VibeLife.** The server keeps running so the dashboard and phones
+stay connected. Use the icon in the menu bar (macOS) or the notification area of the taskbar
+(Windows/Linux):
 
-| Menüpunkt | Wirkung |
-|-----------|---------|
-| Spielleiter-Konsole öffnen | Öffnet das Fenster wieder (auf macOS auch per Klick aufs Dock-Symbol) |
-| Dashboard im Browser öffnen | Öffnet `/dash` im Standardbrowser |
-| Spieler-Adresse kopieren | Kopiert die `/play`-Adresse für Chat oder E-Mail |
-| Datenordner öffnen | Zeigt den Ordner mit Spielstand und PIN |
-| VibeLife beenden | Stoppt den Server und beendet die App |
+| Menu item | Effect |
+|-----------|--------|
+| Open game master console | Opens the window again (on macOS also by clicking the Dock icon) |
+| Open dashboard in browser | Opens `/dash` in the default browser |
+| Copy player address | Copies the `/play` address for chat or email |
+| Open data folder | Shows the folder with game state and PIN |
+| Quit VibeLife | Stops the server and quits the app |
 
-**Port:** Die App nutzt Port 3000. Ist er belegt (z. B. weil zusätzlich `npm start` läuft), nimmt sie
-den nächsten freien Port bis 3009. Die Adressen in der Konsole stimmen dann automatisch.
+The window title and menus use the language selected in the console. A language change applies to
+them from the next start of the app.
 
-**Firewall:** Beim ersten Start fragen macOS und Windows, ob VibeLife eingehende Verbindungen
-annehmen darf. Erlauben, sonst erreichen Fernseher und Smartphones den Server nicht.
+**Port:** the app uses port 3000. If it is taken (e.g. because `npm start` is running as well), it
+uses the next free port up to 3009. The addresses in the console adjust automatically.
 
-## Daten
+**Firewall:** on first start macOS and Windows ask whether VibeLife may accept incoming connections.
+Allow it, otherwise the TV and phones cannot reach the server.
 
-Spielstand (`state.json`) und Admin-PIN (`admin.json`) liegen nicht in der App, sondern im
-Benutzerordner. Sie bleiben bei Updates erhalten.
+## Data
 
-| System | Datenordner |
+The game state (`state.json`) and admin PIN (`admin.json`) are not stored in the app but in the user
+folder. They are kept across updates.
+
+| System | Data folder |
 |--------|-------------|
 | macOS | `~/Library/Application Support/io.github.bjoernbraeutigam.vibelife/stable` |
 | Windows | `%LOCALAPPDATA%\io.github.bjoernbraeutigam.vibelife\stable` |
 | Linux | `~/.local/share/io.github.bjoernbraeutigam.vibelife/stable` |
 
-**PIN vergessen?** Im Tray-Menü **Datenordner öffnen**, `admin.json` löschen und VibeLife neu starten.
+**Forgot the PIN?** In the tray menu choose **Open data folder**, delete `admin.json` and restart VibeLife.
 
-## Selbst bauen
+## Building it yourself
 
-Voraussetzungen: Node.js 20+ und [Hutch](https://docs.electrobun.dev/electrobun/guides/hutch/), das
-Werkzeug von Electrobun. Hutch lädt Bun und die Electrobun-Laufzeit selbst herunter.
+Requirements: Node.js 20+ and [Hutch](https://docs.electrobun.dev/electrobun/guides/hutch/),
+Electrobun's tool. Hutch downloads Bun and the Electrobun runtime by itself.
 
 ```bash
 curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh
 ```
 
-Dann im Projektordner:
+Then in the project folder:
 
 ```bash
 npm run desktop:build
 ```
 
-Das kopiert den Server samt Abhängigkeiten nach `desktop/stage/server` und baut die App. Das Ergebnis
-liegt in `desktop/build/stable-…/`, die Installationspakete in `desktop/artifacts/`. Auf macOS
-signiert `desktop/scripts/mac-sign.sh` die App danach ad hoc und baut die DMG neu. Ohne diese Signatur
-hält macOS die heruntergeladene App für beschädigt.
-`npm run desktop:dev` baut eine Entwicklerversion (`VibeLife-dev`, eigener Datenordner `…/dev`) mit
-Konsolenausgabe.
+This copies the server with its dependencies to `desktop/stage/server` and builds the app. The result
+is in `desktop/build/stable-…/`, the installer packages in `desktop/artifacts/`. On macOS
+`desktop/scripts/mac-sign.sh` then signs the app ad hoc and rebuilds the DMG. Without this signature
+macOS considers the downloaded app damaged.
+`npm run desktop:dev` builds a developer version (`VibeLife-dev`, its own data folder `…/dev`) with
+console output.
 
-Gebaut wird immer für das System, auf dem der Build läuft. Für alle drei Systeme übernimmt das der
-GitHub-Workflow [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml): Er läuft bei
-Pull-Requests, die Server oder App ändern, per Hand (**Run workflow**) und bei Tags `v*`. Bei Tags legt
-er zusätzlich ein GitHub-Release mit den Paketen an:
+A build always targets the system it runs on. For all three systems the GitHub workflow
+[`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml) takes care of it: it runs on pull
+requests that change the server or the app, manually (**Run workflow**) and on tags `v*`. For tags it
+also creates a GitHub release with the packages:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
-### Aufbau
+### Structure
 
-| Datei | Inhalt |
-|-------|--------|
-| `desktop/src/bun/index.ts` | Hauptprogramm: Port wählen, Server starten, Fenster, Tray, Menü |
-| `desktop/electrobun.config.ts` | Name, Kennung, Version (aus der `package.json` im Projektordner), Icons |
-| `desktop/scripts/stage.mjs` | Kopiert `server.js`, `public/` und die Produktions-Abhängigkeiten |
-| `desktop/hutch.config.ts`, `hutch.lock` | Fixierte Versionen von Hutch und Electrobun |
-| `desktop/assets/` | App-Icon (`icon.svg` ist die Vorlage) und Tray-Symbole |
+| File | Contents |
+|------|----------|
+| `desktop/src/bun/index.ts` | Main program: pick a port, start the server, window, tray, menu |
+| `desktop/electrobun.config.ts` | Name, identifier, version (from the `package.json` in the project folder), icons |
+| `desktop/scripts/stage.mjs` | Copies `server.js`, `public/` and the production dependencies |
+| `desktop/hutch.config.ts`, `hutch.lock` | Pinned versions of Hutch and Electrobun |
+| `desktop/assets/` | App icon (`icon.svg` is the source) and tray icons |
 
-Das Hauptprogramm setzt `STATE_FILE` auf den Datenordner und `OPEN_BROWSER=0` und lädt dann das
-unveränderte `server.js`. Server und Desktop-App teilen sich also denselben Code.
+The main program sets `STATE_FILE` to the data folder and `OPEN_BROWSER=0`, then loads the unchanged
+`server.js`. Server and desktop app share the same code.

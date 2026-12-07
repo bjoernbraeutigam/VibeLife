@@ -1,25 +1,25 @@
-# VibeLife – Dokumentation
+# VibeLife – Documentation
 
-VibeLife zählt Lebenspunkte und Commander-Schaden für Magic-Partien mit bis zu 8 Spielern. Ein Rechner
-im lokalen Netzwerk ist der Server. Die Spieler nutzen ihr Smartphone, ein großer Bildschirm zeigt das
-Dashboard, und der Spielleiter steuert alles über die Spielleiter-Konsole.
+VibeLife counts life and commander damage for Magic games with up to 8 players. One computer on the
+local network is the server. The players use their phones, a big screen shows the dashboard, and the
+game master controls everything from the game master console.
 
-| Kapitel | Für wen | Inhalt |
-|---------|---------|--------|
-| [Installation & Betrieb](installation.md) | Gastgeber | Installieren, starten, Admin-PIN, Netzwerk, Einstellungen, Daten, Neustart |
-| [Spielleiter-Konsole](spielleiter.md) | Spielleiter | Partie steuern, Formate, Teams, Tisch & Zugreihenfolge, Rundentimer, Spieler verwalten |
-| [Smartphone](spieler.md) | Spieler | Anmelden, Lebenspunkte und Commander-Schaden zählen, Zug beenden |
-| [Dashboard](dashboard.md) | Gastgeber | Anzeige auf dem Fernseher, Vollbild, Animationen, Teams, Gewinner |
-| [Desktop-App](desktop.md) | Gastgeber | Native App für macOS, Windows, Linux: Installation, Tray, Daten, selbst bauen |
-| [Entwicklung](entwicklung.md) | Entwickler | Aufbau des Codes, Socket-Events, Spielstand, Design-System, CSS-Build |
+| Chapter | For | Contents |
+|---------|-----|----------|
+| [Installation & operation](installation.md) | Host | Install, start, admin PIN, network, settings, data, restart |
+| [Game master console](game-master.md) | Game master | Run the game, formats, language, teams, table & turn order, turn timer, manage players |
+| [Phone](players.md) | Players | Join, count life and commander damage, end your turn |
+| [Dashboard](dashboard.md) | Host | TV display, fullscreen, animations, teams, winner |
+| [Desktop app](desktop.md) | Host | Native app for macOS, Windows, Linux: installation, tray, data, building it yourself |
+| [Development](development.md) | Developers | Code structure, socket events, game state, translations, design system, CSS build |
 
-## Die vier Ansichten
+## The four views
 
-| Adresse | Ansicht | Gerät |
-|---------|---------|-------|
-| `http://localhost:3000/admin` | Spielleiter-Konsole | Rechner des Spielleiters (öffnet sich beim Start automatisch) |
-| `http://<IP>:3000/dash` | Dashboard, reine Anzeige | Fernseher oder zweiter Bildschirm |
-| `http://<IP>:3000/` | Dashboard mit Spielleiter-Zugang (**⚙ Spielleiter**) | wenn alles auf einem Gerät läuft |
-| `http://<IP>:3000/play` | Spieleransicht | Smartphones (per QR-Code) |
+| Address | View | Device |
+|---------|------|--------|
+| `http://localhost:3000/admin` | Game master console | Game master's computer (opens automatically on start) |
+| `http://<IP>:3000/dash` | Dashboard, display only | TV or second screen |
+| `http://<IP>:3000/` | Dashboard with game master access (**⚙ Game master**) | when everything runs on one device |
+| `http://<IP>:3000/play` | Player view | Phones (via QR code) |
 
-`<IP>` ist die Adresse des Server-Rechners im WLAN. Der Server zeigt sie beim Start an.
+`<IP>` is the server computer's address on the Wi-Fi. The server prints it on start.

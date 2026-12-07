@@ -43,7 +43,7 @@ const VL = {
     return alive.length === 1 ? alive[0] : null;
   },
   sideName(side) {
-    return side.team ? `Team ${side.team}` : side.players[0].name;
+    return side.team ? `Team ${side.team}` : side.players[0].name; // "Team" reads the same in English and German
   },
 
   // ---------- table & seating
@@ -125,9 +125,19 @@ const VL = {
       el.classList.toggle('over', left !== null && left < 0);
     });
   },
+  // Display name of a format, colour or avatar in the current language (pages only, needs i18n.js).
+  formatName(f) {
+    return f.id === 'custom' ? I18N.t('fmt.customName') : f.name;
+  },
+  colorName(c) {
+    return I18N.t('color.' + c.id);
+  },
+  avatarName(a) {
+    return I18N.t('avatar.' + a.id);
+  },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
-    return f && f.life ? f.name : `Eigenes Format · ${state.settings.startingLife} Leben`;
+    return f && f.life ? f.name : I18N.t('fmt.custom', { life: state.settings.startingLife });
   },
 };
 if (typeof window !== 'undefined') window.VL = VL;

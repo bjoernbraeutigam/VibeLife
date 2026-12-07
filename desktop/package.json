@@ -1,7 +1,7 @@
 {
 	"name": "vibelife-desktop",
 	"private": true,
-	"description": "VibeLife als native Desktop-App (Electrobun)",
+	"description": "VibeLife as a native desktop app (Electrobun)",
 	"scripts": {
 		"stage": "node scripts/stage.mjs"
 	},

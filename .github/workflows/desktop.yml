@@ -1,4 +1,4 @@
-name: Desktop-App
+name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
 # Each OS builds on its own runner. Tags v* also publish a GitHub release.
@@ -42,35 +42,35 @@ jobs:
         with:
           node-version: 22
 
-      - name: Linux-Bibliotheken installieren
+      - name: Install Linux libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libpipewire-0.3-dev librsvg2-dev
 
-      - name: Hutch installieren (macOS/Linux)
+      - name: Install Hutch (macOS/Linux)
         if: runner.os != 'Windows'
         run: |
           curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh -s -- --version "$HUTCH_VERSION"
           echo "$HOME/.hutch/bin" >> "$GITHUB_PATH"
 
-      - name: Hutch installieren (Windows)
+      - name: Install Hutch (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           & ([scriptblock]::Create((irm https://hutch.blackboard.sh/hutch/install.ps1))) -Version $env:HUTCH_VERSION -NoModifyPath
           Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $HOME ".hutch\bin")
 
-      - name: Server bereitstellen
+      - name: Stage the server
         run: node scripts/stage.mjs
 
-      - name: Abhängigkeiten
+      - name: Install dependencies
         run: hutch install --frozen-lockfile
 
-      - name: App bauen
+      - name: Build the app
         run: hutch electrobun build --env=stable
 
-      - name: macOS-App ad hoc signieren
+      - name: Sign the macOS app ad hoc
         if: runner.os == 'macOS'
         run: scripts/mac-sign.sh stable
 
@@ -91,7 +91,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: GitHub-Release anlegen
+      - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
