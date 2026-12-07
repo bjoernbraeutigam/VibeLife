@@ -4,6 +4,10 @@ Lebenspunkte-Tracker für Magic-Partien mit bis zu 8 Spielern. Jeder Spieler zä
 Commander-Schaden auf seinem Smartphone, ein Fernseher zeigt alle Spieler im Fantasy-Look, und der
 Spielleiter steuert die Partie vom Laptop aus. Alles läuft lokal im WLAN, ohne App und ohne Internet.
 
+> 🤖 **Komplett vibecoded:** VibeLife wurde vollständig von [Claude](https://claude.com/claude-code)
+> (Anthropic) programmiert. Code, Design, Desktop-App und Dokumentation stammen aus Gesprächen mit
+> Claude Code, nicht von Hand geschrieben.
+
 ## Funktionen
 
 - Anmeldung per QR-Code mit Name, Farbe und einem von 16 Commander-Avataren
