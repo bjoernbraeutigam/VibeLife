@@ -70,6 +70,10 @@ jobs:
       - name: App bauen
         run: hutch electrobun build --env=stable
 
+      - name: macOS-App ad hoc signieren
+        if: runner.os == 'macOS'
+        run: scripts/mac-sign.sh stable
+
       - uses: actions/upload-artifact@v7
         with:
           name: VibeLife-${{ matrix.name }}
