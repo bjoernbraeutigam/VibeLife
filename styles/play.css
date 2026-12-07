@@ -136,6 +136,7 @@
   .cbtn:active { filter: brightness(1.3); }
   .cmd-val { @apply text-center font-heading text-[1.4rem] font-bold tabular-nums text-mist-50; }
   .cmd-row.lethal .cmd-val { @apply text-blood-300; }
+  .awake-opt { @apply flex items-center justify-center gap-2.5 py-2 text-[0.9rem] text-mist-400 cursor-pointer select-none; }
   .cmd-hint { @apply mt-2.5 mb-0 text-[0.85rem] text-mist-500; }
 
   /* seating confirmation */

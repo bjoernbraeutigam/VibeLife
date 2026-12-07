@@ -24,6 +24,20 @@
   const buzz = (ms = 12) => navigator.vibrate && navigator.vibrate(ms);
 
   // Keep the phone's screen on while the page is open (Wake Lock, or a silent video over plain http).
+  // Players can switch it off; the choice is remembered on the device.
+  const AWAKE_KEY = 'vl-keep-awake';
+  function setKeepAwake(on) {
+    try { localStorage.setItem(AWAKE_KEY, on ? '1' : '0'); } catch {}
+    document.querySelectorAll('.awake-toggle').forEach((el) => { el.checked = on; });
+    VLKeepAwake.setEnabled(on);
+  }
+  let keepAwakeOn = true;
+  try { keepAwakeOn = localStorage.getItem(AWAKE_KEY) !== '0'; } catch {}
+  document.querySelectorAll('.awake-toggle').forEach((el) => {
+    el.checked = keepAwakeOn;
+    el.onchange = () => setKeepAwake(el.checked);
+  });
+  if (!keepAwakeOn) VLKeepAwake.setEnabled(false);
   VLKeepAwake.start();
 
   // ---------------------------------------------------------------- connection

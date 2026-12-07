@@ -8,6 +8,9 @@
 (function () {
   let lock = null;
   let video = null;
+  let enabled = true;
+  let started = false;
+  let requesting = false;
 
   function getVideo() {
     if (video) return video;
@@ -27,21 +30,42 @@
   }
 
   async function acquire() {
-    if (document.visibilityState !== 'visible') return;
+    if (!enabled || document.visibilityState !== 'visible') return;
     if ('wakeLock' in navigator) {
-      if (lock) return;
+      if (lock || requesting) return;
+      requesting = true;
       try {
         lock = await navigator.wakeLock.request('screen');
         lock.onrelease = () => { lock = null; };
+        if (!enabled) { release(); return; } // switched off while the request was pending
         if (video) video.pause(); // the lock holds the screen, no need for the video
         return;
-      } catch (e) { /* not allowed right now: use the video */ }
+      } catch (e) {
+        /* not allowed right now: use the video */
+      } finally {
+        requesting = false;
+      }
+      if (!enabled) return;
     }
     const v = getVideo();
     if (v.paused) v.play().catch(() => {});
   }
 
+  function release() {
+    if (lock) { const l = lock; lock = null; l.release().catch(() => {}); }
+    if (video) video.pause();
+  }
+
+  // Turn keeping the screen on or off (e.g. a player's setting).
+  function setEnabled(on) {
+    enabled = !!on;
+    if (enabled) acquire();
+    else release();
+  }
+
   function start() {
+    if (started) return;
+    started = true;
     acquire();
     document.addEventListener('visibilitychange', acquire);
     ['click', 'touchend', 'keydown'].forEach((ev) => document.addEventListener(ev, acquire, { passive: true }));
@@ -49,6 +73,8 @@
 
   window.VLKeepAwake = {
     start,
+    setEnabled,
+    get enabled() { return enabled; },
     // for diagnostics: which method holds the screen
     get mode() { return lock ? 'wakelock' : video && !video.paused ? 'video' : 'none'; },
   };
