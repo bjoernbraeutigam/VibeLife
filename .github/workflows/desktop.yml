@@ -1,7 +1,8 @@
 name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
-# Each OS builds on its own runner. Tags v* also publish a GitHub release.
+# Each OS builds on its own runner and uploads a portable archive (no installer).
+# Tags v* also publish a GitHub release.
 on:
   workflow_dispatch:
   push:
@@ -74,10 +75,13 @@ jobs:
         if: runner.os == 'macOS'
         run: scripts/mac-sign.sh stable
 
+      - name: Pack the portable app
+        run: node scripts/portable.mjs stable
+
       - uses: actions/upload-artifact@v7
         with:
           name: VibeLife-${{ matrix.name }}
-          path: desktop/artifacts/*
+          path: desktop/portable/*
           if-no-files-found: error
 
   release:
@@ -96,5 +100,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la dist
-          mapfile -t files < <(find dist -maxdepth 1 -type f \( -name '*.dmg' -o -name '*Setup*' \))
+          mapfile -t files < <(find dist -maxdepth 1 -type f)
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "VibeLife $GITHUB_REF_NAME" --generate-notes "${files[@]}"

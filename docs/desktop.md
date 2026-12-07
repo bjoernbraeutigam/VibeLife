@@ -5,16 +5,21 @@ and needs neither Node.js nor npm. It is built with [Electrobun](https://docs.el
 ships its own Bun runtime and shows the game master console in the operating system's web view
 (WebKit or WebView2). That is why, at around 40 MB, it is much smaller than an Electron app.
 
-## Download and install
+## Download and start
 
-The finished packages are under **Releases** on GitHub (for every version tag `v*`). Individual
-builds are also available as artifacts of the **Desktop app** workflow under **Actions**.
+The app is portable: there is no installer. Unpack it and start it. The finished packages are under
+**Releases** on GitHub (for every version tag `v*`). Individual builds are also available as
+artifacts of the **Desktop app** workflow under **Actions**.
 
-| System | File | Installation |
-|--------|------|--------------|
-| macOS 14+ (Apple Silicon) | `…VibeLife.dmg` | Open the DMG, drag VibeLife to **Applications** |
-| Windows 11 (x64) | `…VibeLife-Setup.zip` | Unzip, run the setup |
-| Linux (Ubuntu 24.04+, x64) | `…VibeLife-Setup.tar.gz` | Extract, run the installer |
+| System | File | Start |
+|--------|------|-------|
+| macOS 14+ (Apple Silicon) | `VibeLife-<version>-macos-arm64.zip` | Unzip, move `VibeLife.app` to **Applications** if you like, open it |
+| Windows 11 (x64) | `VibeLife-<version>-windows-x64.zip` | Unzip, open the `VibeLife` folder, double-click `VibeLife.cmd` |
+| Linux (Ubuntu 24.04+, x64) | `VibeLife-<version>-linux-x64.tar.gz` | Extract, run `VibeLife/VibeLife.sh` |
+
+The folder can live anywhere, e.g. on a USB stick. To update, replace it with the new version; to
+remove VibeLife, delete it (and the [data folder](#data) if you want). There are no Start menu
+entries or shortcuts.
 
 Linux needs these system libraries:
 
@@ -32,6 +37,9 @@ sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librs
 >
 > If macOS says the app is **damaged**, it comes from a build before v0.0.2. The terminal command
 > above helps there too.
+>
+> Versions up to v0.0.4 were released as installers (DMG, Setup). Their data folder is the same, so
+> the portable version picks up the game state and PIN.
 
 ## Usage
 
@@ -88,17 +96,18 @@ Then in the project folder:
 npm run desktop:build
 ```
 
-This copies the server with its dependencies to `desktop/stage/server` and builds the app. The result
-is in `desktop/build/stable-…/`, the installer packages in `desktop/artifacts/`. On macOS
-`desktop/scripts/mac-sign.sh` then signs the app ad hoc and rebuilds the DMG. Without this signature
-macOS considers the downloaded app damaged.
+This copies the server with its dependencies to `desktop/stage/server` and builds the app into
+`desktop/build/stable-…/`. On macOS `desktop/scripts/mac-sign.sh` then signs the app ad hoc; without
+this signature macOS considers the downloaded app damaged. Finally `desktop/scripts/portable.mjs`
+packs the portable archive into `desktop/portable/`. (Electrobun's own installers in
+`desktop/artifacts/` are not used.)
 `npm run desktop:dev` builds a developer version (`VibeLife-dev`, its own data folder `…/dev`) with
 console output.
 
 A build always targets the system it runs on. For all three systems the GitHub workflow
 [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml) takes care of it: it runs on pull
 requests that change the server or the app, manually (**Run workflow**) and on tags `v*`. For tags it
-also creates a GitHub release with the packages:
+also creates a GitHub release with the portable packages:
 
 ```bash
 git tag v1.0.0 && git push origin v1.0.0
@@ -111,6 +120,8 @@ git tag v1.0.0 && git push origin v1.0.0
 | `desktop/src/bun/index.ts` | Main program: pick a port, start the server, window, tray, menu |
 | `desktop/electrobun.config.ts` | Name, identifier, version (from the `package.json` in the project folder), icons |
 | `desktop/scripts/stage.mjs` | Copies `server.js`, `public/` and the production dependencies |
+| `desktop/scripts/mac-sign.sh` | Signs the macOS app ad hoc |
+| `desktop/scripts/portable.mjs` | Packs the built app as a portable ZIP or tar.gz, with a start script on Windows and Linux |
 | `desktop/hutch.config.ts`, `hutch.lock` | Pinned versions of Hutch and Electrobun |
 | `desktop/assets/` | App icon (`icon.svg` is the source) and tray icons |
 

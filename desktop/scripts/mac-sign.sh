@@ -1,5 +1,5 @@
 #!/bin/sh
-# Re-signs the macOS app ad hoc and rebuilds the DMG.
+# Re-signs the macOS app ad hoc.
 #
 # Electrobun only links a signature into the launcher binary, so the bundle
 # signature is invalid. Downloaded with that, macOS reports the app as
@@ -12,15 +12,7 @@ cd "$(dirname "$0")/.."
 
 env="${1:-stable}"
 app=$(ls -d build/"$env"-macos-*/*.app | head -n 1)
-dmg=$(ls artifacts/*.dmg | head -n 1)
 
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
-
-stage=$(mktemp -d)
-cp -R "$app" "$stage/"
-ln -s /Applications "$stage/Applications"
-rm -f "$dmg"
-hdiutil create -quiet -volname "$(basename "$app" .app)" -srcfolder "$stage" -fs HFS+ -format UDZO "$dmg"
-rm -rf "$stage"
-echo "Signed ad hoc: $app → $dmg"
+echo "Signed ad hoc: $app"

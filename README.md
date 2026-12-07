@@ -42,7 +42,7 @@ npm start
 Key settings via environment variables: `PORT`, `ADMIN_PIN`, `PUBLIC_URL`, `OPEN_BROWSER=0`.
 **Forgot the PIN?** Delete `data/admin.json` and restart.
 
-**Without Node.js:** a [desktop app](docs/desktop.md) for macOS, Windows and Linux is available under
+**Without Node.js:** a portable [desktop app](docs/desktop.md) for macOS, Windows and Linux (unpack and start) is available under
 **Releases**. It contains the server and shows the game master console in its own window.
 
 ## Documentation
