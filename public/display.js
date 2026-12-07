@@ -3,7 +3,9 @@
   // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
   const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
   document.body.classList.add('mode-' + MODE);
-  if (MODE === 'admin') document.title = 'VibeLife – Spielleiter';
+  const t = I18N.t;
+  const setTitle = () => { document.title = t(MODE === 'admin' ? 'title.admin' : 'title.dash'); };
+  setTitle();
   const socket = io();
   let state = null;
   let lastRound = null;
@@ -23,7 +25,7 @@
       $('consoleJoinUrl').textContent = info.url;
       $('dashUrl').textContent = info.dashUrl;
     } catch (e) {
-      $('joinUrl').textContent = 'QR-Code konnte nicht geladen werden.';
+      $('joinUrl').textContent = t('qr.failed');
     }
   }
   loadQr();
@@ -35,13 +37,14 @@
     const pin = MODE !== 'dash' && sessionStorage.getItem('vl-pin');
     if (pin) socket.emit('admin:auth', { pin }, (r) => { isAdmin = r.ok; renderAdmin(); });
   });
-  socket.on('disconnect', () => { $('status').textContent = 'Verbindung getrennt …'; });
+  socket.on('disconnect', () => { $('status').textContent = t('status.disconnected'); });
 
   socket.on('state', (s) => {
     const prevRound = lastRound;
     state = s;
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
+    if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language
     render();
     if (MODE !== 'admin' && prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
   });
@@ -61,19 +64,19 @@
 
   // Avatar with a green (connected) or red (not connected) frame.
   const avatar = (p, cls = '') =>
-    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${p.connected ? 'verbunden' : 'nicht verbunden'}">${VLAvatars.svg(p.avatar)}</span>`;
+    `<span class="av ${cls} ${p.connected ? 'on' : 'off'}" title="${t(p.connected ? 'av.on' : 'av.off')}">${VLAvatars.svg(p.avatar)}</span>`;
 
   // ---------------------------------------------------------------- turn info (top bar)
   function turnInfoHtml() {
-    const t = state.turn;
-    if (state.phase !== 'running' || !t || t.status === 'off' || VL.winner(state)) return '';
-    if (t.status === 'seating') return 'Sitzordnung wird festgelegt …';
-    if (t.status === 'confirm') {
+    const tn = state.turn;
+    if (state.phase !== 'running' || !tn || tn.status === 'off' || VL.winner(state)) return '';
+    if (tn.status === 'seating') return t('turn.seating');
+    if (tn.status === 'confirm') {
       const p = VL.confirmPlayer(state);
-      return `Sitzordnung bestätigen: <b>${VL.esc(p ? p.name : '–')}</b> (${t.confirmed + 1}/${t.order.length})`;
+      return t('turn.confirm', { name: VL.esc(p ? p.name : '–'), i: tn.confirmed + 1, n: tn.order.length });
     }
     const p = VL.activePlayer(state);
-    return `Runde ${t.number} · <b>${VL.esc(p ? p.name : '–')}</b> ist am Zug<span class="tt" data-turn-timer></span>`;
+    return t('turn.now', { n: tn.number, name: VL.esc(p ? p.name : '–') }) + '<span class="tt" data-turn-timer></span>';
   }
   setInterval(() => VL.tickTimers(state, clockOffset), 250);
 
@@ -81,19 +84,19 @@
   function renderConsoleInfo() {
     if (MODE !== 'admin') return;
     const dash = $('dashStatus');
-    dash.textContent = state.displays ? `✓ Dashboard verbunden${state.displays > 1 ? ` (${state.displays}×)` : ''}` : '⚠ Noch kein Dashboard verbunden';
+    dash.textContent = state.displays ? t('ci.dashOk') + (state.displays > 1 ? ` (${state.displays}×)` : '') : t('ci.dashWarn');
     dash.className = 'dash-status ' + (state.displays ? 'ok' : 'warn');
     const online = state.players.filter((p) => p.connected).length;
     const starter = state.players.find((p) => p.id === state.startPlayerId);
     const win = VL.winner(state);
     $('gameStatus').textContent = state.restore
-      ? '⚠ Server neu gestartet – bitte unten wählen: letzte Session wiederherstellen oder neu starten.'
+      ? t('status.restore')
       : state.phase === 'running'
-      ? `Spiel läuft · ${state.players.length} Spieler · Startspieler: ${starter ? starter.name : '–'}${win ? ` · 🏆 ${VL.sideName(win)} hat gewonnen` : ''}`
-      : `Lobby · ${state.players.length} / ${state.maxPlayers} Spieler angemeldet (${online} online)`;
+      ? t('status.running', { n: state.players.length, name: starter ? starter.name : '–' }) + (win ? t('status.won', { name: VL.sideName(win) }) : '')
+      : t('status.lobby', { n: state.players.length, max: state.maxPlayers, online });
   }
 
-  // Back in the lobby (reset, "Zurück zur Lobby"): nothing of the last game may stay on screen.
+  // Back in the lobby (reset, "Back to lobby"): nothing of the last game may stay on screen.
   function clearGameOverlays() {
     renderWinner(null);
     stopDraw();
@@ -103,9 +106,7 @@
 
   // ---------------------------------------------------------------- lobby
   function renderLobby() {
-    $('lobbyHint').textContent = state.restore
-      ? 'Server wurde neu gestartet – der Spielleiter entscheidet gleich, ob die letzte Partie weitergeht.'
-      : 'Warte auf den Spielleiter …';
+    $('lobbyHint').textContent = t(state.restore ? 'lobby.restore' : 'lobby.wait');
     $('lobbyHint').classList.toggle('restore', !!state.restore);
     $('lobbyCount').textContent = `${state.players.length} / ${state.maxPlayers}`;
     const items = state.players.map((p) => {
@@ -113,10 +114,10 @@
       return `<li style="--c:${hex};--t:${VL.textOn(hex)}">
         ${avatar(p)}
         <span class="name">${VL.esc(p.name)}</span>
-        ${p.team ? `<span class="lteam">Team ${p.team}</span>` : ''}
+        ${p.team ? `<span class="lteam">${t('team', { n: p.team })}</span>` : ''}
       </li>`;
     });
-    for (let i = state.players.length; i < state.maxPlayers; i++) items.push('<li class="empty">frei</li>');
+    for (let i = state.players.length; i < state.maxPlayers; i++) items.push(`<li class="empty">${t('lobby.free')}</li>`);
     $('lobbyList').innerHTML = items.join('');
   }
 
@@ -187,7 +188,7 @@
       const cmd = others.map((o) => {
         const v = p.cmd[o.id] || 0;
         const oh = VL.colorHex(state, o.color);
-        return `<div class="cmd ${v ? 'has' : ''} ${v >= 21 ? 'lethal' : ''}" title="Commander-Schaden von ${VL.esc(o.name)}">
+        return `<div class="cmd ${v ? 'has' : ''} ${v >= 21 ? 'lethal' : ''}" title="${t('tile.cmdFrom', { name: VL.esc(o.name) })}">
           <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span><b>${v}</b>
         </div>`;
       }).join('');
@@ -201,12 +202,12 @@
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
-          ${isActive ? '<span class="badge turn">▶ Am Zug <span data-turn-timer></span></span>' : ''}
-          ${isStart && !isActive ? '<span class="badge">Startspieler</span>' : ''}
+          ${isActive ? `<span class="badge turn">${t('tile.turn')} <span data-turn-timer></span></span>` : ''}
+          ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
         ${others.length ? `<div class="cmds">${cmd}</div>` : ''}
-        ${dead ? '<div class="dead-label">Ausgeschieden</div>' : ''}
+        ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
       </div>`;
     };
 
@@ -237,7 +238,7 @@
         const out = sd.players.every((p) => VL.isDead(p, state));
         const won = win && sd.players.includes(win.players[0]);
         return `<div class="side ${sd.team ? 'team' : 'solo'} ${out ? 'out' : ''} ${won ? 'won' : ''}" style="--cols:${c};--rows:${r};--fs:${fallbackFs(cw, ih, c, r)}">
-          ${sd.team ? `<div class="side-label">Team ${sd.team}${out ? ' · raus' : ''}</div>` : ''}
+          ${sd.team ? `<div class="side-label">${t('team', { n: sd.team })}${out ? t('side.out') : ''}</div>` : ''}
           <div class="side-tiles">${sd.players.map(tile).join('')}</div>
         </div>`;
       }).join('');
@@ -266,7 +267,7 @@
       return `<span class="win-chip" style="--c:${hex}"><span class="win-av">${VLAvatars.svg(p.avatar)}</span>${VL.esc(p.name)}</span>`;
     };
     $('winName').innerHTML = win.team
-      ? `<div class="win-team">Team ${win.team}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
+      ? `<div class="win-team">${t('team', { n: win.team })}</div><div class="win-members">${win.players.map(chip).join('')}</div>`
       : chip(win.players[0]);
     if (shownWinner !== key) {
       ov.classList.remove('hidden', 'pop');
@@ -390,7 +391,7 @@
     const winner = players.find((p) => p.id === state.startPlayerId);
     if (!winner) { drawing = false; return; }
     ov.classList.remove('hidden', 'done');
-    ov.querySelector('.draw-label').textContent = 'Wer beginnt?';
+    ov.querySelector('.draw-label').textContent = t('draw.who');
     let i = Math.floor(Math.random() * players.length);
     let delay = 60;
     const show = (p) => {
@@ -403,7 +404,7 @@
       if (delay > 380 && players[i % players.length].id === winner.id) {
         show(winner);
         ov.classList.add('done');
-        ov.querySelector('.draw-label').textContent = 'Es beginnt:';
+        ov.querySelector('.draw-label').textContent = t('draw.starts');
         setTimeout(() => { if (run === drawRun) { ov.classList.add('hidden'); drawing = false; } }, 3200);
         return;
       }
@@ -456,10 +457,10 @@
   $('setupForm').onsubmit = (e) => {
     e.preventDefault();
     const pin = $('setupPin').value;
-    if (pin.length < 4) { $('setupError').textContent = 'Die PIN braucht mindestens 4 Zeichen.'; return; }
-    if (pin !== $('setupPin2').value) { $('setupError').textContent = 'Die beiden Eingaben stimmen nicht überein.'; return; }
+    if (pin.length < 4) { $('setupError').textContent = t('setup.tooShort'); return; }
+    if (pin !== $('setupPin2').value) { $('setupError').textContent = t('setup.mismatch'); return; }
     socket.emit('admin:setupPin', { pin }, (r) => {
-      if (!r || !r.ok) { $('setupError').textContent = (r && r.error) || 'PIN konnte nicht festgelegt werden.'; return; }
+      if (!r || !r.ok) { $('setupError').textContent = I18N.err(r) || t('setup.failed'); return; }
       sessionStorage.setItem('vl-pin', pin);
       $('setupError').textContent = '';
       $('setupPin').value = $('setupPin2').value = '';
@@ -474,7 +475,7 @@
     socket.emit('admin:auth', { pin }, (r) => {
       isAdmin = r.ok;
       if (r.ok) { sessionStorage.setItem('vl-pin', pin); $('pinError').textContent = ''; $('pinInput').value = ''; }
-      else $('pinError').textContent = 'Falsche PIN.';
+      else $('pinError').textContent = t('pin.wrong');
       renderAdmin();
     });
   };
@@ -483,11 +484,11 @@
   async function send(event, data, confirm) {
     if (confirm) {
       const c = typeof confirm === 'string' ? { text: confirm } : confirm;
-      if (!(await vlConfirm(c.text, { ok: c.ok || 'Ja', danger: c.danger }))) return;
+      if (!(await vlConfirm(c.text, { ok: c.ok || t('dlg.yes'), danger: c.danger }))) return;
     }
     socket.emit(event, data, (r) => {
-      $('adminError').textContent = r && r.error ? r.error : '';
-      if (r && r.error === 'Kein Adminzugang.') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
+      $('adminError').textContent = I18N.err(r);
+      if (r && r.error === 'err.noAdmin') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
     });
   }
 
@@ -512,24 +513,29 @@
     $('adminView').classList.toggle('restore-pending', !!r);
     $('restoreBox').classList.toggle('hidden', !r);
     if (r) {
-      const when = new Date(r.savedAt).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-      $('restoreText').innerHTML = `Gespeicherte Session vom <b>${VL.esc(when)}</b>: ${r.phase === 'running' ? 'Partie lief' : 'Lobby'} mit ${r.players.length} Spieler${r.players.length === 1 ? '' : 'n'} (${r.players.map(VL.esc).join(', ')}).`;
+      const when = new Date(r.savedAt).toLocaleString(I18N.locale, { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+      $('restoreText').innerHTML = t(r.players.length === 1 ? 'restore.text1' : 'restore.textN', {
+        when: VL.esc(when),
+        what: t(r.phase === 'running' ? 'restore.running' : 'restore.lobby'),
+        n: r.players.length,
+        names: r.players.map(VL.esc).join(', '),
+      });
       return;
     }
 
     const running = state.phase === 'running';
     const actions = running
       ? [
-          ['admin:restart', 'Neue Partie (gleiche Spieler)', 'primary', 'Neue Partie starten? Lebenspunkte werden zurückgesetzt und der Startspieler neu ausgelost.'],
-          ['admin:rerollStart', 'Startspieler neu auslosen', '', null],
-          ['admin:toLobby', 'Zurück zur Lobby', '', 'Zurück zur Lobby? Lebenspunkte werden zurückgesetzt, Spieler bleiben angemeldet.'],
+          ['admin:restart', t('act.restart'), 'primary', t('act.restartQ')],
+          ['admin:rerollStart', t('act.reroll'), '', null],
+          ['admin:toLobby', t('act.lobby'), '', t('act.lobbyQ')],
         ]
       : [
-          ['admin:start', `Spiel starten (${state.players.length} Spieler)`, 'primary', null],
+          ['admin:start', t('act.start', { n: state.players.length }), 'primary', null],
         ];
     $('adminActions').innerHTML = actions
       .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !state.players.length ? 'disabled' : ''}>${label}</button>`)
-      .join('') + `<p class="hint adm-phase">${running ? 'Partie läuft' : 'Lobby – Spieler können beitreten'}</p>`;
+      .join('') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
     $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
       const [ev, , , conf] = actions[Number(b.dataset.act)];
       b.onclick = () => send(ev, {}, conf);
@@ -540,10 +546,10 @@
       socket.emit('admin:auth', { pin: '' });
       renderAdmin();
     };
-    $('resetAllBtn').onclick = () => send('admin:resetAll', {}, { text: 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.', ok: 'Alles zurücksetzen' });
+    $('resetAllBtn').onclick = () => send('admin:resetAll', {}, { text: t('reset.q'), ok: t('reset.btn') });
 
     $('setFormat').innerHTML = state.formats
-      .map((f) => `<option value="${f.id}" ${f.id === state.settings.format ? 'selected' : ''}>${VL.esc(f.name)}${f.life ? ` – ${f.life} Leben` : ''}</option>`)
+      .map((f) => `<option value="${f.id}" ${f.id === state.settings.format ? 'selected' : ''}>${VL.esc(VL.formatName(f))}${f.life ? ` – ${t('fmt.life', { life: f.life })}` : ''}</option>`)
       .join('');
     $('setFormat').onchange = (e) => send('admin:settings', { format: e.target.value });
     $('setLife').value = state.settings.startingLife;
@@ -555,23 +561,27 @@
     const tt = state.settings.turnTimer;
     $('setTimer').value = tt === null || tt === undefined ? '' : String(tt);
     $('setTimer').onchange = (e) => send('admin:settings', { turnTimer: e.target.value === '' ? null : Number(e.target.value) });
+    $('setLanguage').innerHTML = I18N.LANGS
+      .map((l) => `<option value="${l.id}" ${l.id === state.settings.language ? 'selected' : ''}>${l.name}</option>`)
+      .join('');
+    $('setLanguage').onchange = (e) => send('admin:settings', { language: e.target.value });
     renderTable();
 
     if (!state.players.length) {
-      $('adminPlayers').innerHTML = '<p class="hint">Noch keine Spieler angemeldet.</p>';
+      $('adminPlayers').innerHTML = `<p class="hint">${t('adm.noPlayers')}</p>`;
       return;
     }
     $('adminPlayers').innerHTML = state.players.map((p) => {
       const hex = VL.colorHex(state, p.color);
       const colorOpts = state.palette.map((c) => {
         const taken = state.players.some((o) => o.color === c.id && o.id !== p.id);
-        return `<option value="${c.id}" ${c.id === p.color ? 'selected' : ''} ${taken ? 'disabled' : ''}>${c.name}${taken ? ' (vergeben)' : ''}</option>`;
+        return `<option value="${c.id}" ${c.id === p.color ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.colorName(c)}${taken ? t('taken') : ''}</option>`;
       }).join('');
       const others = state.players.filter((o) => o.id !== p.id);
       const cmdRows = others.map((o) => `
         <div class="cmd-edit">
           <span class="dot" style="background:${VL.colorHex(state, o.color)}"></span>
-          <span class="cmd-from">von ${VL.esc(o.name)}</span>
+          <span class="cmd-from">${t('adm.cmdFrom', { name: VL.esc(o.name) })}</span>
           <button class="mini" data-cmd="${p.id}|${o.id}|-1">−</button>
           <b>${p.cmd[o.id] || 0}</b>
           <button class="mini" data-cmd="${p.id}|${o.id}|1">+</button>
@@ -583,13 +593,13 @@
           ${avatar(p, 'ap-av')}
           <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
           <select data-color="${p.id}">${colorOpts}</select>
-          <select data-avatar="${p.id}" title="Avatar">${state.avatars.map((a) => {
+          <select data-avatar="${p.id}" title="${t('adm.avatar')}">${state.avatars.map((a) => {
             const taken = state.players.some((o) => o.avatar === a.id && o.id !== p.id);
-            return `<option value="${a.id}" ${a.id === p.avatar ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.esc(a.name)}${taken ? ' (vergeben)' : ''}</option>`;
+            return `<option value="${a.id}" ${a.id === p.avatar ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.esc(VL.avatarName(a))}${taken ? t('taken') : ''}</option>`;
           }).join('')}</select>
-          <select data-team="${p.id}" title="Team">
-            <option value="">Kein Team</option>
-            ${Array.from({ length: state.maxTeams }, (_, i) => `<option value="${i + 1}" ${p.team === i + 1 ? 'selected' : ''}>Team ${i + 1}</option>`).join('')}
+          <select data-team="${p.id}" title="${t('adm.team')}">
+            <option value="">${t('adm.noTeam')}</option>
+            ${Array.from({ length: state.maxTeams }, (_, i) => `<option value="${i + 1}" ${p.team === i + 1 ? 'selected' : ''}>${t('team', { n: i + 1 })}</option>`).join('')}
           </select>
           </div>
           <div class="ap-play">
@@ -600,11 +610,11 @@
             <button class="mini" data-life="${p.id}|1">+1</button>
             <button class="mini" data-life="${p.id}|5">+5</button>
           </div>
-          ${others.length ? `<button class="mini wide" data-toggle="${p.id}">Commander ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
-          <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="QR-Code anzeigen, um den Spieler (auch auf einem neuen Gerät) wieder zu verbinden">📱 Neu verbinden</button>
+          ${others.length ? `<button class="mini wide" data-toggle="${p.id}">${t('adm.commander')} ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
+          <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="${t('adm.reconnectTitle')}">${t('adm.reconnect')}</button>
           </div>
           </div>
-          <button class="mini danger ap-kick" data-kick="${p.id}" title="Spieler entfernen">✕</button>
+          <button class="mini danger ap-kick" data-kick="${p.id}" title="${t('adm.kickTitle')}">✕</button>
         </div>
         ${openCmd.has(p.id) ? `<div class="ap-cmd">${cmdRows}</div>` : ''}
       </div>`;
@@ -636,7 +646,7 @@
     root.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => showClaim(el.dataset.claim); });
     root.querySelectorAll('[data-kick]').forEach((el) => {
       const p = state.players.find((x) => x.id === el.dataset.kick);
-      el.onclick = () => send('admin:kick', { id: el.dataset.kick }, { text: `${p ? p.name : 'Spieler'} wirklich entfernen?`, ok: 'Entfernen' });
+      el.onclick = () => send('admin:kick', { id: el.dataset.kick }, { text: t('adm.kickQ', { name: p ? p.name : t('player') }), ok: t('adm.kickOk') });
     });
   }
   // ---------------------------------------------------------------- table editor (console)
@@ -647,39 +657,39 @@
   function renderTable() {
     if (tblDrag) return; // don't pull the seat away under the mouse
     const tbl = $('tbl');
-    const t = state.turn;
+    const tn = state.turn;
     if (tblSel && !state.players.some((p) => p.id === tblSel)) tblSel = null;
     tbl.className = 'tbl shape-' + state.table.shape;
     $('tblShape').value = state.table.shape;
     const num = {};
     VL.seatOrder(state.table).forEach((x, i) => { num[x.index] = i + 1; });
     const active = VL.activePlayer(state);
-    tbl.innerHTML = '<div class="tbl-top"><span>im Uhrzeigersinn ↻</span></div>' + state.table.seats.map((x, i) => {
+    tbl.innerHTML = `<div class="tbl-top"><span>${t('tbl.clockwise')}</span></div>` + state.table.seats.map((x, i) => {
       const p = x.pid && state.players.find((o) => o.id === x.pid);
       const hex = p ? VL.colorHex(state, p.color) : '';
       const cls = ['seat', p ? 'taken' : 'empty', p && p.id === tblSel ? 'sel' : '', p && active && p.id === active.id ? 'active' : ''].join(' ');
       return `<div class="${cls}" data-seat="${i}" style="left:${x.x * 100}%;top:${x.y * 100}%;${p ? `background:${hex};color:${VL.textOn(hex)}` : ''}">
         <span class="seat-no">${num[i]}</span>
-        <span class="seat-name">${p ? VL.esc(p.name) : 'frei'}</span>
-        ${p && p.id === state.startPlayerId && state.phase === 'running' ? '<span class="seat-star" title="Startspieler">★</span>' : ''}
+        <span class="seat-name">${p ? VL.esc(p.name) : t('tbl.free')}</span>
+        ${p && p.id === state.startPlayerId && state.phase === 'running' ? `<span class="seat-star" title="${t('tile.start')}">★</span>` : ''}
       </div>`;
     }).join('');
 
     const seated = new Set(state.table.seats.map((x) => x.pid));
     const free = state.players.filter((p) => !seated.has(p.id));
     $('tblFree').innerHTML = !state.players.length ? '' : free.length
-      ? '<div class="tbl-free-title">Noch ohne Platz:</div>' + free.map((p) => {
+      ? `<div class="tbl-free-title">${t('tbl.noSeat')}</div>` + free.map((p) => {
           const hex = VL.colorHex(state, p.color);
           return `<button class="free-chip ${p.id === tblSel ? 'sel' : ''}" data-free="${p.id}" style="background:${hex};color:${VL.textOn(hex)}">${VL.esc(p.name)}</button>`;
         }).join('')
-      : '<div class="tbl-ok">✓ Alle Spieler sitzen am Tisch.</div>';
+      : `<div class="tbl-ok">${t('tbl.allSeated')}</div>`;
 
     $('tblHint').innerHTML = tblSel
-      ? `<b>${VL.esc(pname(tblSel))}</b> ausgewählt – jetzt auf einen Platz klicken (ein besetzter Platz wird getauscht).
-         ${seated.has(tblSel) ? '<button class="mini" id="tblUnseat">Vom Platz nehmen</button>' : ''}`
-      : 'Spieler anklicken, dann einen Platz. Plätze lassen sich mit der Maus an ihre echte Position ziehen. Gespielt wird im Uhrzeigersinn: Platz 1 → 2 → 3 …';
+      ? `${t('tbl.selected', { name: VL.esc(pname(tblSel)) })}
+         ${seated.has(tblSel) ? `<button class="mini" id="tblUnseat">${t('tbl.unseat')}</button>` : ''}`
+      : t('tbl.help');
 
-    $('turnPanel').innerHTML = turnPanelHtml(t);
+    $('turnPanel').innerHTML = turnPanelHtml(tn);
 
     tbl.querySelectorAll('.seat').forEach((el) => { el.onpointerdown = (e) => seatDown(e, el); });
     $('tblFree').querySelectorAll('[data-free]').forEach((el) => {
@@ -696,41 +706,40 @@
     VL.tickTimers(state, clockOffset);
   }
 
-  function orderList(t, mode) {
-    return `<ol class="order">${t.order.map((id, i) => {
-      const mark = mode === 'confirm' ? (i < t.confirmed ? '✓' : i === t.confirmed ? '…' : '') : (i === t.active ? '▶' : '');
-      const cls = mode === 'confirm' ? (i < t.confirmed ? 'done' : i === t.confirmed ? 'now' : '') : (i === t.active ? 'now' : '');
+  function orderList(tn, mode) {
+    return `<ol class="order">${tn.order.map((id, i) => {
+      const mark = mode === 'confirm' ? (i < tn.confirmed ? '✓' : i === tn.confirmed ? '…' : '') : (i === tn.active ? '▶' : '');
+      const cls = mode === 'confirm' ? (i < tn.confirmed ? 'done' : i === tn.confirmed ? 'now' : '') : (i === tn.active ? 'now' : '');
       return `<li class="${cls}"><span>${VL.esc(pname(id))}</span><b>${mark}</b></li>`;
     }).join('')}</ol>`;
   }
 
-  function turnPanelHtml(t) {
-    if (!VL.turnsOn(state)) {
-      return '<p class="hint">Rundentimer ist aus – Züge werden nicht verfolgt. Die Sitzordnung bestimmt trotzdem die Anordnung auf dem Dashboard.</p>';
-    }
-    if (state.phase !== 'running') {
-      return '<p class="hint">Plätze am besten schon jetzt festlegen. Nach der Auslosung des Startspielers bestätigen die Spieler die Reihenfolge nacheinander auf ihrem Handy.</p>';
-    }
-    if (VL.winner(state)) return '<p class="hint">Partie entschieden – keine Züge mehr.</p>';
+  function turnPanelHtml(tn) {
+    if (!VL.turnsOn(state)) return `<p class="hint">${t('turnp.off')}</p>`;
+    if (state.phase !== 'running') return `<p class="hint">${t('turnp.lobby')}</p>`;
+    if (VL.winner(state)) return `<p class="hint">${t('turnp.decided')}</p>`;
     const complete = VL.seatingComplete(state);
-    if (t.status === 'seating') {
-      return `${t.issue ? `<p class="warn">⚠ ${VL.esc(t.issue.by)} meldet: Reihenfolge stimmt nicht${t.issue.after ? ` (sitzt nicht direkt nach ${VL.esc(t.issue.after)})` : ''}.</p>` : ''}
-        <p>Sitzordnung prüfen, dann festlegen. Danach bestätigen die Spieler nacheinander auf ihrem Handy.</p>
-        <button class="btn primary" data-turn="fixOrder" ${complete ? '' : 'disabled'}>Reihenfolge festlegen</button>
-        ${complete ? '' : '<p class="hint">Erst alle Spieler auf einen Platz setzen.</p>'}`;
+    if (tn.status === 'seating') {
+      const issue = tn.issue
+        ? `<p class="warn">${VL.esc(t(tn.issue.after ? 'turnp.issueAfter' : 'turnp.issue', { by: tn.issue.by, after: tn.issue.after }))}</p>`
+        : '';
+      return `${issue}
+        <p>${t('turnp.check')}</p>
+        <button class="btn primary" data-turn="fixOrder" ${complete ? '' : 'disabled'}>${t('turnp.fix')}</button>
+        ${complete ? '' : `<p class="hint">${t('turnp.seatAll')}</p>`}`;
     }
-    if (t.status === 'confirm') {
-      return `<p>Die Spieler bestätigen die Reihenfolge – gerade ist <b>${VL.esc(pname(t.order[t.confirmed]))}</b> dran (${t.confirmed + 1}/${t.order.length}).</p>
-        ${orderList(t, 'confirm')}
-        <button class="btn" data-turn="skipConfirm">Bestätigung überspringen</button>`;
+    if (tn.status === 'confirm') {
+      return `<p>${t('turnp.confirming', { name: VL.esc(pname(tn.order[tn.confirmed])), i: tn.confirmed + 1, n: tn.order.length })}</p>
+        ${orderList(tn, 'confirm')}
+        <button class="btn" data-turn="skipConfirm">${t('turnp.skip')}</button>`;
     }
-    return `<p class="turn-now">Runde ${t.number} · <b>${VL.esc(pname(t.order[t.active]))}</b> ist am Zug <span class="tt" data-turn-timer></span></p>
-      ${orderList(t, 'run')}
+    return `<p class="turn-now">${t('turn.now', { n: tn.number, name: VL.esc(pname(tn.order[tn.active])) })} <span class="tt" data-turn-timer></span></p>
+      ${orderList(tn, 'run')}
       <div class="turn-btns">
-        <button class="btn" data-turn="prev">◀ Zurück</button>
-        <button class="btn primary" data-turn="next">Zug beenden ▶</button>
-        ${state.settings.turnTimer > 0 ? '<button class="btn" data-turn="restartTimer">Timer neu starten</button>' : ''}
-        <button class="btn ghost" data-turn="fixOrder" data-confirm="Sitzordnung neu bestätigen lassen? Es geht danach mit dem aktuellen Spieler weiter." ${complete ? '' : 'disabled'}>Reihenfolge neu bestätigen</button>
+        <button class="btn" data-turn="prev">${t('turnp.prev')}</button>
+        <button class="btn primary" data-turn="next">${t('turnp.next')}</button>
+        ${state.settings.turnTimer > 0 ? `<button class="btn" data-turn="restartTimer">${t('turnp.restartTimer')}</button>` : ''}
+        <button class="btn ghost" data-turn="fixOrder" data-confirm="${VL.esc(t('turnp.reconfirmQ'))}" ${complete ? '' : 'disabled'}>${t('turnp.reconfirm')}</button>
       </div>`;
   }
 
@@ -775,7 +784,7 @@
 
   $('tblShape').onchange = (e) => send('admin:table', { shape: e.target.value });
   $('tblAuto').onclick = () => send('admin:table', { action: 'autofill' });
-  $('tblClear').onclick = () => send('admin:table', { action: 'clear' }, { text: 'Alle Plätze leeren?', ok: 'Leeren' });
+  $('tblClear').onclick = () => send('admin:table', { action: 'clear' }, { text: t('tbl.clearQ'), ok: t('tbl.clearOk') });
   $('tblRelayout').onclick = () => send('admin:table', { action: 'relayout' });
 
   // ---------------------------------------------------------------- reconnect (seat takeover)
@@ -784,12 +793,12 @@
     const p = state.players.find((x) => x.id === id);
     if (!p) return;
     socket.emit('admin:claimCode', { id }, (r) => {
-      if (r.error) { $('adminError').textContent = r.error; return; }
+      if (r.error) { $('adminError').textContent = I18N.err(r); return; }
       claimFor = id;
       $('claimName').textContent = p.name;
       $('claimQr').innerHTML = r.svg;
       $('claimUrl').textContent = r.url;
-      $('claimMin').textContent = r.minutes;
+      $('claimHint').textContent = t('claim.hint', { min: r.minutes });
       claimModal.classList.remove('hidden');
     });
   }
@@ -801,7 +810,7 @@
   socket.on('state', (s) => { if (claimFor && !s.players.some((p) => p.id === claimFor)) hideClaim(); });
 
   $('restoreYes').onclick = () => send('admin:restore', { restore: true });
-  $('restoreNo').onclick = () => send('admin:restore', { restore: false }, { text: 'Neue Session starten? Die gespeicherte Partie und alle Anmeldungen werden verworfen.', ok: 'Neue Session' });
+  $('restoreNo').onclick = () => send('admin:restore', { restore: false }, { text: t('restore.noQ'), ok: t('restore.noOk') });
 
   $('setLife').addEventListener('blur', () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0));
 })();

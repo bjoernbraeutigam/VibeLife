@@ -1,6 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const socket = io();
+  const t = I18N.t;
   const TOKEN_KEY = 'vl-token';
   let state = null;
   let myId = null;
@@ -54,7 +55,7 @@
           buzz(30);
           render();
         } else {
-          notice = { title: 'Übernahme fehlgeschlagen', text: r.error };
+          notice = { title: 'notice.claimFailed', text: r.error, params: r.params };
           hello();
         }
       });
@@ -79,13 +80,14 @@
     if (state && state.restore && !s.restore) helloDone = false;
     state = s;
     clockOffset = s.serverNow - Date.now();
+    I18N.setLang(s.settings.language);
     if (s.restore) myId = null; // server restarted: keep the login, wait for the game master
     else if (myId && !me()) forget();
     render();
   });
   socket.on('replaced', () => {
     forget();
-    notice = { title: 'Platz übertragen', text: 'Der Spielleiter hat deinen Platz auf ein anderes Gerät übertragen. Hier bist du jetzt abgemeldet.' };
+    notice = { title: 'notice.replacedTitle', text: 'notice.replacedText' };
     render();
   });
   // The game master restored the old session or started a new one: log in again.
@@ -104,8 +106,8 @@
   function render() {
     if (!state || !helloDone || !socket.connected) return show('connecting');
     if (notice) {
-      $('noticeTitle').textContent = notice.title;
-      $('noticeText').textContent = notice.text;
+      $('noticeTitle').textContent = t(notice.title);
+      $('noticeText').textContent = t(notice.text, notice.params);
       document.documentElement.style.removeProperty('--c');
       return show('noticeScreen');
     }
@@ -117,7 +119,7 @@
     if (!p) {
       const full = state.players.length >= state.maxPlayers;
       if (state.phase !== 'lobby' || full) {
-        $('closedScreen').querySelector('h1').textContent = full && state.phase === 'lobby' ? 'Spiel ist voll' : 'Spiel läuft bereits';
+        $('closedScreen').querySelector('h1').textContent = t(full && state.phase === 'lobby' ? 'closed.full' : 'closed.running');
         return show('closedScreen');
       }
       return renderForm(null);
@@ -138,8 +140,8 @@
     const wasHidden = $('joinScreen').classList.contains('hidden');
     show('joinScreen');
     document.documentElement.style.removeProperty('--c');
-    $('joinTitle').textContent = p ? 'Bearbeiten' : 'Mitspielen';
-    $('joinBtn').textContent = p ? 'Speichern' : 'Beitreten';
+    $('joinTitle').textContent = t(p ? 'join.editTitle' : 'join.title');
+    $('joinBtn').textContent = t(p ? 'join.save' : 'join.submit');
     $('cancelEdit').classList.toggle('hidden', !p);
     if (wasHidden) {
       $('nameInput').value = p ? p.name : $('nameInput').value;
@@ -154,7 +156,7 @@
     $('palette').innerHTML = state.palette.map((c) => `
       <button type="button" class="swatch ${c.id === selectedColor ? 'sel' : ''} ${taken.has(c.id) ? 'taken' : ''}"
         data-color="${c.id}" style="background:${c.hex};color:${VL.textOn(c.hex)}" ${taken.has(c.id) ? 'disabled' : ''}
-        aria-label="${c.name}${taken.has(c.id) ? ' (vergeben)' : ''}">${c.id === selectedColor ? '✓' : taken.has(c.id) ? '✕' : ''}</button>`).join('');
+        aria-label="${VL.colorName(c)}${taken.has(c.id) ? t('taken') : ''}">${c.id === selectedColor ? '✓' : taken.has(c.id) ? '✕' : ''}</button>`).join('');
     $('palette').querySelectorAll('.swatch').forEach((b) => {
       b.onclick = () => { selectedColor = b.dataset.color; buzz(); renderForm(me()); };
     });
@@ -167,10 +169,10 @@
       if (free.length) selectedAvatar = free[Math.floor(Math.random() * free.length)].id;
     }
     const cur = state.avatars.find((a) => a.id === selectedAvatar);
-    $('avatarName').textContent = cur ? cur.name : '';
+    $('avatarName').textContent = cur ? VL.avatarName(cur) : '';
     $('avatarGrid').innerHTML = state.avatars.map((a) => `
       <button type="button" class="av-pick ${a.id === selectedAvatar ? 'sel' : ''} ${takenAv.has(a.id) ? 'taken' : ''}"
-        data-avatar="${a.id}" ${takenAv.has(a.id) ? 'disabled' : ''} aria-label="${VL.esc(a.name)}${takenAv.has(a.id) ? ' (vergeben)' : ''}">${VLAvatars.svg(a.id)}</button>`).join('');
+        data-avatar="${a.id}" ${takenAv.has(a.id) ? 'disabled' : ''} aria-label="${VL.esc(VL.avatarName(a))}${takenAv.has(a.id) ? t('taken') : ''}">${VLAvatars.svg(a.id)}</button>`).join('');
     $('avatarGrid').querySelectorAll('.av-pick').forEach((b) => {
       b.onclick = () => { selectedAvatar = b.dataset.avatar; buzz(); renderForm(me()); };
     });
@@ -185,24 +187,23 @@
   $('joinScreen').onsubmit = (e) => {
     e.preventDefault();
     const name = $('nameInput').value.trim();
-    if (!name) return ($('joinError').textContent = 'Bitte einen Namen eingeben.');
-    if (!selectedColor) return ($('joinError').textContent = 'Bitte eine Farbe wählen.');
-    if (!selectedAvatar) return ($('joinError').textContent = 'Bitte einen Avatar wählen.');
+    if (!name) return ($('joinError').textContent = t('err.name'));
+    if (!selectedColor) return ($('joinError').textContent = t('err.color'));
+    if (!selectedAvatar) return ($('joinError').textContent = t('err.avatar'));
     $('joinError').textContent = '';
     $('nameInput').blur();
     if (me()) {
       socket.emit('player:update', { name, color: selectedColor, avatar: selectedAvatar }, (r) => {
-        if (r.error) return ($('joinError').textContent = r.error);
+        if (r.error) return ($('joinError').textContent = I18N.err(r));
         editing = false;
         render();
       });
     } else {
       socket.emit('player:join', { name, color: selectedColor, avatar: selectedAvatar }, (r) => {
-        if (r.error) return ($('joinError').textContent = r.error);
+        if (r.error) return ($('joinError').textContent = I18N.err(r));
         myId = r.id;
         localStorage.setItem(TOKEN_KEY, r.token);
         buzz(30);
-        keepAwake();
         render();
       });
     }
@@ -215,12 +216,12 @@
     show('waitScreen');
     const hex = VL.colorHex(state, p.color);
     setTheme(hex);
-    $('meCard').innerHTML = `<div class="me-av">${VLAvatars.svg(p.avatar)}</div><div class="me-name">${VL.esc(p.name)}</div><div class="me-sub">bist dabei ✓</div>`;
-    $('waitCount').textContent = `${state.players.length} von ${state.maxPlayers} Spielern angemeldet`;
+    $('meCard').innerHTML = `<div class="me-av">${VLAvatars.svg(p.avatar)}</div><div class="me-name">${VL.esc(p.name)}</div><div class="me-sub">${t('wait.me')}</div>`;
+    $('waitCount').textContent = t('wait.count', { n: state.players.length, max: state.maxPlayers });
   }
   $('editBtn').onclick = () => { editing = true; render(); };
   $('leaveBtn').onclick = async () => {
-    if (!(await vlConfirm('Wirklich austreten?', { ok: 'Austreten' }))) return;
+    if (!(await vlConfirm(t('wait.leaveQ'), { ok: t('wait.leave') }))) return;
     socket.emit('player:leave', {}, (r) => { if (r.ok) { forget(); render(); } });
   };
 
@@ -231,7 +232,7 @@
     setTheme(hex);
     $('gName').innerHTML = `<span class="g-av">${VLAvatars.svg(p.avatar)}</span><span class="g-name-text">${VL.esc(p.name)}</span>`;
     const starter = state.players.find((o) => o.id === state.startPlayerId);
-    $('gStart').textContent = !starter ? '' : starter.id === p.id ? '★ Du beginnst!' : `Start: ${starter.name}`;
+    $('gStart').textContent = !starter ? '' : starter.id === p.id ? t('game.youStart') : t('game.start', { name: starter.name });
     $('gStart').classList.toggle('me', !!starter && starter.id === p.id);
 
     const lifeEl = $('gLife');
@@ -248,7 +249,7 @@
     const iWon = !!win && win.players.some((o) => o.id === p.id);
     $('gWin').classList.toggle('hidden', !win);
     $('gWin').classList.toggle('me', iWon);
-    if (win) $('gWin').textContent = iWon ? (win.team ? '🏆 Dein Team hat gewonnen!' : '🏆 Du hast gewonnen!') : `🏆 ${VL.sideName(win)} hat gewonnen`;
+    if (win) $('gWin').textContent = iWon ? t(win.team ? 'game.winTeam' : 'game.winYou') : t('game.winOther', { name: VL.sideName(win) });
     if (win) $('gDead').classList.add('hidden');
 
     renderTurn(p, win);
@@ -283,45 +284,43 @@
             <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
           </div>`;
         }).join('')
-      : '<p class="cmd-hint">Keine Gegner.</p>';
+      : `<p class="cmd-hint">${t('game.noOpp')}</p>`;
     $('gCmd').querySelectorAll('.cbtn').forEach((b) => {
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, delta: Number(b.dataset.d) }); };
     });
-    $('gCmdHint').textContent = state.settings.cmdAffectsLife ? 'Commander-Schaden wird automatisch von den Lebenspunkten abgezogen. 21 = raus.' : '21 Commander-Schaden von einem Gegner = raus.';
+    $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint');
   }
 
   // ---------- turns
   function renderTurn(p, win) {
-    const t = state.turn;
+    const tn = state.turn;
     const panel = $('gTurn');
     const box = $('confirmBox');
-    const on = !win && t && t.status !== 'off';
+    const on = !win && tn && tn.status !== 'off';
     panel.classList.toggle('hidden', !on);
     box.classList.add('hidden');
     panel.classList.remove('mine');
     if (!on) { wasMyTurn = false; return; }
     const name = (id) => { const o = state.players.find((x) => x.id === id); return o ? VL.esc(o.name) : '?'; };
 
-    if (t.status === 'seating') {
-      panel.innerHTML = '<div class="t-msg">Der Spielleiter legt die Sitzordnung fest …</div>';
-    } else if (t.status === 'confirm') {
-      const k = t.order.indexOf(p.id);
-      if (k === t.confirmed) {
+    if (tn.status === 'seating') {
+      panel.innerHTML = `<div class="t-msg">${t('pturn.seating')}</div>`;
+    } else if (tn.status === 'confirm') {
+      const k = tn.order.indexOf(p.id);
+      if (k === tn.confirmed) {
         box.classList.remove('hidden');
-        $('confirmText').innerHTML = k === 0
-          ? '<b>Du beginnst.</b> Danach geht es im Uhrzeigersinn weiter:'
-          : `Du bist direkt nach <b>${name(t.order[k - 1])}</b> dran. Sitzt ${name(t.order[k - 1])} so neben dir?`;
-        $('confirmOrder').innerHTML = t.order.map((id) => `<li class="${id === p.id ? 'me' : ''}">${name(id)}</li>`).join('');
-        panel.innerHTML = '<div class="t-msg">Bitte die Sitzordnung bestätigen.</div>';
+        $('confirmText').innerHTML = k === 0 ? t('pturn.first') : t('pturn.after', { name: name(tn.order[k - 1]) });
+        $('confirmOrder').innerHTML = tn.order.map((id) => `<li class="${id === p.id ? 'me' : ''}">${name(id)}</li>`).join('');
+        panel.innerHTML = `<div class="t-msg">${t('pturn.pleaseConfirm')}</div>`;
       } else {
-        panel.innerHTML = `<div class="t-msg">${k >= 0 && k < t.confirmed ? '✓ Bestätigt. ' : ''}Warte auf <b>${name(t.order[t.confirmed])}</b> (${t.confirmed + 1}/${t.order.length}) …</div>`;
+        panel.innerHTML = `<div class="t-msg">${k >= 0 && k < tn.confirmed ? t('pturn.confirmed') : ''}${t('pturn.waitFor', { name: name(tn.order[tn.confirmed]), i: tn.confirmed + 1, n: tn.order.length })}</div>`;
       }
-    } else if (t.status === 'running') {
-      const mine = t.order[t.active] === p.id;
+    } else if (tn.status === 'running') {
+      const mine = tn.order[tn.active] === p.id;
       panel.classList.toggle('mine', mine);
       if (mine) {
-        panel.innerHTML = `<div class="t-row"><span class="t-label">Du bist am Zug · Runde ${t.number}</span><span class="t-timer" data-turn-timer></span></div>
-          <button id="endTurn" class="btn primary end-btn">Zug beenden ⏭</button>`;
+        panel.innerHTML = `<div class="t-row"><span class="t-label">${t('pturn.mine', { n: tn.number })}</span><span class="t-timer" data-turn-timer></span></div>
+          <button id="endTurn" class="btn primary end-btn">${t('pturn.end')}</button>`;
         $('endTurn').onclick = () => {
           $('endTurn').disabled = true;
           buzz(25);
@@ -330,15 +329,15 @@
       } else {
         // How many turns until it's mine (skipping players who are out).
         let wait = 0;
-        for (let k = 1; k < t.order.length; k++) {
-          const o = state.players.find((x) => x.id === t.order[(t.active + k) % t.order.length]);
+        for (let k = 1; k < tn.order.length; k++) {
+          const o = state.players.find((x) => x.id === tn.order[(tn.active + k) % tn.order.length]);
           if (!o) continue;
           if (o.id === p.id) { wait += 1; break; }
           if (!VL.isDead(o, state)) wait += 1;
         }
         const dead = VL.isDead(p, state);
-        panel.innerHTML = `<div class="t-row"><span class="t-label"><b>${name(t.order[t.active])}</b> ist am Zug</span><span class="t-timer" data-turn-timer></span></div>
-          ${dead ? '' : `<div class="t-sub">${wait === 1 ? 'Du bist als Nächstes dran.' : `Du bist in ${wait} Zügen dran.`}</div>`}`;
+        panel.innerHTML = `<div class="t-row"><span class="t-label">${t('pturn.other', { name: name(tn.order[tn.active]) })}</span><span class="t-timer" data-turn-timer></span></div>
+          ${dead ? '' : `<div class="t-sub">${wait === 1 ? t('pturn.next') : t('pturn.inN', { n: wait })}</div>`}`;
       }
       if (mine && !wasMyTurn) buzz([120, 80, 120]);
       wasMyTurn = mine;
@@ -348,7 +347,7 @@
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
   $('confirmYes').onclick = () => { buzz(20); socket.emit('player:confirmOrder', { ok: true }, () => {}); };
   $('confirmNo').onclick = async () => {
-    if (await vlConfirm('Dem Spielleiter melden, dass die Reihenfolge nicht stimmt?', { ok: 'Melden', danger: false })) socket.emit('player:confirmOrder', { ok: false }, () => {});
+    if (await vlConfirm(t('confirm.noQ'), { ok: t('confirm.noOk'), danger: false })) socket.emit('player:confirmOrder', { ok: false }, () => {});
   };
 
   document.querySelectorAll('.lbtn').forEach((b) => {

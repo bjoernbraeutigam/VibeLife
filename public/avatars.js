@@ -27,7 +27,7 @@
 
   const AVATARS = [
     {
-      id: 'vampire', name: 'Vampirfürst', hint: 'Edgar Markov', bg: '#3b0d16',
+      id: 'vampire', name: 'Vampire Lord', hint: 'Edgar Markov', bg: '#3b0d16',
       svg: () =>
         `<path d="M14 100 L22 66 L50 82 L78 66 L86 100 Z" fill="#7a0f1d" ${st}/>` +
         `<path d="M22 66 L30 92 L50 82 Z M78 66 L70 92 L50 82 Z" fill="#b71c2c" ${st}/>` +
@@ -38,7 +38,7 @@
         `<path d="M45 69 L46.5 74 L48 69.5 Z M53 69.3 L54.5 74 L56 69 Z" fill="#fff" ${st}/>`,
     },
     {
-      id: 'angel', name: 'Engel', hint: 'Giada, Font of Hope', bg: '#87b7e8',
+      id: 'angel', name: 'Angel', hint: 'Giada, Font of Hope', bg: '#87b7e8',
       svg: () =>
         `<path d="M30 60 Q2 50 6 22 Q20 36 26 30 Q20 46 34 50 Z" fill="#fff" ${st}/><path d="M70 60 Q98 50 94 22 Q80 36 74 30 Q80 46 66 50 Z" fill="#fff" ${st}/>` +
         `<ellipse cx="50" cy="56" rx="29" ry="33" fill="#f6c94c" ${st}/>` +
@@ -48,7 +48,7 @@
         eyes('#2f7de1', 57) + brows('#c99a2e', false, 49) + blush(66) + smile(70, 6),
     },
     {
-      id: 'dragon', name: 'Urdrache', hint: 'The Ur-Dragon', bg: '#1d3a2a',
+      id: 'dragon', name: 'Elder Dragon', hint: 'The Ur-Dragon', bg: '#1d3a2a',
       svg: () =>
         `<path d="M30 36 Q18 18 6 14 Q20 26 22 44 Z" fill="#f3e3b0" ${st}/><path d="M70 36 Q82 18 94 14 Q80 26 78 44 Z" fill="#f3e3b0" ${st}/>` +
         `<path d="M40 22 L44 10 L48 22 Z M52 22 L56 10 L60 22 Z" fill="#2e7d32" ${st}/>` +
@@ -61,7 +61,7 @@
         `<path d="M40 79.5 L42 84 L44 81 Z M56 81 L58 84 L60 79.5 Z" fill="#fff"/>`,
     },
     {
-      id: 'elf', name: 'Elfendruide', hint: 'Ezuri, Renegade Leader', bg: '#23472a',
+      id: 'elf', name: 'Elf Druid', hint: 'Ezuri, Renegade Leader', bg: '#23472a',
       svg: () =>
         `<ellipse cx="50" cy="60" rx="28" ry="34" fill="#5d3a1e" ${st}/>` +
         pointEars('#e8c29a', 16, 55) + head('#e8c29a', 21, 26, 57) +
@@ -70,7 +70,7 @@
         eyes('#2e9d4f', 56) + brows('#5d3a1e', false, 48) + nose(63) + smile(70, 6),
     },
     {
-      id: 'goblin', name: 'Goblin-Boss', hint: 'Krenko, Mob Boss', bg: '#6b3a1a',
+      id: 'goblin', name: 'Goblin Boss', hint: 'Krenko, Mob Boss', bg: '#6b3a1a',
       svg: () =>
         `<path d="M30 52 L2 36 L28 66 Z" fill="#8bc34a" ${st}/><path d="M70 52 L98 36 L72 66 Z" fill="#8bc34a" ${st}/>` +
         head('#8bc34a', 25, 26, 60) +
@@ -82,7 +82,7 @@
         `<path d="M37 71 L40 76 L43 72 L46 77 L50 72.5 L54 77 L57 72 L60 76 L63 71 Z" fill="#fffde7"/>`,
     },
     {
-      id: 'lich', name: 'Lichkönigin', hint: 'Varina, Lich Queen', bg: '#1c2433',
+      id: 'lich', name: 'Lich Queen', hint: 'Varina, Lich Queen', bg: '#1c2433',
       svg: () =>
         `<path d="M30 30 L34 14 L40 24 L46 8 L50 22 L54 8 L60 24 L66 14 L70 30 Z" fill="#c9a227" ${st}/>` +
         `<circle cx="50" cy="16" r="2.5" fill="#26c6da"/>` +
@@ -94,7 +94,7 @@
         [42, 46, 50, 54, 58].map((x) => `<line x1="${x}" y1="74" x2="${x}" y2="83" stroke="${OL}" stroke-width="1.2"/>`).join(''),
     },
     {
-      id: 'merfolk', name: 'Meeresvolk', hint: 'Kumena, Tyrant of Orazca', bg: '#0b3d52',
+      id: 'merfolk', name: 'Merfolk', hint: 'Kumena, Tyrant of Orazca', bg: '#0b3d52',
       svg: () =>
         `<path d="M29 46 Q12 40 8 54 Q16 52 14 62 Q22 58 29 64 Z" fill="#80deea" ${st}/><path d="M71 46 Q88 40 92 54 Q84 52 86 62 Q78 58 71 64 Z" fill="#80deea" ${st}/>` +
         `<path d="M38 34 Q42 14 50 10 Q58 14 62 34 Z" fill="#80deea" ${st}/><path d="M50 12 L50 32 M44 18 L46 32 M56 18 L54 32" stroke="#26a69a" stroke-width="1.4"/>` +
@@ -103,7 +103,7 @@
         eyes('#0d47a1', 54, 9.5, 6) + brows('#00695c', false, 45) + smile(69, 6, '#004d40'),
     },
     {
-      id: 'wizard', name: 'Erzmagier', hint: 'Urza, Lord High Artificer', bg: '#1a2858',
+      id: 'wizard', name: 'Archmage', hint: 'Urza, Lord High Artificer', bg: '#1a2858',
       svg: () =>
         `<path d="M22 40 L50 2 L78 40 Z" fill="#283593" ${st}/><ellipse cx="50" cy="40" rx="32" ry="6" fill="#1a237e" ${st}/>` +
         `<path d="M44 20 l1.5 3 3.3.4-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.4z" fill="#ffd54f"/>` +
@@ -116,7 +116,7 @@
         `<ellipse cx="50" cy="61" rx="3.5" ry="3" fill="#e8a98a" ${st}/>`,
     },
     {
-      id: 'knight', name: 'Ritterin', hint: 'Syr Gwyn, Hero of Ashvale', bg: '#5b1e1e',
+      id: 'knight', name: 'Knight', hint: 'Syr Gwyn, Hero of Ashvale', bg: '#5b1e1e',
       svg: () =>
         `<path d="M50 14 Q66 2 80 10 Q66 12 58 22 Z" fill="#e53935" ${st}/>` +
         `<path d="M26 54 Q26 18 50 18 Q74 18 74 54 L74 80 Q62 92 50 92 Q38 92 26 80 Z" fill="#b0bec5" ${st}/>` +
@@ -127,7 +127,7 @@
         `<circle cx="32" cy="32" r="2" fill="#eceff1"/><circle cx="68" cy="32" r="2" fill="#eceff1"/>`,
     },
     {
-      id: 'dwarf', name: 'Zwergenkrieger', hint: 'Bruenor Battlehammer', bg: '#5a3a1c',
+      id: 'dwarf', name: 'Dwarf Warrior', hint: 'Bruenor Battlehammer', bg: '#5a3a1c',
       svg: () =>
         `<path d="M28 34 Q14 30 10 14 Q22 22 30 26 Z M72 34 Q86 30 90 14 Q78 22 70 26 Z" fill="#f5f0e1" ${st}/>` +
         `<path d="M26 40 Q26 18 50 18 Q74 18 74 40 Z" fill="#9e9e9e" ${st}/><rect x="24" y="36" width="52" height="7" rx="3" fill="#757575" ${st}/>` +
@@ -140,7 +140,7 @@
         `<path d="M38 66 Q44 62 50 66 Q56 62 62 66" stroke="#bf360c" stroke-width="4" fill="none" stroke-linecap="round"/>`,
     },
     {
-      id: 'leonin', name: 'Löwenkrieger', hint: 'Arahbo, Roar of the World', bg: '#b9621a',
+      id: 'leonin', name: 'Leonin Warrior', hint: 'Arahbo, Roar of the World', bg: '#b9621a',
       svg: () =>
         Array.from({ length: 14 }, (_, i) => {
           const a = (i / 14) * Math.PI * 2, x = 50 + Math.cos(a) * 30, y = 55 + Math.sin(a) * 32;
@@ -155,7 +155,7 @@
         `<path d="M50 67 L50 71 M50 71 Q46 75 42 72 M50 71 Q54 75 58 72" stroke="#4e2a0f" stroke-width="1.8" fill="none" stroke-linecap="round"/>`,
     },
     {
-      id: 'dino', name: 'Dinosaurier', hint: 'Gishath, Sun’s Avatar', bg: '#2f4f1a',
+      id: 'dino', name: 'Dinosaur', hint: 'Gishath, Sun’s Avatar', bg: '#2f4f1a',
       svg: () =>
         [26, 36, 46, 56, 66].map((x, i) => `<path d="M${x} 34 L${x + 5} ${14 - (i === 2 ? 6 : i % 2 ? 0 : 3)} L${x + 10} 34 Z" fill="${i % 2 ? '#fdd835' : '#ffb300'}" ${st}/>`).join('') +
         `<ellipse cx="50" cy="50" rx="27" ry="21" fill="#ef6c00" ${st}/>` +
@@ -167,7 +167,7 @@
         `<ellipse cx="44" cy="62" rx="1.8" ry="1.2" fill="#4e1f00"/><ellipse cx="56" cy="62" rx="1.8" ry="1.2" fill="#4e1f00"/>`,
     },
     {
-      id: 'demon', name: 'Dämonenfürst', hint: 'Rakdos, Lord of Riots', bg: '#2b0606',
+      id: 'demon', name: 'Demon Lord', hint: 'Rakdos, Lord of Riots', bg: '#2b0606',
       svg: () =>
         `<path d="M32 38 Q14 30 14 6 Q22 22 38 28 Z" fill="#3e2723" ${st}/><path d="M68 38 Q86 30 86 6 Q78 22 62 28 Z" fill="#3e2723" ${st}/>` +
         pointEars('#c62828', 12, 56) + head('#c62828', 23, 27, 57) +
@@ -178,7 +178,7 @@
         `<path d="M38 70.5 L40 75 L42 72 Z M58 72 L60 75 L62 70.5 Z" fill="#fff"/>`,
     },
     {
-      id: 'pyro', name: 'Pyromantin', hint: 'Chandra, Torch of Defiance', bg: '#3d1206',
+      id: 'pyro', name: 'Pyromancer', hint: 'Chandra, Torch of Defiance', bg: '#3d1206',
       svg: () =>
         `<path d="M22 58 Q14 34 28 20 Q28 34 36 34 Q32 16 46 6 Q46 22 54 24 Q54 10 66 8 Q62 24 70 28 Q78 20 80 30 Q90 44 78 58 Z" fill="#ff7043" ${st}/>` +
         `<path d="M30 52 Q26 38 36 30 Q38 40 44 40 Q42 26 52 20 Q54 32 60 34 Q64 26 70 30 Q76 42 70 52 Z" fill="#ffca28"/>` +
@@ -188,7 +188,7 @@
         eyes('#ff6f00', 58, 9.5, 4.6) + blush(66) + nose(64) + smile(71, 6),
     },
     {
-      id: 'necro', name: 'Nekromantin', hint: 'Meren of Clan Nel Toth', bg: '#24163a',
+      id: 'necro', name: 'Necromancer', hint: 'Meren of Clan Nel Toth', bg: '#24163a',
       svg: () =>
         `<path d="M14 100 Q14 40 50 18 Q86 40 86 100 Z" fill="#4a2c6e" ${st}/>` +
         `<path d="M26 100 Q24 52 50 34 Q76 52 74 100 Z" fill="#1d1030"/>` +
@@ -199,7 +199,7 @@
         `<circle cx="32" cy="84" r="2.5" fill="#69f0ae" opacity=".8"/><circle cx="70" cy="80" r="1.8" fill="#69f0ae" opacity=".8"/>`,
     },
     {
-      id: 'faerie', name: 'Fee', hint: 'Alela, Artful Provocateur', bg: '#3a1d5c',
+      id: 'faerie', name: 'Faerie', hint: 'Alela, Artful Provocateur', bg: '#3a1d5c',
       svg: () =>
         `<ellipse cx="22" cy="40" rx="16" ry="22" transform="rotate(-25 22 40)" fill="#80d8ff" opacity=".75" ${st}/>` +
         `<ellipse cx="78" cy="40" rx="16" ry="22" transform="rotate(25 78 40)" fill="#80d8ff" opacity=".75" ${st}/>` +

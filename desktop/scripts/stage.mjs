@@ -15,4 +15,4 @@ for (const f of ['server.js', 'package.json', 'package-lock.json']) cpSync(join(
 cpSync(join(root, 'public'), join(out, 'public'), { recursive: true });
 
 execSync('npm ci --omit=dev --ignore-scripts --no-audit --no-fund', { cwd: out, stdio: 'inherit' });
-console.log(`Server bereitgestellt in ${out}`);
+console.log(`Server staged in ${out}`);
