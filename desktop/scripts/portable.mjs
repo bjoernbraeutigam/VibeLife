@@ -19,8 +19,9 @@ const target = readdirSync(buildRoot).find((d) => d.startsWith(`${env}-`));
 if (!target) throw new Error(`No ${env} build in ${buildRoot}`);
 const [, os, arch] = target.split('-'); // e.g. stable-win-x64
 const buildDir = join(buildRoot, target);
-const entries = readdirSync(buildDir).filter((e) => !e.startsWith('.'));
-if (entries.length !== 1) throw new Error(`Expected one app in ${buildDir}, found: ${entries.join(', ')}`);
+// The app is the only folder; on Windows Electrobun also leaves its setup files next to it.
+const entries = readdirSync(buildDir).filter((e) => !e.startsWith('.') && statSync(join(buildDir, e)).isDirectory());
+if (entries.length !== 1) throw new Error(`Expected one app folder in ${buildDir}, found: ${readdirSync(buildDir).join(', ')}`);
 const app = entries[0];
 const appDir = join(buildDir, app);
 
