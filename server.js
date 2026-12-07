@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const express = require('express');
 const { Server } = require('socket.io');
 const QRCode = require('qrcode');
@@ -15,6 +16,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
+// Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
+const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
 
 const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
@@ -787,6 +790,25 @@ function removePlayer(id) {
   }
 }
 
+// Opens a URL in the default browser. Failures (e.g. no desktop on a headless server) are ignored.
+function openBrowser(url) {
+  let cmd, args;
+  if (process.platform === 'darwin') { cmd = 'open'; args = [url]; }
+  else if (process.platform === 'win32') { cmd = 'cmd'; args = ['/c', 'start', '""', url]; }
+  else {
+    if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return false; // no desktop
+    cmd = 'xdg-open'; args = [url];
+  }
+  try {
+    const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', () => {});
+    child.unref();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 server.listen(PORT, () => {
   if (pendingRestore) {
     const r = pendingRestore.state;
@@ -800,4 +822,7 @@ server.listen(PORT, () => {
   console.log(`  Alles auf einem Gerät: ${base}/`);
   console.log(`  Spieler:               ${base}/play`);
   console.log(`  Admin-PIN:     ${ADMIN_PIN}${process.env.ADMIN_PIN ? '' : '  (Standard – mit ADMIN_PIN=... ändern)'}`);
+  if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
+    console.log('  Spielleiter-Konsole wird im Browser geöffnet (abschalten mit OPEN_BROWSER=0).');
+  }
 });
