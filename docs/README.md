@@ -10,6 +10,7 @@ Dashboard, und der Spielleiter steuert alles über die Spielleiter-Konsole.
 | [Spielleiter-Konsole](spielleiter.md) | Spielleiter | Partie steuern, Formate, Teams, Tisch & Zugreihenfolge, Rundentimer, Spieler verwalten |
 | [Smartphone](spieler.md) | Spieler | Anmelden, Lebenspunkte und Commander-Schaden zählen, Zug beenden |
 | [Dashboard](dashboard.md) | Gastgeber | Anzeige auf dem Fernseher, Vollbild, Animationen, Teams, Gewinner |
+| [Desktop-App](desktop.md) | Gastgeber | Native App für macOS, Windows, Linux: Installation, Tray, Daten, selbst bauen |
 | [Entwicklung](entwicklung.md) | Entwickler | Aufbau des Codes, Socket-Events, Spielstand, Design-System, CSS-Build |
 
 ## Die vier Ansichten

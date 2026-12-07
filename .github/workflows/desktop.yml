@@ -1,0 +1,96 @@
+name: Desktop-App
+
+# Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
+# Each OS builds on its own runner. Tags v* also publish a GitHub release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'server.js'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/desktop.yml'
+
+env:
+  HUTCH_VERSION: 0.31.0
+  HUTCH_NO_UPDATE_CHECK: '1'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: macos-arm64
+          - os: windows-latest
+            name: windows-x64
+          - os: ubuntu-24.04
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Linux-Bibliotheken installieren
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libpipewire-0.3-dev librsvg2-dev
+
+      - name: Hutch installieren (macOS/Linux)
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://hutch.blackboard.sh/hutch/install.sh | sh -s -- --version "$HUTCH_VERSION"
+          echo "$HOME/.hutch/bin" >> "$GITHUB_PATH"
+
+      - name: Hutch installieren (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ([scriptblock]::Create((irm https://hutch.blackboard.sh/hutch/install.ps1))) -Version $env:HUTCH_VERSION -NoModifyPath
+          Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $HOME ".hutch\bin")
+
+      - name: Server bereitstellen
+        run: node scripts/stage.mjs
+
+      - name: Abhängigkeiten
+        run: hutch install --frozen-lockfile
+
+      - name: App bauen
+        run: hutch electrobun build --env=stable
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VibeLife-${{ matrix.name }}
+          path: desktop/artifacts/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: GitHub-Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          mapfile -t files < <(find dist -maxdepth 1 -type f \( -name '*.dmg' -o -name '*Setup*' \))
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "VibeLife $GITHUB_REF_NAME" --generate-notes "${files[@]}"

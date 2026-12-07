@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#2a1f3d"/><stop offset="0.6" stop-color="#140f1f"/><stop offset="1" stop-color="#07050c"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dc8c"/><stop offset="0.5" stop-color="#d4a22a"/><stop offset="1" stop-color="#8a6414"/>
+    </linearGradient>
+    <radialGradient id="blood" cx="40%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#e0584c"/><stop offset="0.55" stop-color="#b52a22"/><stop offset="1" stop-color="#5a0f0b"/>
+    </radialGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="122" y="122" width="780" height="780" rx="166" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  <rect x="146" y="146" width="732" height="732" rx="148" fill="none" stroke="#d4a22a" stroke-opacity=".35" stroke-width="4"/>
+  <!-- blood drop -->
+  <path d="M512 212 C 590 330 700 450 700 580 A 188 188 0 0 1 324 580 C 324 450 434 330 512 212 Z"
+        fill="url(#blood)" stroke="url(#gold)" stroke-width="16" stroke-linejoin="round"/>
+  <!-- V rune -->
+  <path d="M432 500 L512 690 L592 500" fill="none" stroke="url(#gold)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M440 470 h40 M544 470 h40" stroke="url(#gold)" stroke-width="18" stroke-linecap="round"/>
+  <ellipse cx="450" cy="430" rx="34" ry="54" fill="#fff" fill-opacity=".16" transform="rotate(25 450 430)"/>
+</svg>
