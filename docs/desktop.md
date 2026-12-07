@@ -17,9 +17,10 @@ artifacts of the **Desktop app** workflow under **Actions**.
 | Windows 11 (x64) | `VibeLife-<version>-windows-x64.zip` | Unzip, open the `VibeLife` folder, double-click `VibeLife.cmd` |
 | Linux (Ubuntu 24.04+, x64) | `VibeLife-<version>-linux-x64.tar.gz` | Extract, run `VibeLife/VibeLife.sh` |
 
-The folder can live anywhere, e.g. on a USB stick. To update, replace it with the new version; to
-remove VibeLife, delete it (and the [data folder](#data) if you want). There are no Start menu
-entries or shortcuts.
+To update, replace the unpacked app with the new version; to remove VibeLife, delete it (and the
+[data folder](#data) if you want). There are no Start menu entries or shortcuts. On Windows (and
+possibly Linux) the app unpacks its files into the user folder on the first start, so that start
+takes a little longer.
 
 Linux needs these system libraries:
 
