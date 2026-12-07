@@ -46,5 +46,6 @@ Hat der Spielleiter den Rundentimer eingeschaltet:
 ## Tipps
 
 - Solange VibeLife offen ist, bleibt der Bildschirm an. Dafür einmal irgendwo auf die Seite tippen.
-  Im Stromsparmodus kann das Handy trotzdem dimmen; dann die automatische Sperre verlängern.
+  Abschalten lässt sich das mit dem Haken **Bildschirm anlassen** in der Lobby oder unter dem
+  Commander-Schaden; das Handy merkt sich die Wahl. Im Stromsparmodus kann das Handy trotzdem dimmen.
 - Bei „Verbinde …“ hilft meist, das WLAN zu prüfen und die Seite neu zu laden.
