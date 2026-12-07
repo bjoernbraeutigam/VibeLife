@@ -1,7 +1,8 @@
 name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
-# Each OS builds on its own runner and uploads a portable archive (no installer).
+# Each OS builds on its own runner and uploads a DMG (macOS) or a portable archive
+# (Windows, Linux; no installer).
 # Tags v* also publish a GitHub release.
 on:
   workflow_dispatch:
@@ -75,7 +76,7 @@ jobs:
         if: runner.os == 'macOS'
         run: scripts/mac-sign.sh stable
 
-      - name: Pack the portable app
+      - name: Pack the release package
         run: node scripts/portable.mjs stable
 
       - uses: actions/upload-artifact@v7

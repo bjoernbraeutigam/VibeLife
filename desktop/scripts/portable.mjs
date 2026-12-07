@@ -1,12 +1,14 @@
-// Packs the built app as a portable archive: unpack and start, no installer.
+// Packs the built app for release: a DMG on macOS, a portable archive
+// (unpack and start, no installer) on Windows and Linux.
 //
-//   macOS    VibeLife-<version>-macos-arm64.zip     VibeLife.app
+//   macOS    VibeLife-<version>-macos-arm64.dmg     VibeLife.app + link to Applications
 //   Windows  VibeLife-<version>-windows-x64.zip     VibeLife\VibeLife.cmd starts bin\launcher.exe
 //   Linux    VibeLife-<version>-linux-x64.tar.gz    VibeLife/VibeLife.sh starts bin/launcher
 //
 // Usage: node scripts/portable.mjs [stable|dev]   (after `hutch electrobun build`)
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -51,9 +53,13 @@ const base = `VibeLife-${version}-${osName}-${arch}`;
 let out;
 
 if (os === 'macos') {
-  out = join(outDir, `${base}.zip`);
-  // ditto keeps the code signature, symlinks and permissions intact.
-  execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', appDir, out], { stdio: 'inherit' });
+  // DMG with the (ad-hoc signed) app and a link to drag it into Applications.
+  const stage = mkdtempSync(join(tmpdir(), 'vibelife-dmg-'));
+  execFileSync('ditto', [appDir, join(stage, app)], { stdio: 'inherit' });
+  symlinkSync('/Applications', join(stage, 'Applications'));
+  out = join(outDir, `${base}.dmg`);
+  execFileSync('hdiutil', ['create', '-quiet', '-volname', 'VibeLife', '-srcfolder', stage, '-fs', 'HFS+', '-format', 'UDZO', out], { stdio: 'inherit' });
+  rmSync(stage, { recursive: true, force: true });
 } else if (os === 'win') {
   const launcher = findLauncher('launcher.exe').replace(/\//g, '\\');
   writeFileSync(join(appDir, 'VibeLife.cmd'), `@echo off\r\nstart "" /D "%~dp0" "%~dp0${launcher}"\r\n`);
@@ -71,4 +77,4 @@ if (os === 'macos') {
   throw new Error(`Unknown platform in ${target}`);
 }
 
-console.log(`Portable package: ${relative(desktop, out)} (${(statSync(out).size / 1e6).toFixed(1)} MB)`);
+console.log(`Package: ${relative(desktop, out)} (${(statSync(out).size / 1e6).toFixed(1)} MB)`);
