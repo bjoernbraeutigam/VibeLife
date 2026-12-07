@@ -485,8 +485,12 @@
     });
   };
 
-  function send(event, data, confirmText) {
-    if (confirmText && !confirm(confirmText)) return;
+  // confirm: optional question; shown in an in-page dialog (window.confirm is unreliable in web views)
+  async function send(event, data, confirm) {
+    if (confirm) {
+      const c = typeof confirm === 'string' ? { text: confirm } : confirm;
+      if (!(await vlConfirm(c.text, { ok: c.ok || 'Ja', danger: c.danger }))) return;
+    }
     socket.emit(event, data, (r) => {
       $('adminError').textContent = r && r.error ? r.error : '';
       if (r && r.error === 'Kein Adminzugang.') { isAdmin = false; sessionStorage.removeItem('vl-pin'); renderAdmin(); }
@@ -542,7 +546,7 @@
       socket.emit('admin:auth', { pin: '' });
       renderAdmin();
     };
-    $('resetAllBtn').onclick = () => send('admin:resetAll', {}, 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.');
+    $('resetAllBtn').onclick = () => send('admin:resetAll', {}, { text: 'Wirklich ALLES zurücksetzen? Alle Spieler werden abgemeldet.', ok: 'Alles zurücksetzen' });
 
     $('setFormat').innerHTML = state.formats
       .map((f) => `<option value="${f.id}" ${f.id === state.settings.format ? 'selected' : ''}>${VL.esc(f.name)}${f.life ? ` – ${f.life} Leben` : ''}</option>`)
@@ -638,7 +642,7 @@
     root.querySelectorAll('[data-claim]').forEach((el) => { el.onclick = () => showClaim(el.dataset.claim); });
     root.querySelectorAll('[data-kick]').forEach((el) => {
       const p = state.players.find((x) => x.id === el.dataset.kick);
-      el.onclick = () => send('admin:kick', { id: el.dataset.kick }, `${p ? p.name : 'Spieler'} wirklich entfernen?`);
+      el.onclick = () => send('admin:kick', { id: el.dataset.kick }, { text: `${p ? p.name : 'Spieler'} wirklich entfernen?`, ok: 'Entfernen' });
     });
   }
   // ---------------------------------------------------------------- table editor (console)
@@ -693,7 +697,7 @@
       if (i >= 0) send('admin:seat', { seat: i, pid: null });
     };
     $('turnPanel').querySelectorAll('[data-turn]').forEach((el) => {
-      el.onclick = () => send('admin:turn', { action: el.dataset.turn }, el.dataset.confirm || null);
+      el.onclick = () => send('admin:turn', { action: el.dataset.turn }, el.dataset.confirm ? { text: el.dataset.confirm, danger: false } : null);
     });
     VL.tickTimers(state, clockOffset);
   }
@@ -777,7 +781,7 @@
 
   $('tblShape').onchange = (e) => send('admin:table', { shape: e.target.value });
   $('tblAuto').onclick = () => send('admin:table', { action: 'autofill' });
-  $('tblClear').onclick = () => send('admin:table', { action: 'clear' }, 'Alle Plätze leeren?');
+  $('tblClear').onclick = () => send('admin:table', { action: 'clear' }, { text: 'Alle Plätze leeren?', ok: 'Leeren' });
   $('tblRelayout').onclick = () => send('admin:table', { action: 'relayout' });
 
   // ---------------------------------------------------------------- reconnect (seat takeover)
@@ -803,7 +807,7 @@
   socket.on('state', (s) => { if (claimFor && !s.players.some((p) => p.id === claimFor)) hideClaim(); });
 
   $('restoreYes').onclick = () => send('admin:restore', { restore: true });
-  $('restoreNo').onclick = () => send('admin:restore', { restore: false }, 'Neue Session starten? Die gespeicherte Partie und alle Anmeldungen werden verworfen.');
+  $('restoreNo').onclick = () => send('admin:restore', { restore: false }, { text: 'Neue Session starten? Die gespeicherte Partie und alle Anmeldungen werden verworfen.', ok: 'Neue Session' });
 
   $('setLife').addEventListener('blur', () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0));
 })();

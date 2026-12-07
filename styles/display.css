@@ -3,6 +3,7 @@
 @import "./theme.css";
 @source "../public/index.html";
 @source "../public/display.js";
+@source "../public/dialog.js";
 
 @layer base {
   body { @apply flex flex-col overflow-hidden; }

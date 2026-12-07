@@ -210,8 +210,8 @@
     $('waitCount').textContent = `${state.players.length} von ${state.maxPlayers} Spielern angemeldet`;
   }
   $('editBtn').onclick = () => { editing = true; render(); };
-  $('leaveBtn').onclick = () => {
-    if (!confirm('Wirklich austreten?')) return;
+  $('leaveBtn').onclick = async () => {
+    if (!(await vlConfirm('Wirklich austreten?', { ok: 'Austreten' }))) return;
     socket.emit('player:leave', {}, (r) => { if (r.ok) { forget(); render(); } });
   };
 
@@ -338,8 +338,8 @@
   }
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
   $('confirmYes').onclick = () => { buzz(20); socket.emit('player:confirmOrder', { ok: true }, () => {}); };
-  $('confirmNo').onclick = () => {
-    if (confirm('Dem Spielleiter melden, dass die Reihenfolge nicht stimmt?')) socket.emit('player:confirmOrder', { ok: false }, () => {});
+  $('confirmNo').onclick = async () => {
+    if (await vlConfirm('Dem Spielleiter melden, dass die Reihenfolge nicht stimmt?', { ok: 'Melden', danger: false })) socket.emit('player:confirmOrder', { ok: false }, () => {});
   };
 
   document.querySelectorAll('.lbtn').forEach((b) => {
