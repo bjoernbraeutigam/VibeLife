@@ -13,9 +13,12 @@ const VL = require('./public/common.js');
 const AVATARS = require('./public/avatars.js');
 
 const PORT = Number(process.env.PORT) || 3000;
-const ADMIN_PIN = String(process.env.ADMIN_PIN || '1234');
+// A PIN from the environment wins; otherwise the game master sets one on first start (stored hashed in PIN_FILE).
+const ENV_PIN = process.env.ADMIN_PIN ? String(process.env.ADMIN_PIN) : null;
+const MIN_PIN = 4;
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
+const PIN_FILE = process.env.PIN_FILE || path.join(path.dirname(STATE_FILE), 'admin.json');
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
 const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
 
@@ -95,6 +98,37 @@ function initialState() {
   pendingRestore = saved;
   return newSession(saved.state);
 }
+
+// ---------- admin PIN
+function loadPin() {
+  try {
+    const r = JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
+    return r && r.salt && r.hash ? r : null;
+  } catch {
+    return null;
+  }
+}
+let pinRecord = ENV_PIN ? null : loadPin();
+const pinMissing = () => !ENV_PIN && !pinRecord;
+const hashPin = (pin, salt) => crypto.scryptSync(String(pin), salt, 32);
+function checkPin(pin) {
+  if (pin === undefined || pin === null || pin === '') return false;
+  if (ENV_PIN) {
+    const a = Buffer.from(String(pin)), b = Buffer.from(ENV_PIN);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  if (!pinRecord) return false;
+  return crypto.timingSafeEqual(hashPin(pin, Buffer.from(pinRecord.salt, 'hex')), Buffer.from(pinRecord.hash, 'hex'));
+}
+function savePin(pin) {
+  const salt = crypto.randomBytes(16);
+  const rec = { salt: salt.toString('hex'), hash: hashPin(pin, salt).toString('hex'), createdAt: new Date().toISOString() };
+  fs.mkdirSync(path.dirname(PIN_FILE), { recursive: true });
+  fs.writeFileSync(PIN_FILE, JSON.stringify(rec), { mode: 0o600 });
+  pinRecord = rec;
+}
+// Requests from the server machine itself (the console opens there on start).
+const isLocalAddress = (a) => /^(::1|127\.\d+\.\d+\.\d+|::ffff:127\.\d+\.\d+\.\d+)$/.test(String(a || ''));
 
 function loadState() {
   try {
@@ -209,6 +243,7 @@ function scheduleSave() {
 
 function publicState() {
   return {
+    pinSetup: pinMissing(),
     phase: state.phase,
     settings: state.settings,
     startPlayerId: state.startPlayerId,
@@ -531,9 +566,26 @@ io.on('connection', (socket) => {
 
   // ---------- admin
   socket.on('admin:auth', (data, cb) => {
-    const ok = data && String(data.pin) === ADMIN_PIN;
+    const ok = !!data && checkPin(data.pin);
     socket.data.isAdmin = ok;
     ack(cb, { ok });
+  });
+
+  // First start: no PIN yet. Only the server machine itself may set it.
+  socket.on('admin:setupPin', (data, cb) => {
+    if (!pinMissing()) return ack(cb, { error: 'Es ist bereits eine PIN festgelegt.' });
+    if (!isLocalAddress(socket.handshake.address)) return ack(cb, { error: 'Die PIN kann nur direkt am Server-Rechner festgelegt werden.' });
+    const pin = String((data && data.pin) || '');
+    if (pin.length < MIN_PIN) return ack(cb, { error: `Die PIN braucht mindestens ${MIN_PIN} Zeichen.` });
+    if (pin.length > 64) return ack(cb, { error: 'Die PIN ist zu lang.' });
+    try {
+      savePin(pin);
+    } catch (e) {
+      return ack(cb, { error: 'PIN konnte nicht gespeichert werden.' });
+    }
+    socket.data.isAdmin = true;
+    ack(cb, { ok: true });
+    broadcast();
   });
 
   const adminOn = (event, handler) => {
@@ -821,7 +873,9 @@ server.listen(PORT, () => {
   console.log(`  Dashboard (Anzeige):   ${base}/dash`);
   console.log(`  Alles auf einem Gerät: ${base}/`);
   console.log(`  Spieler:               ${base}/play`);
-  console.log(`  Admin-PIN:     ${ADMIN_PIN}${process.env.ADMIN_PIN ? '' : '  (Standard – mit ADMIN_PIN=... ändern)'}`);
+  if (ENV_PIN) console.log('  Admin-PIN:             aus der Umgebungsvariable ADMIN_PIN');
+  else if (pinRecord) console.log(`  Admin-PIN:             festgelegt (vergessen? ${PIN_FILE} löschen und neu starten)`);
+  else console.log('  Admin-PIN:             noch keine – beim ersten Öffnen der Spielleiter-Konsole auf diesem Rechner festlegen');
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
     console.log('  Spielleiter-Konsole wird im Browser geöffnet (abschalten mit OPEN_BROWSER=0).');
   }

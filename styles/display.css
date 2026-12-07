@@ -213,6 +213,11 @@
   .modal-box h3::after { content: ""; @apply h-px flex-1; background: linear-gradient(90deg, var(--color-gold-600), transparent); }
   .close { @apply absolute top-2 right-3 cursor-pointer border-0 bg-transparent text-2xl text-gold-400 hover:text-gold-100; }
   #pinView h2 { @apply mb-4; }
+  .pin-setup { @apply max-w-xl; }
+  .pin-setup p { @apply my-3 leading-snug text-mist-300; }
+  .pin-setup code { @apply rounded bg-abyss-900 px-1.5 py-0.5 font-mono text-[0.9em] text-gold-200; }
+  .setup-form { @apply my-4 flex flex-col gap-3; }
+  .setup-form .btn { @apply self-start; }
   #pinForm { @apply flex gap-2.5; }
 
   .adm-head { @apply flex items-center gap-4 pr-10; }
