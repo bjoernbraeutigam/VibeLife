@@ -24,6 +24,7 @@ Spieler:               http://192.168.1.20:3000/play
 Admin-PIN:             1234
 ```
 
+Die Spielleiter-Konsole öffnet sich beim Start automatisch im Standardbrowser.
 Dashboard-Bildschirm und Smartphones müssen im **selben WLAN/Netzwerk** wie der Laptop sein.
 
 ### Aufbau mit Laptop + Dashboard (empfohlen)
@@ -49,6 +50,7 @@ Dashboard-Bildschirm und Smartphones müssen im **selben WLAN/Netzwerk** wie der
 | `ADMIN_PIN`  | `1234`   | PIN für den Spielleiter-Zugang |
 | `PUBLIC_URL` | –        | Feste Adresse für den QR-Code, falls die automatisch erkannte IP nicht passt (z. B. `http://192.168.1.20:3000`) |
 | `STATE_FILE` | `data/state.json` | Hier wird der Spielstand gespeichert, damit er einen Neustart übersteht |
+| `OPEN_BROWSER` | `1` | `0` verhindert, dass sich die Spielleiter-Konsole beim Start im Browser öffnet (z. B. auf einem Server ohne Bildschirm). Unter Linux ohne Desktop wird ohnehin nichts geöffnet. |
 
 Beispiel: `ADMIN_PIN=4711 PORT=8080 npm start`
 
