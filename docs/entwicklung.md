@@ -14,6 +14,8 @@ public/
   play.html, play.js Smartphone-Seite (/play)
   common.js          Gemeinsame Helfer (Farben, Sieger, Teams, Tisch-Layout, Timer), auch vom Server genutzt
   avatars.js         16 Avatare als SVG, auch vom Server genutzt (gültige IDs)
+  dialog.js          Bestätigungsdialog vlConfirm() statt window.confirm()
+  keepawake.js       Bildschirm anlassen: Wake Lock, über http ein stummes Video (keep-awake.mp4)
   css/               gebautes CSS (aus styles/, nicht von Hand ändern)
   img/               Zierrahmen und Hintergrund-Körnung (SVG)
 styles/              Tailwind-Quellen (Design-System und Ansichten)

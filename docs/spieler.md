@@ -45,5 +45,6 @@ Hat der Spielleiter den Rundentimer eingeschaltet:
 
 ## Tipps
 
-- Bildschirmsperre verlängern, damit das Handy nicht ständig neu verbinden muss.
+- Solange VibeLife offen ist, bleibt der Bildschirm an. Dafür einmal irgendwo auf die Seite tippen.
+  Im Stromsparmodus kann das Handy trotzdem dimmen; dann die automatische Sperre verlängern.
 - Bei „Verbinde …“ hilft meist, das WLAN zu prüfen und die Seite neu zu laden.

@@ -7,7 +7,8 @@ zusätzlich mit dem Knopf **⚙ Spielleiter**.
 ## Vollbild
 
 **⛶ Vollbild** schaltet die Anzeige bildschirmfüllend. Mauszeiger und Knopf blenden sich nach 3 Sekunden
-ohne Bewegung aus.
+ohne Bewegung aus. Solange das Dashboard offen ist, bleibt der Bildschirm an (bei manchen Fernsehern
+erst nach einem Klick oder Tastendruck auf der Fernbedienung).
 
 ## Titelleiste
 

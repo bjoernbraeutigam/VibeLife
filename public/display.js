@@ -432,14 +432,8 @@
     };
     ['mousemove', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, wake));
     wake();
-    // Keep the screen on, where the browser supports it.
-    let lock = null;
-    const keepAwake = async () => {
-      try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (e) {}
-    };
-    keepAwake();
-    document.addEventListener('visibilitychange', keepAwake);
-    document.addEventListener('click', keepAwake);
+    // Keep the screen on (Wake Lock, or a silent video over plain http).
+    VLKeepAwake.start();
     window.addEventListener('resize', () => state && state.phase === 'running' && renderBoard());
   }
 
