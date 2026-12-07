@@ -457,6 +457,23 @@
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && claimModal.classList.contains('hidden')) closeModal(); });
 
+  // First start: set the admin PIN (only accepted from the server machine itself).
+  const IS_LOCAL = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname);
+  $('setupForm').onsubmit = (e) => {
+    e.preventDefault();
+    const pin = $('setupPin').value;
+    if (pin.length < 4) { $('setupError').textContent = 'Die PIN braucht mindestens 4 Zeichen.'; return; }
+    if (pin !== $('setupPin2').value) { $('setupError').textContent = 'Die beiden Eingaben stimmen nicht überein.'; return; }
+    socket.emit('admin:setupPin', { pin }, (r) => {
+      if (!r || !r.ok) { $('setupError').textContent = (r && r.error) || 'PIN konnte nicht festgelegt werden.'; return; }
+      sessionStorage.setItem('vl-pin', pin);
+      $('setupError').textContent = '';
+      $('setupPin').value = $('setupPin2').value = '';
+      isAdmin = true;
+      renderAdmin();
+    });
+  };
+
   $('pinForm').onsubmit = (e) => {
     e.preventDefault();
     const pin = $('pinInput').value;
@@ -479,6 +496,10 @@
   function renderAdmin() {
     $('pinView').classList.toggle('hidden', isAdmin);
     $('adminView').classList.toggle('hidden', !isAdmin);
+    const setup = !!(state && state.pinSetup) && !isAdmin;
+    $('pinLogin').classList.toggle('hidden', setup);
+    $('pinSetup').classList.toggle('hidden', !setup || !IS_LOCAL);
+    $('pinSetupRemote').classList.toggle('hidden', !setup || IS_LOCAL);
     if (!isAdmin || !state || modal.classList.contains('hidden')) return;
     // Don't rebuild while someone types into a field.
     const active = document.activeElement;

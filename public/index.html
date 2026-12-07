@@ -89,12 +89,30 @@
       </div>
     </div>
     <div id="pinView">
-      <h2>Spielleiter</h2>
-      <form id="pinForm">
-        <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
-        <button class="btn primary" type="submit">Anmelden</button>
-      </form>
-      <p id="pinError" class="error"></p>
+      <div id="pinLogin">
+        <h2>Spielleiter</h2>
+        <form id="pinForm">
+          <input id="pinInput" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+          <button class="btn primary" type="submit">Anmelden</button>
+        </form>
+        <p id="pinError" class="error"></p>
+      </div>
+      <!-- First start: no PIN yet. Only possible on the server machine (localhost). -->
+      <div id="pinSetup" class="pin-setup hidden">
+        <h2>Admin-PIN festlegen</h2>
+        <p>Willkommen! Lege eine PIN für die Spielleiter-Konsole fest. Mit ihr meldest du dich künftig an, auch von anderen Geräten aus.</p>
+        <form id="setupForm" class="setup-form">
+          <label class="adm-field"><span>Neue PIN</span><input id="setupPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="mindestens 4 Zeichen"></label>
+          <label class="adm-field"><span>PIN wiederholen</span><input id="setupPin2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+          <button class="btn primary" type="submit">PIN festlegen</button>
+        </form>
+        <p id="setupError" class="error"></p>
+        <p class="hint">Die PIN wird verschlüsselt auf diesem Rechner gespeichert. Vergessen? Die Datei <code>data/admin.json</code> löschen und den Server neu starten.</p>
+      </div>
+      <div id="pinSetupRemote" class="pin-setup hidden">
+        <h2>Noch keine Admin-PIN</h2>
+        <p>Die PIN wird beim ersten Start direkt am Server-Rechner festgelegt: dort <code>http://localhost:…/admin</code> öffnen. Danach kannst du dich hier anmelden.</p>
+      </div>
     </div>
     <div id="adminView" class="hidden">
       <div class="adm-head">
