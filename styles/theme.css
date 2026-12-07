@@ -152,6 +152,21 @@
   }
   .btn.ghost { background: transparent; box-shadow: none; }
 
+  /* confirmation dialog (public/dialog.js) */
+  .vl-dialog {
+    @apply fixed inset-0 z-[300] flex items-center justify-center p-4;
+    background: rgb(3 4 7 / 0.72); backdrop-filter: blur(3px);
+  }
+  .vl-dialog-box {
+    @apply frame w-[min(440px,100%)] p-6;
+    border-width: 18px; border-image-width: 18px;
+    background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900));
+    background-clip: border-box; background-origin: border-box;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+  }
+  .vl-dialog-text { @apply m-0 mb-6 text-lg leading-snug text-mist-100; }
+  .vl-dialog-actions { @apply flex flex-wrap justify-end gap-3; }
+
   /* form controls */
   .input, .select, :where(input[type=text], input[type=number], input[type=password], select) {
     @apply rounded-rune border border-abyss-500 bg-abyss-900 px-3 py-2 text-mist-100 font-sans text-base;

@@ -3,6 +3,7 @@
 @import "./theme.css";
 @source "../public/play.html";
 @source "../public/play.js";
+@source "../public/dialog.js";
 
 @layer base {
   :root { --c: #3a3f52; }
