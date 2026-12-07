@@ -23,11 +23,17 @@ Linux braucht diese Systembibliotheken:
 sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
 ```
 
-> **Nicht signiert:** Die Pakete sind (noch) nicht mit einem Apple- oder Microsoft-Zertifikat
-> signiert. macOS meldet beim ersten Start, dass der Entwickler nicht verifiziert werden kann:
-> Rechtsklick auf VibeLife → **Öffnen** → **Öffnen**, oder in **Systemeinstellungen → Datenschutz &
-> Sicherheit** auf **Dennoch öffnen** klicken. Windows SmartScreen: **Weitere Informationen** →
-> **Trotzdem ausführen**.
+> **Nicht notarisiert:** Die Pakete sind nicht mit einem Apple- oder Microsoft-Zertifikat signiert.
+>
+> - **macOS:** Beim ersten Start meldet macOS, dass VibeLife nicht geöffnet werden konnte, weil Apple
+>   die App nicht überprüfen kann. Auf **Fertig** klicken, dann **Systemeinstellungen → Datenschutz &
+>   Sicherheit** öffnen und unten bei VibeLife **Dennoch öffnen** wählen. Alternativ im Terminal:
+>   `xattr -dr com.apple.quarantine /Applications/VibeLife.app`
+> - **Windows:** SmartScreen meldet einen unbekannten Herausgeber: **Weitere Informationen** →
+>   **Trotzdem ausführen**.
+>
+> Meldet macOS, die App sei **beschädigt**, stammt sie aus einem Build vor v0.0.2. Der Terminal-Befehl
+> oben hilft auch dort.
 
 ## Bedienung
 
@@ -82,7 +88,9 @@ npm run desktop:build
 ```
 
 Das kopiert den Server samt Abhängigkeiten nach `desktop/stage/server` und baut die App. Das Ergebnis
-liegt in `desktop/build/stable-…/`, die Installationspakete in `desktop/artifacts/`.
+liegt in `desktop/build/stable-…/`, die Installationspakete in `desktop/artifacts/`. Auf macOS
+signiert `desktop/scripts/mac-sign.sh` die App danach ad hoc und baut die DMG neu. Ohne diese Signatur
+hält macOS die heruntergeladene App für beschädigt.
 `npm run desktop:dev` baut eine Entwicklerversion (`VibeLife-dev`, eigener Datenordner `…/dev`) mit
 Konsolenausgabe.
 

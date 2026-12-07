@@ -8,7 +8,7 @@
     "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify",
     "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch",
     "desktop:dev": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build",
-    "desktop:build": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build --env=stable"
+    "desktop:build": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build --env=stable && node -e \"process.platform==='darwin'&&require('child_process').execSync('sh scripts/mac-sign.sh stable',{stdio:'inherit'})\""
   },
   "repository": {
     "type": "git",
