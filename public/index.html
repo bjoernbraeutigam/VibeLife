@@ -4,28 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VibeLife – Dashboard</title>
-<!-- Magic-style lettering for the logo; falls back to a serif font without internet. -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;800&display=swap">
-<link rel="stylesheet" href="/display.css">
+<meta name="theme-color" content="#05060a">
+<!-- Built with Tailwind from styles/display.css (npm run build:css); fonts are served locally. -->
+<link rel="stylesheet" href="/css/display.css">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">Vibe<span>Life</span></div>
+  <div class="brand gilded">Vibe<span>Life</span></div>
   <div id="formatName" class="format-name"></div>
   <div id="turnInfo" class="turn-info"></div>
   <div id="status" class="status"></div>
   <div class="console-title">Spielleiter-Konsole</div>
-  <button id="fsBtn" class="icon-btn" title="Vollbild">⛶ Vollbild</button>
-  <button id="adminBtn" class="icon-btn" title="Spielleiter">⚙ Spielleiter</button>
+  <button id="fsBtn" class="btn icon-btn" title="Vollbild">⛶ Vollbild</button>
+  <button id="adminBtn" class="btn icon-btn" title="Spielleiter">⚙ Spielleiter</button>
 </header>
 
 <main>
   <!-- Lobby -->
   <section id="lobby" class="lobby hidden">
     <div class="qr-card">
-      <div id="qr" class="qr"></div>
+      <div id="qr" class="qr frame"></div>
       <div class="qr-text">
         <h1>Mit dem Smartphone scannen</h1>
         <p>Name &amp; Farbe wählen und los geht's.</p>
@@ -46,12 +44,12 @@
 <!-- Winner (shown while exactly one player / team is left) -->
 <div id="winner" class="winner hidden">
   <div class="win-inner">
-    <div class="win-label">🏆 Gewonnen!</div>
+    <div class="win-label">Gewonnen</div>
     <div id="winName" class="win-name"></div>
   </div>
 </div>
 
-<!-- Blood splatter layer (above the board, below overlays) -->
+<!-- Effects layer: blood splatter and life gain (above the board, below overlays) -->
 <div id="fx" class="fx" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="3"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"/></filter>

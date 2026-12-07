@@ -20,22 +20,22 @@ const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
 const MAX_NAME = 28;
 const PALETTE = [
-  { id: 'red', name: 'Rot', hex: '#e53935' },
-  { id: 'pink', name: 'Pink', hex: '#d81b60' },
-  { id: 'purple', name: 'Lila', hex: '#8e24aa' },
-  { id: 'violet', name: 'Violett', hex: '#5e35b1' },
-  { id: 'indigo', name: 'Indigo', hex: '#3949ab' },
-  { id: 'blue', name: 'Blau', hex: '#1e88e5' },
-  { id: 'sky', name: 'Hellblau', hex: '#29b6f6' },
-  { id: 'cyan', name: 'Cyan', hex: '#00bcd4' },
-  { id: 'teal', name: 'Türkis', hex: '#00897b' },
-  { id: 'green', name: 'Grün', hex: '#43a047' },
-  { id: 'lightgreen', name: 'Hellgrün', hex: '#8bc34a' },
-  { id: 'lime', name: 'Limette', hex: '#cddc39' },
-  { id: 'yellow', name: 'Gelb', hex: '#fdd835' },
-  { id: 'orange', name: 'Orange', hex: '#fb8c00' },
-  { id: 'brown', name: 'Braun', hex: '#795548' },
-  { id: 'grey', name: 'Grau', hex: '#9e9e9e' },
+  { id: 'red', name: 'Rot', hex: '#b52a22' },
+  { id: 'pink', name: 'Pink', hex: '#b8326a' },
+  { id: 'purple', name: 'Lila', hex: '#82309a' },
+  { id: 'violet', name: 'Violett', hex: '#5a3aa6' },
+  { id: 'indigo', name: 'Indigo', hex: '#2f3f95' },
+  { id: 'blue', name: 'Blau', hex: '#1f62b0' },
+  { id: 'sky', name: 'Hellblau', hex: '#3a8fcf' },
+  { id: 'cyan', name: 'Cyan', hex: '#16929e' },
+  { id: 'teal', name: 'Türkis', hex: '#17705f' },
+  { id: 'green', name: 'Grün', hex: '#2e7d3a' },
+  { id: 'lightgreen', name: 'Hellgrün', hex: '#6b9b2f' },
+  { id: 'lime', name: 'Limette', hex: '#a3a52a' },
+  { id: 'yellow', name: 'Gelb', hex: '#d4a22a' },
+  { id: 'orange', name: 'Orange', hex: '#c8621c' },
+  { id: 'brown', name: 'Braun', hex: '#7a4a2a' },
+  { id: 'grey', name: 'Grau', hex: '#747a86' },
 ];
 const COLOR_IDS = new Set(PALETTE.map((c) => c.id));
 const AVATAR_IDS = new Set(AVATARS.ids);
@@ -303,6 +303,8 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
+// Fonts are served locally from the @fontsource packages, so the game works without internet.
+app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource'), { maxAge: '30d', immutable: true }));
 app.get('/play', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
 app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address

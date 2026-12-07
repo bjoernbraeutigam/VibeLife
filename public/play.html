@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#05060a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>VibeLife</title>
-<link rel="stylesheet" href="/play.css">
+<!-- Built with Tailwind from styles/play.css (npm run build:css); fonts are served locally. -->
+<link rel="stylesheet" href="/css/play.css">
 </head>
 <body>
 <div id="connecting" class="screen center">
@@ -30,7 +31,7 @@
     <div id="avatarGrid" class="avatar-grid"></div>
   </div>
   <p id="joinError" class="error"></p>
-  <button id="joinBtn" class="big-btn" type="submit">Beitreten</button>
+  <button id="joinBtn" class="btn primary big-btn" type="submit">Beitreten</button>
   <button id="cancelEdit" class="link-btn hidden" type="button">Abbrechen</button>
 </form>
 
@@ -53,11 +54,11 @@
 <div id="noticeScreen" class="screen center hidden">
   <h1 id="noticeTitle"></h1>
   <p id="noticeText" class="muted"></p>
-  <button id="noticeOk" class="big-btn">OK</button>
+  <button id="noticeOk" class="btn primary big-btn">OK</button>
 </div>
 
 <!-- Waiting in lobby -->
-<div id="waitScreen" class="screen center hidden">
+<div id="waitScreen" class="screen center tinted hidden">
   <div id="meCard" class="me-card"></div>
   <p class="muted">Warte auf den Spielleiter …</p>
   <p id="waitCount" class="muted"></p>
@@ -68,7 +69,7 @@
 </div>
 
 <!-- Game -->
-<div id="gameScreen" class="screen game hidden">
+<div id="gameScreen" class="screen game tinted hidden">
   <div id="gOverview" class="overview" aria-label="Lebenspunkte aller Spieler"></div>
   <div class="g-head">
     <span id="gName" class="g-name"></span>
@@ -95,7 +96,7 @@
       <h2>Sitzordnung bestätigen</h2>
       <p id="confirmText"></p>
       <ol id="confirmOrder" class="confirm-order"></ol>
-      <button id="confirmYes" class="big-btn">✓ Stimmt</button>
+      <button id="confirmYes" class="btn primary big-btn">✓ Stimmt</button>
       <button id="confirmNo" class="link-btn">Stimmt nicht – Spielleiter informieren</button>
     </div>
   </div>

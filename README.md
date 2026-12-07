@@ -132,3 +132,23 @@ Rundentimer und Tischform bleiben in beiden Fällen erhalten.
   scannt, übernimmt den Platz mit allen Lebenspunkten und Commander-Schaden. Das bisherige Gerät
   wird dabei abgemeldet. Der Code gilt einmal und 10 Minuten lang; ein neuer Code macht den
   vorherigen ungültig. Bei getrennten Spielern ist der Knopf gelb hervorgehoben.
+
+## Design anpassen
+
+Das Fantasy-Design ist mit [Tailwind CSS](https://tailwindcss.com) (v4) umgesetzt. Die Quellen liegen in `styles/`:
+
+| Datei | Inhalt |
+|-------|--------|
+| `styles/theme.css` | Design-System für alle Ansichten: Farben (`abyss`, `mist`, `gold`, `blood`, `verdant`, `arcane`), Schriften, Schatten sowie gemeinsame Bausteine wie den goldenen Zierrahmen (`frame`), Steinplatten (`plate`), Goldschrift (`gilded`), Knöpfe und Formularfelder |
+| `styles/display.css` | Dashboard und Spielleiter-Konsole |
+| `styles/play.css` | Smartphones |
+
+Nach einer Änderung an diesen Dateien das CSS neu bauen:
+
+```bash
+npm run build:css
+```
+
+Das Ergebnis landet in `public/css/` und ist im Repository enthalten. `npm start` funktioniert deshalb
+auch ohne Build. Die Schriften (Cinzel, Cinzel Decorative, Alegreya Sans) liefert der Server lokal aus,
+das Spiel braucht also kein Internet.

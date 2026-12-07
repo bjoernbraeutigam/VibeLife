@@ -1,0 +1,161 @@
+/* Player phones (/play). Build: npm run build:css */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../public/play.html";
+@source "../public/play.js";
+
+@layer base {
+  :root { --c: #3a3f52; }
+  * { -webkit-tap-highlight-color: transparent; }
+  body { touch-action: manipulation; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+  button { touch-action: manipulation; cursor: pointer; }
+  input[type=text] { -webkit-user-select: text; user-select: text; }
+}
+
+@layer components {
+  .screen { min-height: 100dvh; padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+  .center { @apply flex flex-col items-center justify-center gap-4 text-center; }
+  .center h1 { @apply m-0 gilded text-[1.8rem] leading-tight; }
+  .center p { @apply m-0 max-w-md leading-snug text-mist-300; }
+  .muted { @apply m-0 text-mist-500; }
+  .muted b { @apply text-gold-200; }
+
+  /* player colour as a glow behind the screen */
+  .tinted {
+    background:
+      radial-gradient(130% 70% at 50% -10%, color-mix(in oklab, var(--c) 70%, transparent), transparent 70%),
+      radial-gradient(120% 50% at 50% 115%, color-mix(in oklab, var(--c) 30%, transparent), transparent 75%);
+  }
+
+  /* ================================================================ join form */
+  .form { @apply mx-auto flex max-w-[520px] flex-col gap-5; }
+  .form h1 { @apply mt-3 mb-0 text-center font-display font-black gilded text-[2.1rem] leading-tight; filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.7)); }
+  .form h1::after { content: ""; @apply mx-auto mt-3 block h-px w-2/3; background: linear-gradient(90deg, transparent, var(--color-gold-400), transparent); }
+  .field { @apply flex flex-col gap-2.5; }
+  .field > span { @apply flex items-baseline justify-between font-heading text-[0.85rem] font-bold uppercase tracking-[0.14em] text-gold-300; }
+  .field small { @apply font-sans text-[0.9rem] font-normal normal-case tracking-normal text-mist-500; }
+  #nameInput { @apply rounded-xl px-4 py-3.5 font-heading text-xl font-bold text-gold-50; }
+  .palette, .avatar-grid { @apply grid grid-cols-4 gap-3; }
+  .swatch {
+    @apply relative aspect-square rounded-full border-0 transition-transform duration-100;
+    box-shadow: inset 0 -6px 10px rgb(0 0 0 / 0.35), inset 0 6px 10px rgb(255 255 255 / 0.25), 0 0 0 2px var(--color-gold-700), 0 4px 10px rgb(0 0 0 / 0.5);
+  }
+  .swatch::after { content: ""; @apply absolute top-[14%] left-[24%] h-[22%] w-[30%] rounded-full; background: rgb(255 255 255 / 0.35); filter: blur(2px); }
+  .swatch.sel { transform: scale(1.06); box-shadow: inset 0 -6px 10px rgb(0 0 0 / 0.35), inset 0 6px 10px rgb(255 255 255 / 0.25), 0 0 0 3px var(--color-abyss-950), 0 0 0 5px var(--color-gold-200), 0 0 18px rgb(224 189 98 / 0.6); }
+  .swatch.taken { @apply opacity-20 grayscale; }
+  .av-pick { @apply aspect-square overflow-hidden rounded-full border-0 bg-transparent p-0 transition-transform duration-100; box-shadow: 0 0 0 2px var(--color-gold-700), 0 4px 10px rgb(0 0 0 / 0.5); }
+  .av-pick svg, .me-av svg, .g-av svg { @apply block size-full; }
+  .av-pick.sel { transform: scale(1.06); box-shadow: 0 0 0 3px var(--color-abyss-950), 0 0 0 5px var(--color-gold-200), 0 0 18px rgb(224 189 98 / 0.6); }
+  .av-pick.taken { @apply opacity-20 grayscale; }
+  .error { @apply m-0; }
+  .big-btn { @apply rounded-xl py-4 text-[1.15rem]; }
+  .link-btn { @apply border-0 bg-transparent p-2 text-base text-mist-500 underline decoration-gold-700 underline-offset-4; }
+
+  /* ================================================================ waiting */
+  .me-card { @apply p-6; }
+  .me-av { @apply mx-auto mb-4 size-32 overflow-hidden rounded-full; box-shadow: 0 0 0 3px var(--color-abyss-950), 0 0 0 6px var(--color-gold-300), 0 0 40px color-mix(in oklab, var(--c) 80%, transparent); }
+  .me-name { @apply font-heading font-black break-words text-mist-50 text-[clamp(2rem,10vw,3.4rem)] leading-tight; text-shadow: 0 2px 12px rgb(0 0 0 / 0.7); }
+  .me-sub { @apply mt-1 font-heading text-[1rem] font-bold uppercase tracking-[0.18em] text-gold-300; }
+  .row { @apply mt-4 flex gap-3; }
+
+  /* ================================================================ game */
+  .game { @apply relative flex flex-col gap-3.5; }
+  .overview { @apply grid gap-1.5; grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr)); }
+  .ov-chip {
+    @apply flex min-w-0 flex-col items-center rounded-lg px-1.5 pt-1 pb-1.5;
+    border: 1px solid var(--color-gold-700);
+    border-top: 3px solid var(--oc);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--oc) 28%, var(--color-abyss-800)), var(--color-abyss-900));
+    box-shadow: 0 3px 8px rgb(0 0 0 / 0.5);
+  }
+  .ov-chip.me { @apply border-gold-300; box-shadow: 0 0 0 1px var(--color-gold-300), 0 0 12px rgb(224 189 98 / 0.35); }
+  .ov-chip.active { box-shadow: 0 0 0 2px var(--color-gold-100), 0 0 16px rgb(247 232 189 / 0.55); }
+  .ov-chip.dead { @apply opacity-40; }
+  .ov-chip.dead .ov-life { @apply line-through; }
+  .ov-name { @apply max-w-full truncate text-[0.74rem] font-bold text-mist-300; }
+  .ov-life { @apply font-heading text-[1.35rem] font-bold leading-tight tabular-nums text-mist-50; }
+  .ov-team { @apply mr-1 rounded-sm px-1 font-heading text-[0.62rem] text-gold-200; background: rgb(51 37 13 / 0.9); }
+
+  .g-head { @apply flex items-center justify-between gap-2.5; }
+  .g-name { @apply flex min-w-0 items-center gap-2.5 font-heading text-[1.3rem] font-bold text-mist-50; text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); }
+  .g-av { @apply size-10 shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-gold-400); }
+  .g-name-text { @apply min-w-0 truncate; }
+  .g-start { @apply max-w-[55%] truncate whitespace-nowrap rounded-full border border-gold-700 px-3 py-1 font-heading text-[0.78rem] font-bold tracking-wide text-gold-200; background: rgb(10 12 19 / 0.7); }
+  .g-start:empty { display: none; }
+  .g-start.me { @apply border-gold-300 text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); }
+
+  .life-area { @apply grid grid-cols-2 gap-2.5; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
+  .g-life {
+    @apply text-center font-heading font-bold tabular-nums text-mist-50;
+    grid-area: life; font-size: min(32vw, 28dvh); line-height: 1.08;
+    text-shadow: 0 0.02em 0 var(--color-gold-700), 0 0.05em 0.1em rgb(0 0 0 / 0.9), 0 0 0.35em color-mix(in oklab, var(--c) 85%, transparent);
+  }
+  .g-life.down { animation: down 0.45s ease-out; }
+  .g-life.up { animation: up 0.45s ease-out; }
+  .lbtn {
+    @apply rounded-2xl py-4 font-heading text-[1.8rem] font-bold text-mist-50 transition-transform;
+    border: 1px solid var(--color-blood-500);
+    background: linear-gradient(180deg, rgb(110 20 16 / 0.85), rgb(42 10 9 / 0.95));
+    box-shadow: inset 0 1px 0 rgb(255 200 190 / 0.15), 0 6px 14px -6px rgb(0 0 0 / 0.8);
+  }
+  .lbtn:active { transform: scale(0.96); filter: brightness(1.25); }
+  .lbtn.plus { border-color: var(--color-verdant-600); background: linear-gradient(180deg, rgb(31 138 76 / 0.75), rgb(11 38 22 / 0.95)); box-shadow: inset 0 1px 0 rgb(200 255 220 / 0.15), 0 6px 14px -6px rgb(0 0 0 / 0.8); }
+  .lbtn[data-d="-1"] { grid-area: m1; }
+  .lbtn[data-d="-5"] { grid-area: m5; }
+  .lbtn[data-d="1"] { grid-area: p1; }
+  .lbtn[data-d="5"] { grid-area: p5; }
+
+  .g-turn { @apply plate flex flex-col gap-2 px-3.5 py-3; }
+  .g-turn.mine { @apply border-gold-300; box-shadow: 0 0 0 1px var(--color-gold-300), 0 0 22px rgb(224 189 98 / 0.35); }
+  .t-row { @apply flex items-center justify-between gap-2.5; }
+  .t-label { @apply min-w-0 truncate font-heading font-bold text-mist-50; }
+  .t-label b { @apply text-gold-200; }
+  .t-sub, .t-msg { @apply text-[0.95rem] text-mist-300; }
+  .t-msg b { @apply text-gold-200; }
+  .t-timer { @apply font-heading text-[1.5rem] font-black tabular-nums text-gold-200; }
+  .t-timer:empty { display: none; }
+  .t-timer.low { color: #ffb24d; }
+  .t-timer.over { @apply text-blood-400; animation: blink 1s steps(2) infinite; }
+  .end-btn { @apply rounded-xl py-4 text-[1.25rem]; }
+
+  .g-win { @apply plate p-3 text-center font-heading text-[1.1rem] font-black text-gold-200; }
+  .g-win.me { @apply border-gold-200 text-[1.35rem] text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); animation: up 0.6s ease-out; }
+  .g-dead { @apply rounded-rune border border-blood-500 p-2.5 text-center font-heading font-black uppercase tracking-[0.18em] text-blood-300; background: rgb(42 10 9 / 0.85); }
+
+  .cmd-panel { @apply plate p-3.5; }
+  .cmd-panel h2 { @apply m-0 mb-3 font-heading text-[0.78rem] font-bold uppercase tracking-[0.12em] text-gold-300; }
+  .cmd-list { @apply flex flex-col gap-2; }
+  .cmd-row { @apply grid items-center gap-2; grid-template-columns: 1fr 3rem 2.6rem 3rem; }
+  .cmd-who {
+    @apply truncate rounded-lg px-3 py-2.5 font-bold text-mist-50;
+    border-left: 4px solid var(--oc);
+    background: linear-gradient(90deg, color-mix(in oklab, var(--oc) 35%, transparent), transparent), var(--color-abyss-900);
+  }
+  .cbtn { @apply h-11 rounded-lg border border-gold-700 font-heading text-[1.4rem] font-bold text-gold-100; background: linear-gradient(180deg, var(--color-abyss-600), var(--color-abyss-700)); }
+  .cbtn:active { filter: brightness(1.3); }
+  .cmd-val { @apply text-center font-heading text-[1.4rem] font-bold tabular-nums text-mist-50; }
+  .cmd-row.lethal .cmd-val { @apply text-blood-300; }
+  .cmd-hint { @apply mt-2.5 mb-0 text-[0.85rem] text-mist-500; }
+
+  /* seating confirmation */
+  .confirm-box { @apply fixed inset-0 z-20 flex items-center justify-center p-4; background: rgb(3 4 7 / 0.8); backdrop-filter: blur(3px); }
+  .confirm-card {
+    @apply flex w-[min(440px,100%)] flex-col gap-3.5 p-5 frame;
+    background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900));
+    background-clip: border-box; background-origin: border-box;
+    filter: drop-shadow(0 20px 40px rgb(0 0 0 / 0.8));
+  }
+  .confirm-card h2 { @apply m-0 gilded text-[1.4rem]; }
+  .confirm-card p { @apply m-0 leading-snug text-mist-300; }
+  .confirm-order { @apply m-0 list-decimal pl-6 text-[1.05rem] marker:font-heading marker:text-gold-500; }
+  .confirm-order li { @apply py-0.5 text-mist-500; }
+  .confirm-order li.me { @apply font-bold text-gold-100; }
+}
+
+@media (min-width: 600px) and (orientation: landscape) {
+  .life-area { grid-template-columns: 1fr 1fr 2fr 1fr 1fr; grid-template-areas: "m5 m1 life p1 p5"; align-items: center; }
+  .lbtn { height: 40dvh; }
+}
+
+@keyframes down { 0% { transform: scale(0.88); color: #fff; text-shadow: 0 0 0.3em #ff2a1a, 0 0 0.6em #b3261e; } }
+@keyframes up { 0% { transform: scale(1.12); color: #fff; text-shadow: 0 0 0.3em #3fcf78, 0 0 0.6em #1f8a4c; } }
