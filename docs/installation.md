@@ -39,6 +39,7 @@ Gibt es noch keine PIN, zeigt die Konsole **Admin-PIN festlegen**:
 - **Speicherung:** Die PIN wird nur als Hash (scrypt mit Salt) in `data/admin.json` gespeichert. Sie
   übersteht Neustarts, neue Sessions und „Alles zurücksetzen“.
 - **PIN vergessen:** `data/admin.json` löschen und den Server neu starten. Dann wird erneut gefragt.
+  In der [Desktop-App](desktop.md#daten) liegt die Datei im Datenordner (Tray-Menü **Datenordner öffnen**).
 - **Feste PIN:** Ist die Umgebungsvariable `ADMIN_PIN` gesetzt, gilt diese PIN. Die Einrichtung entfällt,
   und eine gespeicherte PIN wird ignoriert.
 

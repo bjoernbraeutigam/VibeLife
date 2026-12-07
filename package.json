@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify",
-    "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch"
+    "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch",
+    "desktop:dev": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build",
+    "desktop:build": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build --env=stable"
   },
   "repository": {
     "type": "git",

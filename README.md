@@ -38,12 +38,16 @@ npm start
 Wichtige Einstellungen per Umgebungsvariable: `PORT`, `ADMIN_PIN`, `PUBLIC_URL`, `OPEN_BROWSER=0`.
 **PIN vergessen?** `data/admin.json` löschen und neu starten.
 
+**Ohne Node.js:** Für macOS, Windows und Linux gibt es eine [Desktop-App](docs/desktop.md) unter
+**Releases**. Sie enthält den Server und zeigt die Spielleiter-Konsole in einem eigenen Fenster.
+
 ## Dokumentation
 
 - [Installation & Betrieb](docs/installation.md): Admin-PIN, Netzwerk, Einstellungen, Daten, Neustart, Update
 - [Spielleiter-Konsole](docs/spielleiter.md): Partie, Formate, Teams, Tisch, Rundentimer, Spieler verwalten
 - [Smartphone](docs/spieler.md): Anleitung für die Spieler
 - [Dashboard](docs/dashboard.md): Anzeige, Vollbild, Animationen
+- [Desktop-App](docs/desktop.md): Installation, Tray-Menü, Datenordner, selbst bauen
 - [Entwicklung](docs/entwicklung.md): Aufbau, Socket-Events, Design-System, CSS-Build (`npm run build:css`)
 
 ## Lizenz

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <mask id="m"><rect width="64" height="64" fill="#fff"/>
+    <path d="M25 33 L32 50 L39 33" fill="none" stroke="#000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></mask>
+  <path mask="url(#m)" d="M32 4 C 38 14 50 26 50 40 A 18 18 0 0 1 14 40 C 14 26 26 14 32 4 Z" fill="#000"/>
+</svg>
