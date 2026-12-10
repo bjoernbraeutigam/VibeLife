@@ -3,19 +3,10 @@ name: Desktop app
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
 # Each OS builds on its own runner and uploads a DMG (macOS) or a portable archive
 # (Windows, Linux; no installer).
-# Tags v* also publish a GitHub release.
+# Runs only when started by hand (Actions → Desktop app → Run workflow).
+# Started on a tag v* ("Use workflow from" → the tag), it also publishes a GitHub release.
 on:
   workflow_dispatch:
-  push:
-    tags: ['v*']
-  pull_request:
-    paths:
-      - 'desktop/**'
-      - 'server.js'
-      - 'public/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/desktop.yml'
 
 env:
   HUTCH_VERSION: 0.31.0
