@@ -73,7 +73,9 @@ function freshState() {
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
     settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
-    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), life, cmd: { [fromId]: n } }
+    // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
+    // (only for an opponent with partner = true, i.e. two commanders)
+    players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
     // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
@@ -147,6 +149,7 @@ function loadState() {
     syncSeats(st);
     // Saved before avatars existed: give everybody a free one.
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
+    for (const p of st.players) p.partner = !!p.partner;
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
   } catch {
     return null;
@@ -273,6 +276,7 @@ function publicState() {
       color: p.color,
       avatar: p.avatar,
       team: p.team || null,
+      partner: !!p.partner,
       life: p.life,
       cmd: p.cmd,
       connected: connectedCount(p.id) > 0,
@@ -328,14 +332,31 @@ function startGame() {
   return null;
 }
 
-function changeCmd(target, fromId, delta) {
-  if (!findPlayer(fromId) || fromId === target.id) return;
-  const before = target.cmd[fromId] || 0;
+// slot 2 = the opponent's second commander (only if that opponent plays two).
+function changeCmd(target, fromId, delta, slot = 1) {
+  const from = findPlayer(fromId);
+  if (!from || fromId === target.id) return;
+  if (slot === 2 && !from.partner) return;
+  const key = slot === 2 ? `${fromId}:2` : fromId;
+  const before = target.cmd[key] || 0;
   const after = Math.max(0, Math.min(999, before + delta));
   if (after === before) return;
-  if (after === 0) delete target.cmd[fromId];
-  else target.cmd[fromId] = after;
+  if (after === 0) delete target.cmd[key];
+  else target.cmd[key] = after;
   if (state.settings.cmdAffectsLife) target.life -= after - before;
+}
+
+// Switch between one and two commanders. Switching back to one drops the damage counted for the
+// second commander, as if it had been counted down (life comes back when it was subtracted).
+function setPartner(p, on) {
+  p.partner = !!on;
+  if (p.partner) return;
+  for (const q of state.players) {
+    const v = q.cmd[`${p.id}:2`];
+    if (!v) continue;
+    delete q.cmd[`${p.id}:2`];
+    if (state.settings.cmdAffectsLife) q.life += v;
+  }
 }
 
 // ---------------------------------------------------------------- server
@@ -487,6 +508,7 @@ io.on('connection', (socket) => {
       color,
       avatar,
       team: null,
+      partner: false,
       life: state.settings.startingLife,
       cmd: {},
     };
@@ -541,7 +563,15 @@ io.on('connection', (socket) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    changeCmd(p, data.fromId, delta);
+    changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  socket.on('player:partner', (data, cb) => {
+    const p = currentPlayer();
+    if (!p) return ack(cb, { error: 'err.notJoined' });
+    setPartner(p, data && data.on);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -707,11 +737,17 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:cmd', ({ id, fromId, delta }) => {
+  adminOn('admin:cmd', ({ id, fromId, delta, slot }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
     if (!p || d === null) return 'err.invalid';
-    changeCmd(p, fromId, d);
+    changeCmd(p, fromId, d, Number(slot) === 2 ? 2 : 1);
+  });
+
+  adminOn('admin:partner', ({ id, on }) => {
+    const p = findPlayer(id);
+    if (!p) return 'err.playerNotFound';
+    setPartner(p, on);
   });
 
   // ---------- table & turns
@@ -828,7 +864,7 @@ io.on('connection', (socket) => {
 function removePlayer(id) {
   for (const [code, c] of claims) if (c.playerId === id) claims.delete(code);
   state.players = state.players.filter((p) => p.id !== id);
-  for (const p of state.players) delete p.cmd[id];
+  for (const p of state.players) { delete p.cmd[id]; delete p.cmd[`${id}:2`]; }
   if (state.startPlayerId === id) state.startPlayerId = null;
   syncSeats();
   const t = state.turn;

@@ -31,9 +31,28 @@ From top to bottom:
 - **Life** with −1/−5 (red) and +1/+5 (green).
 - **Commander damage received from:** −/+ per opponent. If the setting is on, commander damage also
   reduces life. At 21 damage from one opponent you are out.
+- **I play two commanders:** tick this (in the lobby or below the commander damage) if your deck has
+  two commanders (partner). The other players then count the damage from each of your commanders
+  separately: two small counters in the same row, 21 from one of them = out. Untick it to go back to
+  one; the damage counted for the second commander is then removed again.
 
 At 0 life or 21 commander damage **Eliminated** appears. Once the winner is decided, the phone shows
 them.
+
+## Several players on one phone
+
+Players without their own phone can share one with others (up to 4 players per phone):
+
+- **Add a seat:** before joining, or while waiting in the lobby, tap **+ Add another player on this device**.
+  The screen splits: each player gets their own area with their own name, colour, life and commander
+  damage. Seats facing the other side of the table are shown upside down; **⟲** in the corner of a seat
+  turns it.
+- **Compact view:** in a shared screen the life buttons sit in one row and the commander damage folds
+  away. Tap its heading to open it; the heading shows your highest commander damage.
+- **Remove a seat:** tap **Remove this seat from the device** on the join screen of that seat, or leave
+  the game from it. With only one seat left, the phone goes back to the normal view.
+- New seats can only join before the game starts, like any other player. Each seat stays signed in
+  after reloading, just like a phone of its own.
 
 ## Turn timer
 

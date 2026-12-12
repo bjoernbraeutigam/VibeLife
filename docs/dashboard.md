@@ -27,7 +27,8 @@ Each player has a tile in their colour with a gold frame:
 - **Avatar with connection ring:** green = phone connected, red = disconnected
 - **Name**, the label **Starting player** or **▶ Turn** with the time left
 - **Life** large in the middle
-- **Commander damage** per opponent along the bottom, red from 21
+- **Commander damage** per opponent along the bottom, red from 21; for an opponent with two
+  commanders both values in one chip (`3·5`)
 
 The tiles are arranged the way the players sit at the table (see
 [Table & turn order](game-master.md#table--turn-order)). The active player has a pulsing gold border.

@@ -132,6 +132,9 @@
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
   .cmd .cmd-name { @apply max-w-[7em] truncate; }
   .cmd b { @apply font-heading tabular-nums text-gold-100; }
+  .cmd .cmd-sep { @apply -mx-[0.15em] not-italic text-gold-500; }
+  .cmd b.lethal-v { @apply text-blood-300; }
+  .cmd.lethal b.lethal-v { @apply text-mist-50; }
   .dot { @apply size-[0.8em] shrink-0 rounded-full; box-shadow: 0 0 0 1.5px var(--color-gold-300), 0 0 6px rgb(0 0 0 / 0.6); }
   /* out: the tile turns to grey stone, the label stays blood red */
   .tile.dead::before { content: ""; @apply pointer-events-none absolute inset-0; background: rgb(5 6 10 / 0.55); backdrop-filter: grayscale(1); }
@@ -262,6 +265,9 @@
   .cmd-edit { @apply flex items-center gap-2; }
   .cmd-edit b { @apply min-w-[1.6em] text-center font-heading text-gold-100; }
   .cmd-from { @apply text-mist-500; }
+  .cmd-edit b small { @apply mr-0.5 font-sans text-[0.7em] text-gold-400; }
+  .cmd-gap { @apply w-1.5; }
+  .partner-check { @apply w-full text-mist-300; }
 
   .mini {
     @apply inline-flex min-w-9 cursor-pointer items-center justify-center rounded-md px-2.5 py-1.5 font-heading text-[0.85rem] font-bold text-gold-100 transition;

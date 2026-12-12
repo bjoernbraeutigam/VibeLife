@@ -1,8 +1,12 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  // Several players on this device: this page becomes the split screen, the seats run in frames.
+  if (VLShared.split) { VLShared.startSplit(); return; }
   const socket = io();
   const t = I18N.t;
-  const TOKEN_KEY = 'vl-token';
+  const TOKEN_KEY = VLShared.tokenKey; // each seat on a shared device has its own sign-in
+  const IN_FRAME = VLShared.inFrame;
+  if (IN_FRAME) document.body.classList.add('in-frame');
   let state = null;
   let myId = null;
   let helloDone = false;
@@ -39,7 +43,27 @@
     el.onchange = () => setKeepAwake(el.checked);
   });
   if (!keepAwakeOn) VLKeepAwake.setEnabled(false);
-  VLKeepAwake.start();
+  if (!IN_FRAME) VLKeepAwake.start(); // on a shared device the split screen keeps it on
+
+  // Shared device: add another player here, remove this seat, turn this seat around.
+  function syncSeatButtons() {
+    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !VLShared.canAdd()));
+  }
+  document.querySelectorAll('.seat-add').forEach((el) => { el.onclick = () => { buzz(); VLShared.add(); }; });
+  document.querySelectorAll('.seat-remove').forEach((el) => {
+    el.onclick = async () => {
+      if (!me()) return VLShared.remove();
+      // Signed in (only possible in the lobby here): leave the game, then free the seat.
+      if (!(await vlConfirm(t('seat.removeQ'), { ok: t('seat.removeOk') }))) return;
+      socket.emit('player:leave', {}, () => { forget(); VLShared.remove(); });
+    };
+  });
+  $('flipBtn').onclick = () => VLShared.flip();
+  window.addEventListener('storage', syncSeatButtons); // seats changed in another frame
+  syncSeatButtons();
+
+  // Compact view on a shared device: the commander damage folds up.
+  $('gCmdTitle').onclick = () => { if (IN_FRAME) $('gCmdTitle').parentElement.classList.toggle('open'); };
 
   // ---------------------------------------------------------------- connection
   socket.on('connect', () => {
@@ -124,6 +148,8 @@
       }
       return renderForm(null);
     }
+    syncPartnerToggles();
+    syncSeatButtons();
     if (state.phase === 'lobby') return editing ? renderForm(p) : renderWait(p);
     editing = false;
     renderGame(p);
@@ -273,23 +299,49 @@
     }).join('');
 
     const others = state.players.filter((o) => o.id !== p.id);
+    // An opponent with two commanders gets two compact counters in the same row.
     $('gCmd').innerHTML = others.length
       ? others.map((o) => {
-          const v = p.cmd[o.id] || 0;
           const oh = VL.colorHex(state, o.color);
-          return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">
-            <span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>
-            <button class="cbtn" data-from="${o.id}" data-d="-1">−</button>
-            <span class="cmd-val">${v}</span>
-            <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
-          </div>`;
+          const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>`;
+          if (!o.partner) {
+            const v = p.cmd[o.id] || 0;
+            return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}
+              <button class="cbtn" data-from="${o.id}" data-d="-1">−</button>
+              <span class="cmd-val">${v}</span>
+              <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
+            </div>`;
+          }
+          const step = (n) => {
+            const v = VL.cmdValue(p, o.id, n);
+            const label = VL.esc(t('game.cmdN', { n, name: o.name }));
+            return `<div class="cstep ${v >= 21 ? 'lethal' : ''}" role="group" aria-label="${label}">
+              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="-1">−</button>
+              <span class="cmd-val"><small>${n}</small>${v}</span>
+              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="1">+</button>
+            </div>`;
+          };
+          return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
         }).join('')
       : `<p class="cmd-hint">${t('game.noOpp')}</p>`;
     $('gCmd').querySelectorAll('.cbtn').forEach((b) => {
-      b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, delta: Number(b.dataset.d) }); };
+      b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
-    $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint');
+    const maxCmd = Math.max(0, ...Object.values(p.cmd));
+    $('gCmdMax').textContent = maxCmd ? ` · max ${maxCmd}` : '';
+    $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
+    $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
+      + (others.some((o) => o.partner) ? ' ' + t('game.cmdPartnerHint') : '');
   }
+
+  // "I play two commanders": in the lobby and during the game.
+  function syncPartnerToggles() {
+    const p = me();
+    document.querySelectorAll('.partner-toggle').forEach((el) => { el.checked = !!(p && p.partner); });
+  }
+  document.querySelectorAll('.partner-toggle').forEach((el) => {
+    el.onchange = () => { buzz(); socket.emit('player:partner', { on: el.checked }, () => {}); };
+  });
 
   // ---------- turns
   function renderTurn(p, win) {

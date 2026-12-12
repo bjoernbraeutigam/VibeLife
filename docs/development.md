@@ -12,6 +12,7 @@ public/
   index.html         Dashboard (/dash), console (/admin) and both together (/)
   display.js         Logic for dashboard and console (mode from the path)
   play.html, play.js Phone page (/play)
+  shared.js          Several players on one phone: splits /play into frames /play?seat=<n>
   i18n.js            Translations (English, German) and helpers, also used by the server
   common.js          Shared helpers (colours, winner, teams, table layout, timer), also used by the server
   avatars.js         16 avatars as SVG, also used by the server (valid IDs)
@@ -61,7 +62,8 @@ Every event from a client answers via callback with `{ ok: true, … }` or `{ er
 | `player:update` | Change name, colour or avatar in the lobby |
 | `player:leave` | Leave the lobby |
 | `player:life` | Change life |
-| `player:cmd` | Change commander damage |
+| `player:cmd` | Change commander damage (`slot` 2 = the opponent's second commander) |
+| `player:partner` | Switch between one and two commanders (partner) |
 | `player:confirmOrder` | Confirm or reject the seating order |
 | `player:endTurn` | End the turn |
 | `player:claim` | Take over a seat with a reconnect code |
@@ -78,6 +80,7 @@ Every event from a client answers via callback with `{ ok: true, … }` or `{ er
 | `admin:settings` | Format, starting life, commander damage, animations, turn timer, language |
 | `admin:edit`, `admin:team`, `admin:kick` | Edit a player, assign a team, remove |
 | `admin:life`, `admin:cmd` | Correct life and commander damage |
+| `admin:partner` | Set whether a player plays two commanders |
 | `admin:seat`, `admin:seatPos`, `admin:table` | Assign and move seats, table shape and table actions |
 | `admin:turn` | Fix the order, skip confirmation, move turns, restart the timer |
 | `admin:claimCode` | Create a QR code for reconnecting |

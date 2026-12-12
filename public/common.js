@@ -20,6 +20,10 @@ const VL = {
   isDead(p, state) {
     return p.life <= 0 || Object.values(p.cmd).some((v) => v >= 21);
   },
+  // Commander damage that p received from the opponent's commander n (1 or 2).
+  cmdValue(p, fromId, n = 1) {
+    return p.cmd[n === 2 ? `${fromId}:2` : fromId] || 0;
+  },
   teamsUsed(state) {
     return state.players.some((p) => p.team);
   },
