@@ -106,8 +106,9 @@ This copies the server with its dependencies to `desktop/stage/server` and build
 `desktop/build/stable-…/`. On macOS `desktop/scripts/mac-sign.sh` then signs the app ad hoc; without
 this signature macOS considers the downloaded app damaged. Finally `desktop/scripts/portable.mjs`
 packs the release package into `desktop/portable/`: the DMG on macOS, the portable ZIP on Windows,
-the AppImage on Linux (needs [appimagetool](https://github.com/AppImage/appimagetool) on the `PATH`
-or in `APPIMAGETOOL`). (Electrobun's own packages in `desktop/artifacts/` are not used.)
+the AppImage on Linux (needs `zstd` and [appimagetool](https://github.com/AppImage/appimagetool) on
+the `PATH` or in `APPIMAGETOOL`). On Linux Electrobun's build is a self-extractor that would install
+the app into the user folder; the AppImage contains the unpacked app instead and runs directly. (Electrobun's own packages in `desktop/artifacts/` are not used.)
 `npm run desktop:dev` builds a developer version (`VibeLife-dev`, its own data folder `…/dev`) with
 console output.
 

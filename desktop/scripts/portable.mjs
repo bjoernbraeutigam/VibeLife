@@ -3,11 +3,12 @@
 //   macOS    VibeLife-<version>-macos-arm64.dmg      VibeLife.app + link to Applications
 //   Windows  VibeLife-<version>-windows-x64.zip      VibeLife\VibeLife.cmd starts bin\launcher.exe
 //   Linux    VibeLife-<version>-linux-x64.AppImage   single file; AppRun starts bin/launcher
+//            of the real app (not Electrobun's self-extractor, which would install to the user folder)
 //
 // Usage: node scripts/portable.mjs [stable|dev]   (after `hutch electrobun build`)
-// Linux needs appimagetool (https://github.com/AppImage/appimagetool) on the PATH or in $APPIMAGETOOL.
+// Linux needs zstd and appimagetool (https://github.com/AppImage/appimagetool, on the PATH or in $APPIMAGETOOL).
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,14 +68,21 @@ if (os === 'macos') {
   // Windows 10+ ships bsdtar, which writes zip files with -a.
   execFileSync('tar', ['-a', '-c', '-f', out, '-C', buildDir, app], { stdio: 'inherit' });
 } else if (os === 'linux') {
-  // AppImage: AppDir with the app folder, AppRun, a .desktop entry and the icon.
-  const launcher = findLauncher('launcher');
+  // On Linux the build is a self-extractor: bin/launcher unpacks Resources/<hash>.tar.zst into
+  // ~/.local/share/<identifier>/<channel>/app, adds a menu entry and an uninstaller, then exits.
+  // The AppImage carries the unpacked app instead, so it runs straight from the AppImage.
+  const archives = readdirSync(join(appDir, 'Resources')).filter((f) => f.endsWith('.tar.zst'));
+  if (archives.length !== 1) throw new Error(`Expected one .tar.zst in ${appDir}/Resources, found: ${archives.join(', ') || 'none'}`);
   const stage = mkdtempSync(join(tmpdir(), 'vibelife-appimage-'));
   const appImageDir = join(stage, 'VibeLife.AppDir');
   mkdirSync(appImageDir);
-  cpSync(appDir, join(appImageDir, app), { recursive: true, verbatimSymlinks: true });
+  execFileSync('tar', ['--zstd', '-xf', join(appDir, 'Resources', archives[0]), '-C', appImageDir], { stdio: 'inherit' });
+  const inner = readdirSync(appImageDir);
+  if (inner.length !== 1 || !existsSync(join(appImageDir, inner[0], 'bin', 'launcher'))) {
+    throw new Error(`Unexpected archive layout in ${archives[0]}: ${inner.join(', ')}`);
+  }
   const appRun = join(appImageDir, 'AppRun');
-  writeFileSync(appRun, `#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\ncd "$HERE/${app}" && exec ./${launcher} "$@"\n`);
+  writeFileSync(appRun, `#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\ncd "$HERE/${inner[0]}" && exec ./bin/launcher "$@"\n`);
   chmodSync(appRun, 0o755);
   writeFileSync(join(appImageDir, 'vibelife.desktop'), [
     '[Desktop Entry]',
