@@ -27,12 +27,15 @@ function lanAddress(): string {
 	return candidates[0]?.address ?? "localhost";
 }
 
+// Probe on IPv4: without a host Bun's net server binds "::" and fails on systems with
+// IPv6 turned off, which made every port look busy. A server on "::" (dual stack) still
+// occupies 0.0.0.0, so busy ports are detected either way.
 function portFree(port: number): Promise<boolean> {
 	return new Promise((resolve) => {
 		const probe = createServer();
 		probe.once("error", () => resolve(false));
 		probe.once("listening", () => probe.close(() => resolve(true)));
-		probe.listen(port);
+		probe.listen(port, "0.0.0.0");
 	});
 }
 
