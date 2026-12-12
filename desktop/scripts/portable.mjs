@@ -82,7 +82,33 @@ if (os === 'macos') {
     throw new Error(`Unexpected archive layout in ${archives[0]}: ${inner.join(', ')}`);
   }
   const appRun = join(appImageDir, 'AppRun');
-  writeFileSync(appRun, `#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\ncd "$HERE/${inner[0]}" && exec ./bin/launcher "$@"\n`);
+  // The app loads WebKitGTK & co. from the system. Without them Electrobun only reports
+  // "Failed to open native wrapper … FileNotFound", so AppRun names the missing libraries first.
+  const appRunScript = String.raw`#!/bin/sh
+HERE="$(dirname "$(readlink -f "$0")")"
+APP="$HERE/@INNER@"
+missing="$(LD_LIBRARY_PATH="$APP/bin" ldd "$APP/bin/libNativeWrapper.so" 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '
+' ' ')"
+if [ -n "$missing" ]; then
+  msg="VibeLife cannot start: these system libraries are missing:
+$missing
+
+Ubuntu / Debian:
+  sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
+Fedora:
+  sudo dnf install gtk3 webkit2gtk4.1 libayatana-appindicator-gtk3 librsvg2
+Arch:
+  sudo pacman -S gtk3 webkit2gtk-4.1 libayatana-appindicator librsvg"
+  echo "$msg" >&2
+  if command -v zenity >/dev/null 2>&1; then zenity --error --title=VibeLife --no-wrap --text="$msg" 2>/dev/null
+  elif command -v kdialog >/dev/null 2>&1; then kdialog --title VibeLife --error "$msg" 2>/dev/null
+  elif command -v notify-send >/dev/null 2>&1; then notify-send -u critical VibeLife "$msg" 2>/dev/null
+  fi
+  exit 1
+fi
+cd "$APP" && exec ./bin/launcher "$@"
+`;
+  writeFileSync(appRun, appRunScript.replace('@INNER@', inner[0]));
   chmodSync(appRun, 0o755);
   writeFileSync(join(appImageDir, 'vibelife.desktop'), [
     '[Desktop Entry]',
