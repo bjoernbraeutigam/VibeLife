@@ -6,12 +6,13 @@
 //            of the real app (not Electrobun's self-extractor, which would install to the user folder)
 //
 // Usage: node scripts/portable.mjs [stable|dev]   (after `hutch electrobun build`)
-// Linux needs zstd and appimagetool (https://github.com/AppImage/appimagetool, on the PATH or in $APPIMAGETOOL).
+// Linux needs zstd, patchelf and appimagetool (https://github.com/AppImage/appimagetool, on the PATH or in $APPIMAGETOOL).
 import { execFileSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bundleLinuxLibs } from './bundle-linux-libs.mjs';
 
 const desktop = fileURLToPath(new URL('..', import.meta.url));
 const env = process.argv[2] || 'stable';
@@ -81,9 +82,11 @@ if (os === 'macos') {
   if (inner.length !== 1 || !existsSync(join(appImageDir, inner[0], 'bin', 'launcher'))) {
     throw new Error(`Unexpected archive layout in ${archives[0]}: ${inner.join(', ')}`);
   }
+  bundleLinuxLibs(join(appImageDir, inner[0]));
   const appRun = join(appImageDir, 'AppRun');
-  // The app loads WebKitGTK & co. from the system. Without them Electrobun only reports
-  // "Failed to open native wrapper … FileNotFound", so AppRun names the missing libraries first.
+  // WebKitGTK & co. are bundled (bundle-linux-libs.mjs); only base libraries such as graphics
+  // drivers, X11/Wayland and fontconfig come from the system. If one is missing, Electrobun only
+  // reports "Failed to open native wrapper … FileNotFound", so AppRun names it first.
   const appRunScript = String.raw`#!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
 APP="$HERE/@INNER@"
@@ -93,12 +96,10 @@ if [ -n "$missing" ]; then
   msg="VibeLife cannot start: these system libraries are missing:
 $missing
 
-Ubuntu / Debian:
-  sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
-Fedora:
-  sudo dnf install gtk3 webkit2gtk4.1 libayatana-appindicator-gtk3 librsvg2
-Arch:
-  sudo pacman -S gtk3 webkit2gtk-4.1 libayatana-appindicator librsvg"
+They belong to the basic desktop system (graphics, X11/Wayland, fonts).
+Install the package that contains them with your distribution's package manager,
+e.g. on Ubuntu / Debian:
+  sudo apt install libgl1 libegl1 libgbm1 libx11-6 libx11-xcb1 libwayland-client0 libfontconfig1 libharfbuzz0b"
   echo "$msg" >&2
   if command -v zenity >/dev/null 2>&1; then zenity --error --title=VibeLife --no-wrap --text="$msg" 2>/dev/null
   elif command -v kdialog >/dev/null 2>&1; then kdialog --title VibeLife --error "$msg" 2>/dev/null
