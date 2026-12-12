@@ -37,7 +37,7 @@ On start the starting player is drawn at random and shown with an animation on t
   | Commander (EDH) | 40 |
   | Pauper Commander (PDH) | 30 |
   | Brawl | 25 |
-  | Duel Commander, Oathbreaker, Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Limited | 20 |
+  | Duel Commander · Oathbreaker · Constructed · Limited (one entry for Standard, Pioneer, Modern, Legacy, Vintage, Pauper, Draft and Sealed too) | 20 |
 
 - **Starting life:** enter your own number, the format then switches to "Custom life total".
   Applies from the next game.
