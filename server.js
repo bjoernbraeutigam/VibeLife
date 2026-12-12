@@ -52,15 +52,8 @@ const FORMATS = [
   { id: 'commander', name: 'Commander (EDH)', life: 40 },
   { id: 'paupercmd', name: 'Pauper Commander (PDH)', life: 30 },
   { id: 'brawl', name: 'Brawl', life: 25 },
-  { id: 'duelcmd', name: 'Duel Commander', life: 20 },
-  { id: 'oathbreaker', name: 'Oathbreaker', life: 20 },
-  { id: 'standard', name: 'Standard', life: 20 },
-  { id: 'pioneer', name: 'Pioneer', life: 20 },
-  { id: 'modern', name: 'Modern', life: 20 },
-  { id: 'legacy', name: 'Legacy', life: 20 },
-  { id: 'vintage', name: 'Vintage', life: 20 },
-  { id: 'pauper', name: 'Pauper', life: 20 },
-  { id: 'limited', name: 'Limited (Draft / Sealed)', life: 20 },
+  // All 20-life formats share one entry.
+  { id: 'life20', name: 'Duel Commander · Oathbreaker · Constructed · Limited', life: 20 },
   { id: 'custom', name: 'Custom life total', life: null },
 ];
 const formatById = (id) => FORMATS.find((f) => f.id === id);
@@ -143,6 +136,8 @@ function loadState() {
     if ('bloodFx' in settings) { if (!(s.settings && 'animations' in s.settings)) settings.animations = settings.bloodFx !== false; delete settings.bloodFx; }
     // Saved before formats existed: keep the saved life total.
     if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
+    // Saved before the 20-life formats were merged into one entry.
+    if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     // Saved before the language setting existed: those games were played in German.
     if (!I18N.ids.includes(s.settings && s.settings.language)) settings.language = 'de';
     const st = { ...base, ...s, settings };
