@@ -347,10 +347,13 @@ const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
 // Fonts are served locally from the @fontsource packages, so the game works without internet.
 app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource'), { maxAge: '30d', immutable: true }));
-app.get('/play', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'play.html')));
+// sendFile with a root: only the part below public/ is checked for dotfiles. The app may live
+// under a hidden folder (the Linux AppImage is mounted at /tmp/.mount_…), which would give 404.
+const PUBLIC_DIR = path.join(__dirname, 'public');
+app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
 app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address
-app.get(['/dash', '/admin'], (_req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get(['/dash', '/admin'], (_req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 
 function lanAddress() {
   const candidates = [];
