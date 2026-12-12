@@ -185,11 +185,14 @@
       const dead = VL.isDead(p, state);
       const isStart = p.id === state.startPlayerId;
       const others = state.players.filter((o) => o.id !== p.id);
+      // Opponent with two commanders: both values in the same chip ("3·5").
       const cmd = others.map((o) => {
-        const v = p.cmd[o.id] || 0;
+        const v1 = VL.cmdValue(p, o.id, 1);
+        const v2 = o.partner ? VL.cmdValue(p, o.id, 2) : 0;
         const oh = VL.colorHex(state, o.color);
-        return `<div class="cmd ${v ? 'has' : ''} ${v >= 21 ? 'lethal' : ''}" title="${t('tile.cmdFrom', { name: VL.esc(o.name) })}">
-          <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span><b>${v}</b>
+        const vals = o.partner ? `<b class="${v1 >= 21 ? 'lethal-v' : ''}">${v1}</b><i class="cmd-sep">·</i><b class="${v2 >= 21 ? 'lethal-v' : ''}">${v2}</b>` : `<b>${v1}</b>`;
+        return `<div class="cmd ${v1 || v2 ? 'has' : ''} ${v1 >= 21 || v2 >= 21 ? 'lethal' : ''}" title="${t(o.partner ? 'tile.cmdFrom2' : 'tile.cmdFrom', { name: VL.esc(o.name) })}">
+          <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span>${vals}
         </div>`;
       }).join('');
       let flash = '';
@@ -578,13 +581,16 @@
         return `<option value="${c.id}" ${c.id === p.color ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.colorName(c)}${taken ? t('taken') : ''}</option>`;
       }).join('');
       const others = state.players.filter((o) => o.id !== p.id);
-      const cmdRows = others.map((o) => `
+      const cmdStep = (o, n) => `
+          <button class="mini" data-cmd="${p.id}|${o.id}|-1|${n}">−</button>
+          <b>${o.partner ? `<small>${n}:</small>` : ''}${VL.cmdValue(p, o.id, n)}</b>
+          <button class="mini" data-cmd="${p.id}|${o.id}|1|${n}">+</button>`;
+      const cmdRows = `<label class="check partner-check"><input type="checkbox" data-partner="${p.id}" ${p.partner ? 'checked' : ''}> ${t('adm.partner', { name: VL.esc(p.name) })}</label>`
+        + others.map((o) => `
         <div class="cmd-edit">
           <span class="dot" style="background:${VL.colorHex(state, o.color)}"></span>
           <span class="cmd-from">${t('adm.cmdFrom', { name: VL.esc(o.name) })}</span>
-          <button class="mini" data-cmd="${p.id}|${o.id}|-1">−</button>
-          <b>${p.cmd[o.id] || 0}</b>
-          <button class="mini" data-cmd="${p.id}|${o.id}|1">+</button>
+          ${cmdStep(o, 1)}${o.partner ? `<span class="cmd-gap"></span>${cmdStep(o, 2)}` : ''}
         </div>`).join('');
       return `<div class="ap" style="--c:${hex}">
         <div class="ap-main">
@@ -637,8 +643,11 @@
       el.onblur = () => setTimeout(() => renderAdmin.pending && renderAdmin(), 0);
     });
     root.querySelectorAll('[data-cmd]').forEach((el) => {
-      const [id, fromId, d] = el.dataset.cmd.split('|');
-      el.onclick = () => send('admin:cmd', { id, fromId, delta: Number(d) });
+      const [id, fromId, d, slot] = el.dataset.cmd.split('|');
+      el.onclick = () => send('admin:cmd', { id, fromId, delta: Number(d), slot: Number(slot) });
+    });
+    root.querySelectorAll('[data-partner]').forEach((el) => {
+      el.onchange = () => send('admin:partner', { id: el.dataset.partner, on: el.checked });
     });
     root.querySelectorAll('[data-toggle]').forEach((el) => {
       el.onclick = () => { const id = el.dataset.toggle; openCmd.has(id) ? openCmd.delete(id) : openCmd.add(id); renderAdmin(); };

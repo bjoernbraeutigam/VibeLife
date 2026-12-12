@@ -124,6 +124,7 @@
       }
       return renderForm(null);
     }
+    syncPartnerToggles();
     if (state.phase === 'lobby') return editing ? renderForm(p) : renderWait(p);
     editing = false;
     renderGame(p);
@@ -273,23 +274,46 @@
     }).join('');
 
     const others = state.players.filter((o) => o.id !== p.id);
+    // An opponent with two commanders gets two compact counters in the same row.
     $('gCmd').innerHTML = others.length
       ? others.map((o) => {
-          const v = p.cmd[o.id] || 0;
           const oh = VL.colorHex(state, o.color);
-          return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">
-            <span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>
-            <button class="cbtn" data-from="${o.id}" data-d="-1">−</button>
-            <span class="cmd-val">${v}</span>
-            <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
-          </div>`;
+          const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>`;
+          if (!o.partner) {
+            const v = p.cmd[o.id] || 0;
+            return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}
+              <button class="cbtn" data-from="${o.id}" data-d="-1">−</button>
+              <span class="cmd-val">${v}</span>
+              <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
+            </div>`;
+          }
+          const step = (n) => {
+            const v = VL.cmdValue(p, o.id, n);
+            const label = VL.esc(t('game.cmdN', { n, name: o.name }));
+            return `<div class="cstep ${v >= 21 ? 'lethal' : ''}" role="group" aria-label="${label}">
+              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="-1">−</button>
+              <span class="cmd-val"><small>${n}</small>${v}</span>
+              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="1">+</button>
+            </div>`;
+          };
+          return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
         }).join('')
       : `<p class="cmd-hint">${t('game.noOpp')}</p>`;
     $('gCmd').querySelectorAll('.cbtn').forEach((b) => {
-      b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, delta: Number(b.dataset.d) }); };
+      b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
-    $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint');
+    $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
+      + (others.some((o) => o.partner) ? ' ' + t('game.cmdPartnerHint') : '');
   }
+
+  // "I play two commanders": in the lobby and during the game.
+  function syncPartnerToggles() {
+    const p = me();
+    document.querySelectorAll('.partner-toggle').forEach((el) => { el.checked = !!(p && p.partner); });
+  }
+  document.querySelectorAll('.partner-toggle').forEach((el) => {
+    el.onchange = () => { buzz(); socket.emit('player:partner', { on: el.checked }, () => {}); };
+  });
 
   // ---------- turns
   function renderTurn(p, win) {

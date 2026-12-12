@@ -55,7 +55,8 @@ dashboard. Players without a team play on their own.
 
 **Winning:** a team wins as soon as at least one member is still in the game and all opposing teams
 and solo players are eliminated. Without teams the last player with life left wins.
-A player is eliminated at 0 life or less, or with 21 commander damage from one opponent.
+A player is eliminated at 0 life or less, or with 21 commander damage from one opponent's commander
+(with two commanders each counts on its own).
 
 ## Table & turn order
 
@@ -92,7 +93,8 @@ Each player card shows the avatar with a connection ring (green: connected, red:
 
 - Change name, colour, avatar and team
 - Life with −5/−1/+1/+5 or typed in directly
-- **Commander ▼:** correct commander damage per opponent
+- **Commander ▼:** correct commander damage per opponent, and set whether the player plays two
+  commanders (partner)
 - **Reconnect:** see below
 - **✕:** remove the player
 

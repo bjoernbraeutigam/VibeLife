@@ -31,6 +31,10 @@ From top to bottom:
 - **Life** with −1/−5 (red) and +1/+5 (green).
 - **Commander damage received from:** −/+ per opponent. If the setting is on, commander damage also
   reduces life. At 21 damage from one opponent you are out.
+- **I play two commanders:** tick this (in the lobby or below the commander damage) if your deck has
+  two commanders (partner). The other players then count the damage from each of your commanders
+  separately: two small counters in the same row, 21 from one of them = out. Untick it to go back to
+  one; the damage counted for the second commander is then removed again.
 
 At 0 life or 21 commander damage **Eliminated** appears. Once the winner is decided, the phone shows
 them.
