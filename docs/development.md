@@ -12,6 +12,7 @@ public/
   index.html         Dashboard (/dash), console (/admin) and both together (/)
   display.js         Logic for dashboard and console (mode from the path)
   play.html, play.js Phone page (/play)
+  shared.js          Several players on one phone: splits /play into frames /play?seat=<n>
   i18n.js            Translations (English, German) and helpers, also used by the server
   common.js          Shared helpers (colours, winner, teams, table layout, timer), also used by the server
   avatars.js         16 avatars as SVG, also used by the server (valid IDs)

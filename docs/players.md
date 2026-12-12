@@ -39,6 +39,21 @@ From top to bottom:
 At 0 life or 21 commander damage **Eliminated** appears. Once the winner is decided, the phone shows
 them.
 
+## Several players on one phone
+
+Players without their own phone can share one with others (up to 4 players per phone):
+
+- **Add a seat:** before joining, or while waiting in the lobby, tap **+ Add another player on this device**.
+  The screen splits: each player gets their own area with their own name, colour, life and commander
+  damage. Seats facing the other side of the table are shown upside down; **⟲** in the corner of a seat
+  turns it.
+- **Compact view:** in a shared screen the life buttons sit in one row and the commander damage folds
+  away. Tap its heading to open it; the heading shows your highest commander damage.
+- **Remove a seat:** tap **Remove this seat from the device** on the join screen of that seat, or leave
+  the game from it. With only one seat left, the phone goes back to the normal view.
+- New seats can only join before the game starts, like any other player. Each seat stays signed in
+  after reloading, just like a phone of its own.
+
 ## Turn timer
 
 If the game master turned on the turn timer:

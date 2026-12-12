@@ -4,6 +4,7 @@
 @source "../public/play.html";
 @source "../public/play.js";
 @source "../public/dialog.js";
+@source "../public/shared.js";
 
 @layer base {
   :root { --c: #3a3f52; }
@@ -174,3 +175,63 @@
 
 @keyframes down { 0% { transform: scale(0.88); color: #fff; text-shadow: 0 0 0.3em #ff2a1a, 0 0 0.6em #b3261e; } }
 @keyframes up { 0% { transform: scale(1.12); color: #fff; text-shadow: 0 0 0.3em #3fcf78, 0 0 0.6em #1f8a4c; } }
+
+/* Unlayered like the landscape rules above, so the compact seat wins over them. */
+/* ================================================================ shared device */
+/* split screen: one frame per seat, top row turned around */
+.shared { @apply fixed inset-0 grid grid-cols-2 grid-rows-2 gap-[3px]; background: var(--color-gold-700); }
+.shared[data-n="2"] { @apply grid-cols-1; }
+.shared iframe { @apply block size-full border-0; background: var(--color-abyss-950); }
+.shared iframe.rot { transform: rotate(180deg); }
+.shared iframe.wide { grid-column: span 2; }
+
+.frame-only { display: none !important; }
+body.in-frame .frame-only { display: revert !important; }
+.flip-btn {
+  @apply fixed right-1.5 bottom-1.5 z-30 size-8 rounded-full border border-gold-700 p-0 text-[1.05rem] leading-none text-gold-200 opacity-70;
+  background: rgb(10 12 19 / 0.85);
+}
+
+/* compact seat */
+body.in-frame .screen { padding: 0.6rem 0.6rem 2.6rem; }
+body.in-frame label:has(.awake-toggle) { display: none; }
+body.in-frame .center { @apply gap-2.5; }
+body.in-frame .center h1 { @apply text-[1.3rem]; }
+body.in-frame .form { @apply gap-3.5; }
+body.in-frame .form h1 { @apply mt-1 text-[1.45rem]; }
+body.in-frame .form h1::after { @apply mt-2; }
+body.in-frame #nameInput { @apply py-2.5 text-lg; }
+body.in-frame .palette, body.in-frame .avatar-grid { @apply gap-2; }
+body.in-frame .big-btn { @apply py-3; }
+body.in-frame .me-card { @apply p-2; }
+body.in-frame .me-av { @apply mb-2 size-20; }
+body.in-frame .me-name { @apply text-[1.6rem]; }
+body.in-frame .row { @apply mt-1; }
+
+body.in-frame .game { @apply gap-2; }
+body.in-frame #gOverview { display: none; } /* the dashboard shows everyone */
+body.in-frame .g-name { @apply gap-2 text-base; }
+body.in-frame .g-av { @apply size-7; }
+body.in-frame .g-start { @apply px-2 py-0.5 text-[0.7rem]; }
+body.in-frame .g-turn { @apply gap-1.5 px-3 py-2; }
+body.in-frame .t-timer { @apply text-[1.2rem]; }
+body.in-frame .end-btn { @apply py-2.5 text-base; }
+body.in-frame .g-win, body.in-frame .g-dead { @apply p-1.5 text-[0.95rem]; }
+/* life with the buttons on both sides */
+body.in-frame .life-area { @apply items-stretch gap-1.5; grid-template-columns: 1fr 1fr 1.7fr 1fr 1fr; grid-template-areas: "m5 m1 life p1 p5"; }
+body.in-frame .lbtn { @apply min-h-[4.2rem] rounded-xl py-0 text-[1.3rem]; height: auto; }
+body.in-frame .g-life { @apply self-center; font-size: min(17vw, 26dvh); }
+@media (max-width: 330px) {
+  body.in-frame .life-area { grid-template-columns: 1fr 1fr; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
+  body.in-frame .lbtn { @apply min-h-[3rem]; }
+  body.in-frame .g-life { font-size: min(30vw, 18dvh); }
+}
+/* commander damage folds up; the title shows the highest value */
+body.in-frame .cmd-panel { @apply px-3 py-2.5; }
+body.in-frame .cmd-panel h2 { @apply m-0 flex cursor-pointer items-center gap-1; }
+body.in-frame .cmd-panel h2::after { content: "▾"; @apply ml-auto text-[0.9rem]; }
+body.in-frame .cmd-panel.open h2 { @apply mb-2.5; }
+body.in-frame .cmd-panel.open h2::after { content: "▴"; }
+body.in-frame .cmd-panel:not(.open) > :not(h2) { display: none; }
+.cmd-max { @apply whitespace-nowrap text-mist-300; }
+.cmd-max.lethal { @apply text-blood-300; }
