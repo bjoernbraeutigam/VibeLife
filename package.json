@@ -1,6 +1,6 @@
 {
   "name": "vibelife",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "description": "Life tracker for Commander games with phone sign-in via QR code",
   "main": "server.js",
   "scripts": {
