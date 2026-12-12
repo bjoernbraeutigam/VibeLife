@@ -1,13 +1,13 @@
-// Packs the built app for release: a DMG on macOS, a portable archive
-// (unpack and start, no installer) on Windows and Linux.
+// Packs the built app for release (no installer anywhere):
 //
-//   macOS    VibeLife-<version>-macos-arm64.dmg     VibeLife.app + link to Applications
-//   Windows  VibeLife-<version>-windows-x64.zip     VibeLife\VibeLife.cmd starts bin\launcher.exe
-//   Linux    VibeLife-<version>-linux-x64.tar.gz    VibeLife/VibeLife.sh starts bin/launcher
+//   macOS    VibeLife-<version>-macos-arm64.dmg      VibeLife.app + link to Applications
+//   Windows  VibeLife-<version>-windows-x64.zip      VibeLife\VibeLife.cmd starts bin\launcher.exe
+//   Linux    VibeLife-<version>-linux-x64.AppImage   single file; AppRun starts bin/launcher
 //
 // Usage: node scripts/portable.mjs [stable|dev]   (after `hutch electrobun build`)
+// Linux needs appimagetool (https://github.com/AppImage/appimagetool) on the PATH or in $APPIMAGETOOL.
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,12 +67,37 @@ if (os === 'macos') {
   // Windows 10+ ships bsdtar, which writes zip files with -a.
   execFileSync('tar', ['-a', '-c', '-f', out, '-C', buildDir, app], { stdio: 'inherit' });
 } else if (os === 'linux') {
+  // AppImage: AppDir with the app folder, AppRun, a .desktop entry and the icon.
   const launcher = findLauncher('launcher');
-  const script = join(appDir, 'VibeLife.sh');
-  writeFileSync(script, `#!/bin/sh\ncd "$(dirname "$(readlink -f "$0")")" && exec ./${launcher} "$@"\n`);
-  chmodSync(script, 0o755);
-  out = join(outDir, `${base}.tar.gz`);
-  execFileSync('tar', ['-czf', out, '-C', buildDir, app], { stdio: 'inherit' });
+  const stage = mkdtempSync(join(tmpdir(), 'vibelife-appimage-'));
+  const appImageDir = join(stage, 'VibeLife.AppDir');
+  mkdirSync(appImageDir);
+  cpSync(appDir, join(appImageDir, app), { recursive: true, verbatimSymlinks: true });
+  const appRun = join(appImageDir, 'AppRun');
+  writeFileSync(appRun, `#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\ncd "$HERE/${app}" && exec ./${launcher} "$@"\n`);
+  chmodSync(appRun, 0o755);
+  writeFileSync(join(appImageDir, 'vibelife.desktop'), [
+    '[Desktop Entry]',
+    'Type=Application',
+    'Name=VibeLife',
+    'Comment=Life counter for Commander games',
+    'Exec=VibeLife',
+    'Icon=vibelife',
+    'Categories=Game;',
+    'Terminal=false',
+    '',
+  ].join('\n'));
+  copyFileSync(join(desktop, 'assets', 'icon.png'), join(appImageDir, 'vibelife.png'));
+  symlinkSync('vibelife.png', join(appImageDir, '.DirIcon'));
+  out = join(outDir, `${base}.AppImage`);
+  const tool = process.env.APPIMAGETOOL || 'appimagetool';
+  // APPIMAGE_EXTRACT_AND_RUN: appimagetool is itself an AppImage; this way it runs without FUSE (CI).
+  execFileSync(tool, ['--no-appstream', appImageDir, out], {
+    stdio: 'inherit',
+    env: { ...process.env, ARCH: arch === 'arm64' ? 'aarch64' : 'x86_64', APPIMAGE_EXTRACT_AND_RUN: '1' },
+  });
+  chmodSync(out, 0o755);
+  rmSync(stage, { recursive: true, force: true });
 } else {
   throw new Error(`Unknown platform in ${target}`);
 }

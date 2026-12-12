@@ -7,22 +7,25 @@ ships its own Bun runtime and shows the game master console in the operating sys
 
 ## Download and start
 
-On Windows and Linux the app is portable: there is no installer, you unpack it and start it. On
-macOS it comes as a DMG as usual. The finished packages are under
-**Releases** on GitHub (for every version tag `v*`). Individual builds are also available as
-artifacts of the **Desktop app** workflow under **Actions**.
+There is no installer: on Windows you unpack the ZIP and start it, on Linux the app is a single
+AppImage file, on macOS it comes as a DMG as usual. The finished packages are under
+**Releases** on GitHub (for releases built from a version tag `v*`). Individual builds are also
+available as artifacts of the **Desktop app** workflow under **Actions**.
 
 | System | File | Start |
 |--------|------|-------|
 | macOS 14+ (Apple Silicon) | `VibeLife-<version>-macos-arm64.dmg` | Open the DMG, drag VibeLife to **Applications** |
 | Windows 11 (x64) | `VibeLife-<version>-windows-x64.zip` | Unzip, open the `VibeLife` folder, double-click `VibeLife.cmd` |
-| Linux (Ubuntu 24.04+, x64) | `VibeLife-<version>-linux-x64.tar.gz` | Extract, run `VibeLife/VibeLife.sh` |
+| Linux (Ubuntu 24.04+, x64) | `VibeLife-<version>-linux-x64.AppImage` | Make it executable (`chmod +x VibeLife-*.AppImage`, or in the file manager: Properties → Allow executing as program), then double-click it |
 
-On Windows and Linux: to update, replace the unpacked folder with the new version; to remove
-VibeLife, delete it (and the [data folder](#data) if you want). There are no Start menu entries or
-shortcuts. On Windows (and
-possibly Linux) the app unpacks its files into the user folder on the first start, so that start
-takes a little longer.
+To update, replace the unpacked folder (Windows) or the AppImage file (Linux) with the new version;
+to remove VibeLife, delete it (and the [data folder](#data) if you want). There are no Start menu
+entries or shortcuts. On Windows the app unpacks its files into the user folder on the first
+start, so that start takes a little longer.
+
+If the AppImage does not start because FUSE is missing, start it with
+`./VibeLife-<version>-linux-x64.AppImage --appimage-extract-and-run` (or install FUSE:
+`sudo apt install fuse3`).
 
 Linux needs these system libraries:
 
@@ -41,8 +44,8 @@ sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librs
 > If macOS says the app is **damaged**, it comes from a build before v0.0.2. The terminal command
 > above helps there too.
 >
-> Up to v0.0.4, Windows and Linux got installers (Setup). The data folder is the same, so the
-> portable version picks up the game state and PIN.
+> Up to v0.0.4, Windows and Linux got installers (Setup), up to v0.0.5 Linux got a tar.gz archive.
+> The data folder is the same, so newer packages pick up the game state and PIN.
 
 ## Usage
 
@@ -102,18 +105,19 @@ npm run desktop:build
 This copies the server with its dependencies to `desktop/stage/server` and builds the app into
 `desktop/build/stable-…/`. On macOS `desktop/scripts/mac-sign.sh` then signs the app ad hoc; without
 this signature macOS considers the downloaded app damaged. Finally `desktop/scripts/portable.mjs`
-packs the release package into `desktop/portable/`: the DMG on macOS, the portable archive on
-Windows and Linux. (Electrobun's own packages in `desktop/artifacts/` are not used.)
+packs the release package into `desktop/portable/`: the DMG on macOS, the portable ZIP on Windows,
+the AppImage on Linux (needs [appimagetool](https://github.com/AppImage/appimagetool) on the `PATH`
+or in `APPIMAGETOOL`). (Electrobun's own packages in `desktop/artifacts/` are not used.)
 `npm run desktop:dev` builds a developer version (`VibeLife-dev`, its own data folder `…/dev`) with
 console output.
 
 A build always targets the system it runs on. For all three systems the GitHub workflow
-[`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml) takes care of it: it runs on pull
-requests that change the server or the app, manually (**Run workflow**) and on tags `v*`. For tags it
-also creates a GitHub release with these packages:
+[`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml) takes care of it. It only runs
+when started by hand: **Actions → Desktop app → Run workflow**. Started on a version tag (choose the
+tag under **Use workflow from**), it also creates a GitHub release with these packages:
 
 ```bash
-git tag v1.0.0 && git push origin v1.0.0
+git tag v1.0.0 && git push origin v1.0.0   # then run the workflow on the tag v1.0.0
 ```
 
 ### Structure
@@ -124,7 +128,7 @@ git tag v1.0.0 && git push origin v1.0.0
 | `desktop/electrobun.config.ts` | Name, identifier, version (from the `package.json` in the project folder), icons |
 | `desktop/scripts/stage.mjs` | Copies `server.js`, `public/` and the production dependencies |
 | `desktop/scripts/mac-sign.sh` | Signs the macOS app ad hoc |
-| `desktop/scripts/portable.mjs` | Packs the built app: DMG on macOS, portable ZIP/tar.gz with a start script on Windows and Linux |
+| `desktop/scripts/portable.mjs` | Packs the built app: DMG on macOS, portable ZIP with a start script on Windows, AppImage on Linux |
 | `desktop/hutch.config.ts`, `hutch.lock` | Pinned versions of Hutch and Electrobun |
 | `desktop/assets/` | App icon (`icon.svg` is the source) and tray icons |
 

@@ -1,8 +1,8 @@
 name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
-# Each OS builds on its own runner and uploads a DMG (macOS) or a portable archive
-# (Windows, Linux; no installer).
+# Each OS builds on its own runner and uploads a DMG (macOS), a portable ZIP (Windows)
+# or an AppImage (Linux); no installers.
 # Runs only when started by hand (Actions → Desktop app → Run workflow).
 # Started on a tag v* ("Use workflow from" → the tag), it also publishes a GitHub release.
 on:
@@ -10,6 +10,8 @@ on:
 
 env:
   HUTCH_VERSION: 0.31.0
+  APPIMAGETOOL_VERSION: 1.9.1
+  APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
   HUTCH_NO_UPDATE_CHECK: '1'
 
 jobs:
@@ -40,6 +42,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libpipewire-0.3-dev librsvg2-dev
+
+      - name: Install appimagetool (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o "$HOME/.local/bin/appimagetool" "https://github.com/AppImage/appimagetool/releases/download/$APPIMAGETOOL_VERSION/appimagetool-x86_64.AppImage"
+          echo "$APPIMAGETOOL_SHA256  $HOME/.local/bin/appimagetool" | sha256sum -c -
+          chmod +x "$HOME/.local/bin/appimagetool"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install Hutch (macOS/Linux)
         if: runner.os != 'Windows'
