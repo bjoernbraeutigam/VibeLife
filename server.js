@@ -89,7 +89,7 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en', seatsPerDevice: 1 },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -177,6 +177,12 @@ function pinFailed(addr) {
   pinFails.set(addr, f);
 }
 
+// Players per phone: 1 (default) up to 4 for a shared device (/play table view).
+// (function declaration: loadState runs before the rest of this file)
+function seatsPerDevice(n) {
+  return Math.min(4, Math.max(1, Math.floor(Number(n)) || 1));
+}
+
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
@@ -186,6 +192,7 @@ function loadState() {
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     settings.sharedLife = !!settings.sharedLife;
+    settings.seatsPerDevice = seatsPerDevice(settings.seatsPerDevice);
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
@@ -610,6 +617,31 @@ function writeLog(line) {
   }
 }
 
+// Server events (start, new or restored session) with the server version.
+function logEvent(text) {
+  writeLog(`${new Date().toISOString()} server ${text} (server v${VERSION}, Node ${process.version})`);
+}
+
+// The end of the current log file for the console's "View log" (at most maxBytes, whole lines).
+function readLogTail(maxBytes = 200 * 1024) {
+  try {
+    const size = fs.statSync(LOG_FILE).size;
+    const start = Math.max(0, size - maxBytes);
+    const fd = fs.openSync(LOG_FILE, 'r');
+    try {
+      const buf = Buffer.alloc(size - start);
+      fs.readSync(fd, buf, 0, buf.length, start);
+      let text = buf.toString('utf8');
+      if (start > 0) text = text.slice(text.indexOf('\n') + 1); // drop the cut first line
+      return { text, file: LOG_FILE, cut: start > 0 };
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return { text: '', file: LOG_FILE, cut: false };
+  }
+}
+
 const shortIp = (a) => String(a || '?').replace(/^::ffff:/, '');
 
 function clientIp(socket) {
@@ -703,7 +735,12 @@ io.on('connection', (socket) => {
     if (++events > EVENTS_PER_SECOND) { dropped++; return; } // no answer, the client retries or ignores it
     next();
   });
-  writeLog(`${new Date().toISOString()} ${clientIp(socket)} connected (${String(socket.handshake.headers['user-agent'] || '').slice(0, 100)})`);
+  // The page reports the version of the files it loaded, so old cached pages show up in the log.
+  const auth = socket.handshake.auth || {};
+  // Empty on a browser's first visit: its files are then fresh from this server.
+  const v = typeof auth.v === 'string' ? auth.v.slice(0, 20) : '';
+  const client = v ? `client v${v}` : 'client first visit';
+  writeLog(`${new Date().toISOString()} ${clientIp(socket)} connected (${client}, server v${VERSION}; ${String(socket.handshake.headers['user-agent'] || '').slice(0, 100)})`);
 
   socket.emit('state', publicState());
 
@@ -905,11 +942,18 @@ io.on('connection', (socket) => {
     });
   };
 
+  // "View log" in the console: the end of the action log (admin only; it holds IP addresses).
+  socket.on('admin:log', (_data, cb) => {
+    if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
+    ack(cb, { ok: true, ...readLogTail() });
+  });
+
   // After a restart: continue the saved session or start a new one (keeping the settings).
   adminOn('admin:restore', ({ restore }) => {
     if (!pendingRestore) return 'err.nothingToRestore';
     state = restore ? pendingRestore.state : newSession(pendingRestore.state);
     pendingRestore = null;
+    logEvent(restore ? 'session restored' : 'new session started');
     sockets.clear();
     claims.clear();
     // Phones log in again: into their old seat, or onto the join screen of the new session.
@@ -935,6 +979,7 @@ io.on('connection', (socket) => {
   });
 
   adminOn('admin:resetAll', () => {
+    logEvent('new session started (reset)');
     const settings = state.settings;
     const round = state.round;
     const shape = state.table.shape;
@@ -1092,7 +1137,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language, seatsPerDevice: seats }) => {
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1135,6 +1180,7 @@ io.on('connection', (socket) => {
     if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (animations !== undefined) state.settings.animations = !!animations;
+    if (seats !== undefined) state.settings.seatsPerDevice = seatsPerDevice(seats);
   });
 
   socket.on('disconnect', () => {
@@ -1190,6 +1236,7 @@ function openBrowser(url) {
 }
 
 server.listen(PORT, () => {
+  logEvent(pendingRestore ? 'started, saved session waits for the game master' : 'started, new session');
   if (pendingRestore) {
     const r = pendingRestore.state;
     console.log(`Saved session found (${r.players.length} player${r.players.length === 1 ? '' : 's'}, ${r.phase === 'running' ? 'game in progress' : 'lobby'}).`);

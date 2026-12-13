@@ -240,6 +240,14 @@
   .adm-field > span { @apply font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
   .adm-field input[type=number] { @apply w-24; }
   .check { @apply flex cursor-pointer items-center gap-3; }
+  .log-view { @apply mt-4 text-[0.85rem]; }
+  .log-view summary { @apply cursor-pointer font-heading font-bold text-gold-300; }
+  .log-bar { @apply my-2 flex items-center gap-3; }
+  .log-file { @apply min-w-0 flex-1 truncate font-mono text-[0.75rem] text-mist-500; }
+  .log-text {
+    @apply m-0 max-h-[50vh] overflow-auto rounded-lg border border-gold-800 p-3 font-mono text-[0.72rem] leading-snug whitespace-pre text-mist-300;
+    background: rgb(3 4 7 / 0.8);
+  }
   .adm-danger {
     @apply mt-9 flex flex-wrap items-center justify-between gap-4 rounded-rune border border-blood-500/60 px-4 py-3.5;
     background: linear-gradient(180deg, rgb(110 20 16 / 0.25), rgb(42 10 9 / 0.45));

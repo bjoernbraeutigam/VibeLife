@@ -125,6 +125,10 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   const gm = await console_();
   const p = await phone('shared');
   await join(p, 'Anna');
+  // One player per phone is the default: no way to add a second one.
+  assert.equal(await p.isVisible('#waitScreen .seat-add'), false);
+  await gm.selectOption('#setSeats', '4');
+  await p.waitForSelector('#waitScreen .seat-add:not(.hidden)');
   // Anna adds a second player: /play becomes the table, the new seat joins on its own page.
   await p.click('#waitScreen .seat-add');
   await p.waitForSelector('#joinScreen:not(.hidden)');
@@ -199,6 +203,9 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   assert.match(await p.getAttribute('#dashUrl a', 'href'), /\/dash$/);
   assert.equal(await p.getAttribute('#dashUrl a', 'target'), '_blank');
   assert.match(await p.getAttribute('#consoleJoinUrl a', 'href'), /\/play$/);
+  // "View log" loads the action log when opened.
+  await p.click('#logView summary');
+  await p.waitForFunction(() => /admin:auth/.test(document.querySelector('#logText').textContent));
   const dash = await page('dashboard');
   await dash.goto(srv.url + '/dash');
   assert.equal(await dash.isVisible('.ci-help'), false, 'no hint on the dashboard');

@@ -31,6 +31,10 @@ At the top: dashboard address and connection status, the player QR code, the gam
 
 - **Language**: English or German, for all devices at once.
 - **Animations** on the dashboard (default on).
+- **Players per phone**: 1 (default) to 4; more than 1 allows a shared phone (see below).
+
+**View log** at the bottom of the console shows the end of the action log (see [setup.md](setup.md#action-log)).
+- **Players per phone**: 1 (default) to 4; more than one lets players share a phone (table view).
 
 **Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
 per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring
@@ -65,8 +69,9 @@ The login is stored on the device and survives reloads and lost connections. New
 join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,
 which can pause music).
 
-**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby), up to
-4 players. Each new player joins on their own page in full size; afterwards `/play` shows the
+**Sharing a phone**: off by default (one player per phone). The game master allows it under
+*System settings → Players per phone* (up to 4); then **+ Add another player on this device**
+(before joining or in the lobby) adds players. Each new player joins on their own page in full size; afterwards `/play` shows the
 **table**: one panel per player (2 halves, 3–4 quarters), each with its own login, life buttons and
 **⚔ Commander** (opens the commander damage inside the panel). All panels start upright; **⟲** turns
 one for a player sitting opposite. **Leave** in a panel, or **Remove this seat from the device**,

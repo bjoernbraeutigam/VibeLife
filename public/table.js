@@ -51,7 +51,7 @@
       body: el.querySelector('.seat-body'),
       ov: el.querySelector('.seat-ov'),
       tokenKey: VLShared.tokenFor(id),
-      socket: io({ forceNew: true }),
+      socket: io({ forceNew: true, auth: { v: VL.clientVersion() } }),
       myId: null, helloDone: false, restore: false,
       mode: '', lastLife: null, wasMyTurn: false,
       cmdOpen: false, ask: null, notice: null,
@@ -340,7 +340,7 @@
     if (id) location.href = `/play?seat=${enc(id)}`;
   };
   function renderBar() {
-    bar.querySelector('[data-bar="add"]').classList.toggle('hidden', !VLShared.canAdd());
+    bar.querySelector('[data-bar="add"]').classList.toggle('hidden', !state || !VLShared.canAdd(state.settings.seatsPerDevice || 1));
     VLPwa.sync();
     // Only in the lobby: during the game the middle of the screen belongs to the panels.
     const lobby = !!state && state.phase === 'lobby';

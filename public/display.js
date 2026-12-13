@@ -11,7 +11,7 @@
   const t = I18N.t;
   const setTitle = () => { document.title = t(MODE === 'admin' ? 'title.admin' : 'title.dash'); };
   setTitle();
-  const socket = io();
+  const socket = io({ auth: { v: VL.clientVersion() } });
   let state = null;
   let lastRound = null;
   let isAdmin = false;
@@ -28,6 +28,15 @@
     a.rel = 'noopener';
     a.textContent = url;
     el.replaceChildren(a);
+  }
+  // "View log": the end of the action log, newest lines at the bottom.
+  function loadLog() {
+    socket.emit('admin:log', {}, (r) => {
+      if (!r || !r.ok) { $('logText').textContent = I18N.err(r || {}); return; }
+      $('logFile').textContent = r.file + (r.cut ? ` · ${t('log.cut')}` : '');
+      $('logText').textContent = r.text || t('log.empty');
+      $('logText').scrollTop = $('logText').scrollHeight;
+    });
   }
   async function loadQr() {
     try {
@@ -568,6 +577,8 @@
       socket.emit('admin:auth', { pin: '' });
       renderAdmin();
     };
+    $('logRefresh').onclick = loadLog;
+    $('logView').ontoggle = () => { if ($('logView').open) loadLog(); };
     $('resetAllBtn').onclick = () => send('admin:resetAll', {}, { text: t('reset.q'), ok: t('reset.btn') });
 
     $('setFormat').innerHTML = state.formats
@@ -586,6 +597,11 @@
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setAnim').checked = state.settings.animations !== false;
     $('setAnim').onchange = (e) => send('admin:settings', { animations: e.target.checked });
+    // More than one: players can share a phone (/play becomes the table view).
+    const seats = state.settings.seatsPerDevice || 1;
+    $('setSeats').innerHTML = [1, 2, 3, 4]
+      .map((n) => `<option value="${n}" ${n === seats ? 'selected' : ''}>${n === 1 ? t('set.seats1') : n}</option>`).join('');
+    $('setSeats').onchange = (e) => send('admin:settings', { seatsPerDevice: Number(e.target.value) });
     const tt = state.settings.turnTimer;
     $('setTimer').value = tt === null || tt === undefined ? '' : String(tt);
     $('setTimer').onchange = (e) => send('admin:settings', { turnTimer: e.target.value === '' ? null : Number(e.target.value) });

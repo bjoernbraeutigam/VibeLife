@@ -67,7 +67,8 @@ whole team loses.
 
 ## One phone, several players
 
-Not everyone brought a phone? Tap **+ Add another player on this device**: each player joins on
+Not everyone brought a phone? Allow it in the console (*Players per phone*, default 1), then tap
+**+ Add another player on this device**: each player joins on
 their own page, then the phone becomes a table with one panel per player – life buttons, commander
 damage and turn in each panel, **⟲** turns a panel for the player sitting opposite. Works best with
 VibeLife installed as an app (**📲 Install as app**, on iPhone *Share → Add to Home Screen*), as it

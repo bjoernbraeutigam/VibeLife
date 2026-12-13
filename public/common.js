@@ -28,6 +28,10 @@ const VL = {
     return p.cmd[n === 2 ? `${fromId}:2` : fromId] || 0;
   },
   // ---------- updates
+  // Version of the files this browser last loaded (sent to the server for the action log).
+  clientVersion() {
+    try { return localStorage.getItem('vl-version') || ''; } catch { return ''; }
+  },
   // Every state carries the server version. A page whose files come from another version (an update,
   // or the browser cache) fetches its files again past the cache and reloads – once per version.
   checkVersion(version) {

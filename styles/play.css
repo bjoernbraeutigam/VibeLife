@@ -192,6 +192,7 @@ body.seat-page .screen { min-height: calc(100dvh - 3rem); }
 .seat-only { display: none !important; }
 body.seat-page .seat-only { display: revert !important; }
 .pwa-hint { @apply max-w-md text-center text-[0.85rem]; }
+body.one-seat .pwa-hint { display: none !important; }
 .pwa-row { @apply flex flex-wrap justify-center gap-x-4; }
 .pwa-row:not(:has(> :not(.hidden))) { display: none; }
 
