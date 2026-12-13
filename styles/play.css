@@ -5,6 +5,7 @@
 @source "../public/play.js";
 @source "../public/dialog.js";
 @source "../public/shared.js";
+@source "../public/table.js";
 
 @layer base {
   :root { --c: #3a3f52; }
@@ -178,60 +179,112 @@
 
 /* Unlayered like the landscape rules above, so the compact seat wins over them. */
 /* ================================================================ shared device */
-/* split screen: one frame per seat; ⟲ turns a seat around */
-.shared { @apply fixed inset-0 grid grid-cols-2 grid-rows-2 gap-[3px]; background: var(--color-gold-700); }
-.shared[data-n="2"] { @apply grid-cols-1; }
-.shared iframe { @apply block size-full border-0; background: var(--color-abyss-950); }
-.shared iframe.rot { transform: rotate(180deg); }
-.shared iframe.wide { grid-column: span 2; }
+/* the unlayered rules below set display; .hidden must still win */
+.hidden { display: none !important; }
+/* seat page (/play?seat=…): which seat, back to the table */
+.seat-bar {
+  @apply sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-gold-700 px-4 pb-2 text-[0.9rem] text-gold-200;
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+  background: rgb(10 12 19 / 0.92);
+}
+.seat-bar a { @apply text-mist-300 underline decoration-gold-700 underline-offset-4; }
+body.seat-page .screen { min-height: calc(100dvh - 3rem); }
+.seat-only { display: none !important; }
+body.seat-page .seat-only { display: revert !important; }
+.pwa-hint { @apply max-w-md text-center text-[0.85rem]; }
+.pwa-row { @apply flex flex-wrap justify-center gap-x-4; }
+.pwa-row:not(:has(> :not(.hidden))) { display: none; }
 
-.frame-only { display: none !important; }
-body.in-frame .frame-only { display: revert !important; }
-.flip-btn {
-  @apply fixed right-1.5 bottom-1.5 z-30 size-8 rounded-full border border-gold-700 p-0 text-[1.05rem] leading-none text-gold-200 opacity-70;
+/* the table: one panel per seat, 2 halves or 3–4 quarters; gold lines between them */
+.table {
+  @apply fixed inset-0 grid gap-[3px];
+  grid-template-columns: 1fr; grid-template-rows: 1fr 1fr;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: linear-gradient(var(--color-gold-700), var(--color-gold-700)) content-box, var(--color-abyss-950);
+}
+.table[data-n="3"], .table[data-n="4"] { grid-template-columns: 1fr 1fr; }
+.table[data-n="3"] > .seat:first-child { grid-column: span 2; }
+@media (orientation: landscape) {
+  .table[data-n="2"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+}
+.seat { @apply relative min-h-0 min-w-0 overflow-hidden; container-type: size; background-color: var(--color-abyss-950); }
+.seat-in { @apply absolute inset-0 flex flex-col p-2; }
+.seat.rot .seat-in { transform: rotate(180deg); }
+.seat-body { @apply flex min-h-0 flex-1 flex-col gap-1.5; }
+.seat-flip {
+  @apply absolute z-10 size-8 rounded-full border border-gold-700 p-0 text-[1.05rem] leading-none text-gold-200 opacity-80;
   background: rgb(10 12 19 / 0.85);
 }
+/* ⟲ in the panel's outer corner (table.js sets data-corner); the content keeps clear of it */
+.seat[data-corner="tl"] .seat-flip { @apply top-1.5 left-1.5; }
+.seat[data-corner="tr"] .seat-flip { @apply top-1.5 right-1.5; }
+.seat[data-corner="bl"] .seat-flip { @apply bottom-1.5 left-1.5; }
+.seat[data-corner="br"] .seat-flip { @apply right-1.5 bottom-1.5; }
+.seat[data-corner="tl"] .s-head { @apply pr-0 pl-9; }
+.seat[data-corner^="b"] .s-head { @apply pr-0; }
+.seat[data-corner="bl"] .s-cmd { @apply pl-11; }
+.seat[data-corner="br"] .s-cmd { @apply pr-11; }
+.seat-center { @apply flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto px-2 text-center; -webkit-overflow-scrolling: touch; }
+.seat-center > :first-child { margin-top: auto; }
+.seat-center > :last-child { margin-bottom: auto; }
+.seat-center h2 { @apply m-0 gilded font-heading text-[1.35rem] leading-tight; }
+.seat-center p { @apply m-0 leading-snug; }
+.seat-center .big-btn { @apply px-8 py-3; }
+.seat-center .btn:not(.big-btn) { @apply px-3.5 py-2 text-[0.95rem]; }
+.seat-center .awake-opt { @apply py-1; }
+.seat-av { @apply size-[min(5.5rem,20cqh)] shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 3px var(--color-abyss-950), 0 0 0 5px var(--color-gold-300); }
+.seat-av svg { @apply block size-full; }
+.seat-name { @apply max-w-full truncate font-heading text-[clamp(1.1rem,8cqw,1.5rem)] font-black text-mist-50; }
+.seat-row { @apply flex flex-wrap justify-center gap-2.5; }
+.seat-tip { @apply text-[0.85rem]; }
 
-/* compact seat */
-body.in-frame .screen { padding: 0.6rem 0.6rem 2.6rem; }
-body.in-frame label:has(.awake-toggle) { display: none; }
-body.in-frame .center { @apply gap-2.5; }
-body.in-frame .center h1 { @apply text-[1.3rem]; }
-body.in-frame .form { @apply gap-3.5; }
-body.in-frame .form h1 { @apply mt-1 text-[1.45rem]; }
-body.in-frame .form h1::after { @apply mt-2; }
-body.in-frame #nameInput { @apply py-2.5 text-lg; }
-body.in-frame .palette, body.in-frame .avatar-grid { @apply gap-2; }
-body.in-frame .big-btn { @apply py-3; }
-body.in-frame .me-card { @apply p-2; }
-body.in-frame .me-av { @apply mb-2 size-20; }
-body.in-frame .me-name { @apply text-[1.6rem]; }
-body.in-frame .row { @apply mt-1; }
-
-body.in-frame .game { @apply gap-2; }
-body.in-frame #gOverview { display: none; } /* the dashboard shows everyone */
-body.in-frame .g-name { @apply gap-2 text-base; }
-body.in-frame .g-av { @apply size-7; }
-body.in-frame .g-start { @apply px-2 py-0.5 text-[0.7rem]; }
-body.in-frame .g-turn { @apply gap-1.5 px-3 py-2; }
-body.in-frame .t-timer { @apply text-[1.2rem]; }
-body.in-frame .end-btn { @apply py-2.5 text-base; }
-body.in-frame .g-win, body.in-frame .g-dead { @apply p-1.5 text-[0.95rem]; }
-/* life with the buttons on both sides */
-body.in-frame .life-area { @apply items-stretch gap-1.5; grid-template-columns: 1fr 1fr 1.7fr 1fr 1fr; grid-template-areas: "m5 m1 life p1 p5"; }
-body.in-frame .lbtn { @apply min-h-[4.2rem] rounded-xl py-0 text-[1.3rem]; height: auto; }
-body.in-frame .g-life { @apply self-center; font-size: min(17vw, 26dvh); }
-@media (max-width: 330px) {
-  body.in-frame .life-area { grid-template-columns: 1fr 1fr; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
-  body.in-frame .lbtn { @apply min-h-[3rem]; }
-  body.in-frame .g-life { font-size: min(30vw, 18dvh); }
+/* game panel */
+.s-head { @apply flex min-w-0 items-center gap-2 pr-9 font-heading text-[clamp(0.95rem,7cqmin,1.3rem)] font-bold text-mist-50; }
+.s-head .g-av { @apply size-[1.7em]; }
+.s-name { @apply min-w-0 truncate; }
+.s-star { @apply text-gold-300; }
+.s-turn { @apply plate flex flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-1.5 text-[0.9rem]; }
+.s-turn.mine { @apply border-gold-300; box-shadow: 0 0 0 1px var(--color-gold-300), 0 0 16px rgb(224 189 98 / 0.35); }
+.s-turn .t-label { @apply flex-1; }
+.s-turn .t-timer { @apply text-[1.15rem]; }
+.s-end { @apply w-full py-2; }
+.s-life { @apply grid min-h-0 flex-1 items-stretch gap-1.5; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; grid-template-areas: "m5 m1 life p1 p5"; }
+.s-life .lbtn { @apply h-auto min-h-0 rounded-xl py-0 text-[clamp(1rem,8cqmin,1.8rem)]; }
+.s-life .g-life { @apply self-center; font-size: min(38cqh, 19cqw); }
+@container (max-width: 300px) {
+  .s-life { grid-template-columns: 1fr 1fr; grid-template-rows: 1.4fr 1fr 1fr; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
+  .s-life .g-life { font-size: min(22cqh, 34cqw); }
 }
-/* commander damage folds up; the title shows the highest value */
-body.in-frame .cmd-panel { @apply px-3 py-2.5; }
-body.in-frame .cmd-panel h2 { @apply m-0 flex cursor-pointer items-center gap-1; }
-body.in-frame .cmd-panel h2::after { content: "▾"; @apply ml-auto text-[0.9rem]; }
-body.in-frame .cmd-panel.open h2 { @apply mb-2.5; }
-body.in-frame .cmd-panel.open h2::after { content: "▴"; }
-body.in-frame .cmd-panel:not(.open) > :not(h2) { display: none; }
+.s-status { @apply py-1 text-[0.95rem]; }
+.s-status.g-win.me { @apply text-[1.05rem]; }
+.s-cmd { @apply plate w-full truncate px-3 py-2 text-left font-heading text-[clamp(0.72rem,4.2cqw,0.85rem)] font-bold uppercase tracking-[0.05em] text-gold-300; }
+
+/* overlays inside a panel: commander damage, questions, seating confirmation */
+.seat-ov { @apply absolute inset-0 z-20 flex flex-col overflow-y-auto p-2; background: rgb(3 4 7 / 0.88); backdrop-filter: blur(3px); -webkit-overflow-scrolling: touch; }
+.seat-card { @apply m-auto flex w-full max-w-[420px] flex-col gap-2.5 p-3.5 text-center frame; background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900)); }
+.seat-card h2 { @apply m-0 gilded text-[1.2rem]; }
+.seat-card p { @apply m-0 leading-snug text-mist-300; }
+.seat-card .confirm-order { @apply text-left; }
+.seat-sheet { @apply flex flex-col gap-2; }
+.sheet-head { @apply flex items-center gap-2; }
+.sheet-head h2 { @apply m-0 flex-1 font-heading text-[0.75rem] font-bold uppercase tracking-[0.06em] text-gold-300; }
+.seat-sheet .cmd-row { grid-template-columns: minmax(0, 1fr) 2.6rem 2.2rem 2.6rem; }
+.seat-sheet .cmd-row.partner { grid-template-columns: minmax(0, 1fr) auto auto; }
+/* narrow panel: the name above its counters */
+@container (max-width: 300px) {
+  .seat-sheet .cmd-row { grid-template-columns: 1fr 1.2fr 1fr; }
+  .seat-sheet .cmd-row.partner { grid-template-columns: 1fr 1fr; }
+  .seat-sheet .cmd-who { grid-column: 1 / -1; @apply py-1.5; }
+  .seat-sheet .cstep { grid-template-columns: 1fr 1.4rem 1fr; }
+}
+.sheet-close { @apply size-9 rounded-full border border-gold-700 p-0 text-[1.1rem] text-gold-100; background: var(--color-abyss-800); }
+
+/* the bar in the middle of the table: add a player, install, full screen */
+.table-bar {
+  @apply fixed top-1/2 left-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 gap-1 rounded-full border border-gold-600 p-1;
+  background: rgb(10 12 19 / 0.92); box-shadow: 0 4px 14px rgb(0 0 0 / 0.7);
+}
+.bar-btn { @apply size-8 rounded-full border-0 bg-transparent p-0 text-[1rem] leading-none text-gold-100; }
+.bar-btn:active { background: var(--color-abyss-600); }
 .cmd-max { @apply whitespace-nowrap text-mist-300; }
 .cmd-max.lethal { @apply text-blood-300; }

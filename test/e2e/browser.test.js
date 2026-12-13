@@ -121,27 +121,63 @@ test('two commanders: the switch adds a second counter for opponents', { skip },
   await anna.waitForFunction(() => document.querySelector('#gLife').textContent === '39');
 }));
 
-test('shared phone: two players on one screen', { skip }, () => run(async () => {
+test('shared phone: the table shows one panel per player', { skip }, () => run(async () => {
   const gm = await console_();
   const p = await phone('shared');
-  await p.goto(srv.url + '/play');
+  await join(p, 'Anna');
+  // Anna adds a second player: /play becomes the table, the new seat joins on its own page.
+  await p.click('#waitScreen .seat-add');
   await p.waitForSelector('#joinScreen:not(.hidden)');
-  await p.click('#joinScreen .seat-add');
-  await p.waitForSelector('.shared iframe >> nth=1');
-  for (const [i, name] of [[0, 'Anna'], [1, 'Ben']]) {
-    const f = p.frameLocator(`.shared iframe >> nth=${i}`);
-    await f.locator('#joinScreen:not(.hidden)').waitFor();
-    await f.locator('#nameInput').fill(name);
-    await f.locator('.swatch:not(.taken)').first().click();
-    await f.locator('#joinBtn').click();
-    await f.locator('#waitScreen:not(.hidden)').waitFor();
-  }
+  // Back to the table: Anna waits, the new seat can join.
+  await p.click('#seatBar a');
+  await p.waitForSelector('.seat:nth-child(1)[data-mode="wait"]');
+  assert.equal(await p.$$eval('.seat', (s) => s.length), 2);
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  assert.match(await p.textContent('#seatBarText'), /2/);
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  assert.equal(await p.textContent('.seat:nth-child(2) .seat-name'), 'Ben');
+
   await start(gm);
-  const ben = p.frameLocator('.shared iframe >> nth=1');
-  await ben.locator('#gameScreen:not(.hidden)').waitFor();
-  await ben.locator('.lbtn[data-d="-5"]').click();
-  await ben.locator('#gLife', { hasText: '35' }).waitFor();
-  assert.equal(await p.frameLocator('.shared iframe >> nth=0').locator('#gLife').textContent(), '40');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await p.click('.seat:nth-child(2) .lbtn[data-d="-5"]');
+  await p.waitForSelector('.seat:nth-child(2) .g-life:text("35")');
+  assert.equal(await p.textContent('.seat:nth-child(1) .g-life'), '40');
+  // Nothing to scroll in the game: every panel fits.
+  for (const fit of await p.$$eval('.seat-body', (els) => els.map((e) => e.scrollHeight <= e.clientHeight + 1))) assert.ok(fit);
+
+  // Commander damage opens inside the panel; it costs life by default.
+  await p.click('.seat:nth-child(1) [data-act="cmd"]');
+  await p.click('.seat:nth-child(1) .seat-ov .cbtn[data-d="1"]');
+  await p.waitForSelector('.seat:nth-child(1) .g-life:text("39")');
+  assert.equal(await p.textContent('.seat:nth-child(1) .seat-ov .cmd-val'), '1');
+  await p.click('.seat:nth-child(1) .sheet-close');
+  assert.equal(await p.isVisible('.seat:nth-child(1) .seat-ov'), false);
+
+  // ⟲ turns one panel only, and stays after a reload.
+  await p.click('.seat:nth-child(2) .seat-flip');
+  assert.deepEqual(await p.$$eval('.seat', (s) => s.map((e) => e.classList.contains('rot'))), [false, true]);
+  await p.reload();
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  assert.deepEqual(await p.$$eval('.seat', (s) => s.map((e) => e.classList.contains('rot'))), [false, true]);
+}));
+
+test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
+  const p = await phone('phone');
+  await join(p, 'Anna');
+  await p.click('#leaveBtn');
+  await p.click('.vl-dialog [data-answer="yes"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  assert.equal(new URL(p.url()).pathname, '/play');
+  assert.equal(await p.evaluate(() => localStorage.getItem('vl-token')), null);
+  // Install as app: without the browser's prompt, the steps are shown.
+  await p.click('#joinScreen .pwa-install');
+  await p.waitForSelector('.vl-dialog');
+  assert.match(await p.textContent('.vl-dialog-text'), /Home Screen/);
+  assert.equal(await p.$$eval('.vl-dialog button', (b) => b.length), 1);
 }));
 
 test('console: wrong PIN is refused, firewall hint opens on click only', { skip }, () => run(async () => {

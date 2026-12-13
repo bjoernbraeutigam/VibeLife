@@ -6,7 +6,7 @@ server holds the game state in memory, sends it to all clients after every chang
 ```
 server.js             routes, socket events, game logic, save/load
 public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js
-public/play.html      phones (/play); logic in play.js, shared.js (several players per phone)
+public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
 public/i18n.js        texts EN/DE        ┐
 public/common.js      shared helpers     ├ used by browser and server
 public/avatars.js     16 SVG avatars     ┘
@@ -101,7 +101,7 @@ npm run test:all                 # both
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin, PIN lockout, first PIN only locally, hostile payloads, flood limit, oversized messages, file rights |
-| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone, console PIN and firewall hint; fails on script errors or CSP violations |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), leaving the lobby, install hint, console PIN and firewall hint; fails on script errors or CSP violations |
 
 Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
 `CHROMIUM_PATH` points the browser tests at another Chromium binary.

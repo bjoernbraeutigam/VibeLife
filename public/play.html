@@ -5,11 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05060a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VibeLife">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <title>VibeLife</title>
 <!-- Built with Tailwind from styles/play.css (npm run build:css); fonts are served locally. -->
 <link rel="stylesheet" href="/css/play.css">
 </head>
 <body>
+<!-- Seat page of a shared device: which seat, and the way back to the table -->
+<div id="seatBar" class="seat-bar hidden">
+  <span id="seatBarText"></span>
+  <a href="/play" data-i18n="seat.back">← Back to the table</a>
+</div>
+
 <div id="connecting" class="screen center">
   <div class="spinner"></div>
   <p data-i18n="play.connecting">Connecting …</p>
@@ -34,8 +45,13 @@
   <button id="joinBtn" class="btn primary big-btn" type="submit">Join</button>
   <button id="cancelEdit" class="link-btn hidden" type="button" data-i18n="dlg.cancel">Cancel</button>
   <button class="link-btn seat-add" type="button" data-i18n="seat.add">+ Add another player on this device</button>
-  <button class="link-btn seat-remove frame-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
-  <a class="link-btn about-link" href="/about?from=/play" target="_top" data-i18n="about.link">About &amp; licenses</a>
+  <p class="pwa-hint muted" data-i18n="pwa.hint">Several players on one device work best with VibeLife installed as an app.</p>
+  <div class="pwa-row">
+    <button class="link-btn pwa-install" type="button" data-i18n="pwa.install">📲 Install as app</button>
+    <button class="link-btn pwa-fs" type="button" data-i18n="pwa.fullscreen">⛶ Full screen</button>
+  </div>
+  <button class="link-btn seat-remove seat-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
+  <a class="link-btn about-link" href="/about?from=/play" data-i18n="about.link">About &amp; licenses</a>
 </form>
 
 <!-- Closed -->
@@ -43,7 +59,7 @@
   <h1></h1>
   <p data-i18n="closed.text"></p>
   <p class="muted" data-i18n-html="closed.hint"></p>
-  <button class="link-btn seat-remove frame-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
+  <button class="link-btn seat-remove seat-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
 </div>
 
 <!-- Server restarted: waiting for the game master to restore or start a session -->
@@ -58,7 +74,7 @@
   <h1 id="noticeTitle"></h1>
   <p id="noticeText" class="muted"></p>
   <button id="noticeOk" class="btn primary big-btn">OK</button>
-  <button class="link-btn seat-remove frame-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
+  <button class="link-btn seat-remove seat-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
 </div>
 
 <!-- Waiting in lobby -->
@@ -71,9 +87,14 @@
     <button id="leaveBtn" class="btn danger" data-i18n="wait.leave">Leave</button>
   </div>
   <button class="link-btn seat-add" type="button" data-i18n="seat.add">+ Add another player on this device</button>
+  <p class="pwa-hint muted" data-i18n="pwa.hint">Several players on one device work best with VibeLife installed as an app.</p>
+  <div class="pwa-row">
+    <button class="link-btn pwa-install" type="button" data-i18n="pwa.install">📲 Install as app</button>
+    <button class="link-btn pwa-fs" type="button" data-i18n="pwa.fullscreen">⛶ Full screen</button>
+  </div>
   <label class="awake-opt"><input type="checkbox" class="partner-toggle"> <span data-i18n="partner">I play two commanders</span></label>
   <label class="awake-opt"><input type="checkbox" class="awake-toggle"> <span data-i18n="awake">Keep screen on</span></label>
-  <a class="link-btn about-link" href="/about?from=/play" target="_top" data-i18n="about.link">About &amp; licenses</a>
+  <a class="link-btn about-link" href="/about?from=/play" data-i18n="about.link">About &amp; licenses</a>
 </div>
 
 <!-- Game -->
@@ -112,8 +133,8 @@
   </div>
 </div>
 
-<!-- Shared device: turn this seat around (top half faces the other player) -->
-<button id="flipBtn" class="flip-btn frame-only" type="button" data-i18n-aria="seat.flip">⟲</button>
+<!-- Shared device: one panel per player (table.js) -->
+<div id="table" class="table hidden"></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="/i18n.js"></script>
@@ -121,7 +142,9 @@
 <script src="/common.js"></script>
 <script src="/dialog.js"></script>
 <script src="/keepawake.js"></script>
+<script src="/pwa.js"></script>
 <script src="/shared.js"></script>
 <script src="/play.js"></script>
+<script src="/table.js"></script>
 </body>
 </html>

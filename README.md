@@ -35,7 +35,7 @@ just your local network.
 - 👥 **Teams:** up to 4 teams (2 vs 2, 3 vs 3, …); team mates share a frame on the TV, the last team standing wins
 - 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
 - 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, Two-Headed Giant 30/60, custom
-- 🤝 **Shared phone:** up to 4 players on one screen
+- 🤝 **Shared phone:** up to 4 players on one screen, one panel each – best installed as an app (full screen)
 - 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
 - 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage – untested) or container; English and German
 

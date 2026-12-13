@@ -65,9 +65,19 @@ The login is stored on the device and survives reloads and lost connections. New
 join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,
 which can pause music).
 
-**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby) splits
-the screen, up to 4 players. All seats start upright; **⟲** turns a seat for a player sitting opposite. **Remove this seat from
-the device** removes one; with one left the phone returns to the normal view.
+**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby), up to
+4 players. Each new player joins on their own page in full size; afterwards `/play` shows the
+**table**: one panel per player (2 halves, 3–4 quarters), each with its own login, life buttons and
+**⚔ Commander** (opens the commander damage inside the panel). All panels start upright; **⟲** turns
+one for a player sitting opposite. **Leave** in a panel, or **Remove this seat from the device**,
+removes it; with one player left the phone returns to the normal view. The bar in the middle (lobby
+only) adds a player, installs the app and switches to full screen.
+
+**Install as app**: works best for a shared phone, since the app runs in full screen.
+- iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
+- Android (Chrome): **📲 Install as app**, or browser menu ⋮ → **Install app**. Over a plain http
+  address Chrome only adds a shortcut that opens in the browser; a full-screen app needs https (see
+  `PUBLIC_URL` and reverse proxy in [setup.md](setup.md)). Until then **⛶ Full screen** helps.
 
 ## Dashboard (`/dash`)
 

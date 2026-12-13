@@ -18,15 +18,19 @@ test('pages answer with security headers', async () => {
     assert.equal(r.status, 200, p);
     assert.match(r.headers.get('content-security-policy'), /script-src 'self';/);
     assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
-    assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(r.headers.get('x-frame-options'), 'DENY');
     assert.equal(r.headers.get('x-powered-by'), null);
   }
-  for (const p of ['/socket.io/socket.io.js', '/fonts/cinzel/files/cinzel-latin-700-normal.woff2', '/css/play.css', '/licenses.json']) {
+  for (const p of ['/socket.io/socket.io.js', '/fonts/cinzel/files/cinzel-latin-700-normal.woff2', '/css/play.css', '/licenses.json',
+    '/table.js', '/pwa.js', '/sw.js', '/img/icon-192.png', '/img/apple-touch-icon.png']) {
     assert.equal((await fetch(srv.url + p)).status, 200, p);
   }
   for (const p of ['/play', '/admin', '/play.js', '/css/play.css']) {
     assert.equal((await fetch(srv.url + p)).headers.get('cache-control'), 'no-cache', `${p} is revalidated`);
   }
+  const mf = await fetch(srv.url + '/manifest.webmanifest');
+  assert.match(mf.headers.get('content-type'), /application\/manifest\+json/);
+  assert.equal((await mf.json()).start_url, '/play');
   assert.match((await fetch(srv.url + '/fonts/cinzel/files/cinzel-latin-700-normal.woff2')).headers.get('cache-control'), /max-age=2592000/);
   assert.equal((await fetch(srv.url + '/nope')).status, 404);
   assert.equal((await fetch(srv.url + '/%2e%2e/server.js')).status, 404);
