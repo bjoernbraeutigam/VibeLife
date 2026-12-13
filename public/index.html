@@ -138,12 +138,21 @@
         <p class="hint" data-i18n="restore.hint"></p>
       </div>
       <div class="adm-grid">
+        <div class="adm-col">
+          <section class="adm-card">
+            <h3 data-i18n="adm.game">Game</h3>
+            <div class="admin-actions" id="adminActions"></div>
+          </section>
+          <section class="adm-card">
+            <h3 data-i18n="adm.systemSettings">System settings</h3>
+            <div class="adm-fields">
+              <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
+              <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
+            </div>
+          </section>
+        </div>
         <section class="adm-card">
-          <h3 data-i18n="adm.game">Game</h3>
-          <div class="admin-actions" id="adminActions"></div>
-        </section>
-        <section class="adm-card">
-          <h3 data-i18n="adm.settings">Settings</h3>
+          <h3 data-i18n="adm.gameSettings">Game settings</h3>
           <div class="adm-fields">
             <label class="adm-field"><span data-i18n="set.format">Format</span><select id="setFormat"></select></label>
             <label class="adm-field"><span data-i18n="set.life">Starting life</span><input id="setLife" type="number" min="1" max="999"></label>
@@ -160,8 +169,6 @@
               </select>
             </label>
             <label class="check"><input id="setCmdLife" type="checkbox"> <span data-i18n="set.cmdLife">Commander damage also reduces life</span></label>
-            <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
-            <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
           </div>
         </section>
       </div>

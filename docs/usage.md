@@ -15,14 +15,17 @@ At the top: dashboard address and connection status, the player QR code, the gam
 
 **Reset everything** (bottom) removes all players; settings and PIN are kept.
 
-**Settings**
+**Game settings**
 
 - **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
   Constructed · Limited 20. Typing another **starting life** switches to a custom format.
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
 - **Commander damage also reduces life** (default on).
-- **Animations** on the dashboard (default on).
+
+**System settings**
+
 - **Language**: English or German, for all devices at once.
+- **Animations** on the dashboard (default on).
 
 **Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
 per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring

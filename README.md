@@ -44,7 +44,7 @@ Run the evening from the laptop: start the game, draw the starting player, fix a
 and the turn timer. Seat everyone around the virtual table – the turn order and the dashboard layout follow it.
 
 <p align="center">
-<img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="43%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="55%">
+<img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="42%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="56%">
 </p>
 
 ## Quick start

@@ -228,6 +228,8 @@
   .adm-head .btn.ghost { @apply ml-auto; }
   .adm-head .about-link + .btn.ghost { @apply ml-0; }
   .adm-grid { @apply mt-4 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .adm-col { @apply flex flex-col gap-4; }
+  .adm-col > .adm-card:first-child { @apply flex-1; }
   .adm-card, .ci-card, .turn-panel { @apply plate px-4 pt-3.5 pb-4 text-mist-300; }
   .modal-box .adm-card h3, .ci-card h3 { @apply mt-0 mb-3; }
   .admin-actions { @apply flex flex-wrap items-center gap-2.5; }
