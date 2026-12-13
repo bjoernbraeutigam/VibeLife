@@ -6,10 +6,14 @@ Runs VibeLife permanently on a server, NAS or Raspberry Pi (amd64 and arm64).
 
 ```bash
 mkdir vibelife && cd vibelife
-curl -O https://raw.githubusercontent.com/bjoernbraeutigam/VibeLife/main/compose.yaml
+curl -O https://raw.githubusercontent.com/bjoernbraeutigam/VibeLife/main/deploy/docker-compose.yml
 echo "ADMIN_PIN=your-pin" > .env
 docker compose up -d
 ```
+
+`deploy/docker-compose.yml` only pulls the published image (no build) and runs it hardened
+(read-only file system, no extra capabilities). `compose.yaml` in the repository root builds the
+image itself if it cannot be pulled.
 
 Then open `http://<server address>:3000/admin`. From a clone of the repository, `docker compose up -d`
 builds the image itself if none is published.
