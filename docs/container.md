@@ -42,6 +42,7 @@ PIN data are stored in the volume at `/data`. The container runs as user `node`
 ```bash
 docker compose pull && docker compose up -d        # update
 docker compose cp vibelife:/data/state.json .     # backup the game state
+docker compose logs -f                            # action log live (also in /data/logs)
 ```
 
 After an update or restart the console offers to continue the saved session.

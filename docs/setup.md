@@ -31,6 +31,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong, or behind a reverse proxy) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
+| `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
 | `OPEN_BROWSER` | on | `0` = don't open the console on start |
 
 ## Network
@@ -56,6 +57,23 @@ The console shows the same help under **Phones can't connect?**.
 | `data/admin.json` | PIN hash |
 
 Both files are written with owner-only permissions. Back up by copying `data/`.
+
+## Action log
+
+Every action of every device is printed in the server console and written to `data/logs/vibelife.log`:
+time, IP address, who (player with name and id, `admin`, `dashboard` or `guest`), event, its data,
+the result and, for life changes, the new life total. Connects and disconnects are logged too.
+
+```
+2026-12-13T19:04:12.331Z 192.168.178.23 player "Anna" (dc3b84b7) player:life {"delta":-5} → ok → life 35
+2026-12-13T19:04:15.902Z 192.168.178.10 admin admin:kick {"id":"a81f02c4 \"Ben\""} → ok
+```
+
+- PINs, login tokens and reconnect codes are replaced by `***`.
+- At 5 MB the file is renamed to `vibelife.1.log` (older ones move up); at most 10 files
+  (`vibelife.log` … `vibelife.9.log`), so the log never takes more than 50 MB. The oldest file is deleted.
+- Files are owner-only. They contain IP addresses and player names: personal data, keep them local.
+- Behind a reverse proxy the peer is the proxy; the `X-Forwarded-For` header is shown as `(fwd …)`.
 
 After a restart with saved players, the console asks: **restore last session** (everyone back in
 their seat) or **start new session** (players join again). Settings are kept either way.
