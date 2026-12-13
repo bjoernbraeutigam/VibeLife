@@ -1,0 +1,159 @@
+// Protection against other web pages, PIN guessing, broken or hostile messages.
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const { io } = require('socket.io-client');
+const { startServer, call, nextState, admin, joinPlayers, AVATARS, PIN } = require('./helpers');
+
+let srv;
+before(async () => { srv = await startServer(); });
+after(() => srv.stop());
+
+test('pages answer with security headers', async () => {
+  for (const p of ['/', '/play', '/dash', '/admin']) {
+    const r = await fetch(srv.url + p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('content-security-policy'), /script-src 'self';/);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
+    assert.equal(r.headers.get('x-powered-by'), null);
+  }
+  assert.equal((await fetch(srv.url + '/nope')).status, 404);
+  assert.equal((await fetch(srv.url + '/%2e%2e/server.js')).status, 404);
+  assert.equal((await fetch(srv.url + '/fonts/../../server.js')).status, 404);
+});
+
+test('join info: QR code for /play, a forged Host header is not used', async () => {
+  // fetch() does not allow setting Host, so plain http.
+  const get = (host) => new Promise((resolve, reject) => {
+    require('http').get({ port: srv.port, path: '/api/join-info', headers: { host } }, (res) => {
+      let body = '';
+      res.on('data', (d) => { body += d; });
+      res.on('end', () => resolve(JSON.parse(body)));
+    }).on('error', reject);
+  });
+  const j = await get('192.0.2.7:8080');
+  assert.equal(j.url, 'http://192.0.2.7:8080/play');
+  assert.match(j.svg, /^<svg/);
+  const bad = await get('evil.example"><script>');
+  assert.doesNotMatch(bad.url, /evil|script/);
+});
+
+test('other web pages cannot open a socket', async () => {
+  const foreign = io(srv.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { origin: 'http://evil.example' } });
+  await new Promise((resolve, reject) => {
+    foreign.once('connect', () => reject(new Error('foreign origin connected')));
+    foreign.once('connect_error', resolve);
+  });
+  foreign.close();
+  const same = await srv.connect({ extraHeaders: { origin: srv.url } });
+  assert.ok(same.connected);
+});
+
+test('game master actions need the PIN', async () => {
+  const s = await srv.connect();
+  for (const ev of ['admin:start', 'admin:resetAll', 'admin:kick', 'admin:life', 'admin:settings', 'admin:claimCode']) {
+    assert.equal((await call(s, ev, {})).error, 'err.noAdmin', ev);
+  }
+  assert.deepEqual(await call(s, 'admin:auth', { pin: 'x'.repeat(65) }), { ok: false });
+});
+
+test('PIN guessing is locked out after 5 attempts', async () => {
+  const own = await startServer();
+  try {
+    const s = await own.connect();
+    for (let i = 0; i < 5; i++) assert.deepEqual(await call(s, 'admin:auth', { pin: '000' + i }), { ok: false });
+    const locked = await call(s, 'admin:auth', { pin: PIN });
+    assert.equal(locked.error, 'err.pinLocked', 'even the right PIN waits');
+    assert.equal(locked.params.s, 30);
+    assert.deepEqual(await call(s, 'admin:auth', { pin: '' }), { ok: false }, 'logging out is not an attempt');
+  } finally {
+    await own.stop();
+  }
+});
+
+test('first PIN: only from this computer, stored hashed with private file rights', async () => {
+  const own = await startServer({ env: { ADMIN_PIN: '' } });
+  try {
+    const remote = await own.connect({ extraHeaders: { host: 'evil.example' } });
+    assert.equal(remote.last.pinSetup, true);
+    assert.equal((await call(remote, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'foreign Host (DNS rebinding)');
+    const proxied = await own.connect({ extraHeaders: { 'x-forwarded-for': '192.0.2.1' } });
+    assert.equal((await call(proxied, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'through a reverse proxy');
+    const local = await own.connect();
+    assert.equal((await call(local, 'admin:setupPin', { pin: '12' })).error, 'err.pinShort');
+    assert.deepEqual(await call(local, 'admin:setupPin', { pin: '9999' }), { ok: true });
+    assert.equal((await call(local, 'admin:setupPin', { pin: '8888' })).error, 'err.pinExists');
+    const file = path.join(own.dir, 'admin.json');
+    const rec = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.ok(rec.hash && !JSON.stringify(rec).includes('9999'), 'PIN not stored in plain text');
+    if (process.platform !== 'win32') assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: '9999' }), { ok: true });
+  } finally {
+    await own.stop();
+  }
+});
+
+test('names: control and invisible characters are removed', async () => {
+  const gm = await admin(srv);
+  await call(gm, 'admin:resetAll');
+  const s = await srv.connect();
+  await call(s, 'player:join', { name: 'A\u0000b​c‮\n', color: 'red', avatar: AVATARS.ids[0] });
+  assert.equal((await nextState(gm, (st) => st.players.length === 1)).players[0].name, 'Abc');
+  assert.equal((await call(await srv.connect(), 'player:join', { name: '​​', color: 'blue', avatar: AVATARS.ids[1] })).error, 'err.name');
+});
+
+test('broken and hostile payloads are answered with errors, the server keeps running', async () => {
+  const gm = await admin(srv);
+  await call(gm, 'admin:resetAll');
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  assert.equal((await call(gm, 'admin:seat', { seat: 'length', pid: a.id })).error, 'err.seatNotFound');
+  assert.equal((await call(gm, 'admin:seatPos', { seat: '__proto__', x: 1, y: 1 })).error, 'err.positionInvalid');
+  assert.equal((await call(gm, 'admin:claimCode', null)).error, 'err.playerNotFound');
+  assert.equal((await call(gm, 'admin:cmd', { id: a.id, fromId: '__proto__', delta: 5 })).ok, true);
+  assert.equal(Object.keys(gm.last.players.find((p) => p.id === a.id).cmd).length, 0);
+  const poison = { toString: 1, valueOf: 1 }; // throws when converted to a string or number
+  const junk = [null, 42, 'x', [], { delta: {} }, { id: { $ne: 1 } }, { pin: poison },
+    Object.fromEntries(['id', 'fromId', 'delta', 'value', 'slot', 'name', 'color', 'avatar', 'team', 'shape', 'action',
+      'format', 'startingLife', 'turnTimer', 'language', 'token', 'code', 'on', 'ok'].map((k) => [k, poison]))];
+  const events = ['player:hello', 'player:leave', 'player:endTurn', 'admin:seat', 'admin:seatPos', 'admin:kick', 'admin:cmd', 'admin:partner', 'player:claim', 'player:join', 'player:update', 'player:life', 'player:cmd', 'player:partner',
+    'player:confirmOrder', 'admin:auth', 'admin:edit', 'admin:team', 'admin:life', 'admin:table', 'admin:turn', 'admin:settings'];
+  for (const ev of events) {
+    for (const j of junk) {
+      const r = await call(gm, ev, j); // every message gets an answer
+      assert.equal(typeof r, 'object', ev);
+    }
+  }
+  for (const ev of events) gm.emit(ev); // without data and without callback
+  assert.equal((await fetch(srv.url + '/play')).status, 200);
+  assert.equal(gm.last.phase, 'running');
+});
+
+test('message flood: more than 20 events per second are dropped', async () => {
+  const s = await srv.connect();
+  let answered = 0;
+  for (let i = 0; i < 100; i++) s.emit('player:hello', { token: 'x' }, () => { answered++; });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.ok(answered <= 20, `answered ${answered}`);
+  assert.ok(answered > 0);
+});
+
+test('oversized messages close the connection', async () => {
+  const s = await srv.connect();
+  const closed = new Promise((r) => s.once('disconnect', r));
+  s.emit('player:join', { name: 'x'.repeat(100 * 1024) });
+  await closed;
+  assert.equal((await fetch(srv.url + '/play')).status, 200);
+});
+
+test('state file is private', async () => {
+  if (process.platform === 'win32') return;
+  const gm = await admin(srv);
+  await call(gm, 'admin:settings', { animations: true });
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(fs.statSync(path.join(srv.dir, 'state.json')).mode & 0o777, 0o600);
+});
