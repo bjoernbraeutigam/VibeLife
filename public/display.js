@@ -481,7 +481,7 @@
     socket.emit('admin:auth', { pin }, (r) => {
       isAdmin = r.ok;
       if (r.ok) { sessionStorage.setItem('vl-pin', pin); $('pinError').textContent = ''; $('pinInput').value = ''; }
-      else $('pinError').textContent = t('pin.wrong');
+      else $('pinError').textContent = r.error ? I18N.err(r) : t('pin.wrong');
       renderAdmin();
     });
   };

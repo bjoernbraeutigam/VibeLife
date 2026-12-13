@@ -26,7 +26,11 @@
   function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
   const me = () => state && state.players.find((p) => p.id === myId);
-  const buzz = (ms = 12) => navigator.vibrate && navigator.vibrate(ms);
+  // Vibrate only after the first tap: browsers block (and log) vibration before any user gesture.
+  const buzz = (ms = 12) => {
+    const ua = navigator.userActivation;
+    if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms);
+  };
 
   // Keep the phone's screen on while the page is open (Wake Lock, or a silent video over plain http).
   // Players can switch it off; the choice is remembered on the device.
