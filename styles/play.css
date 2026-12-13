@@ -53,8 +53,9 @@
   .error { @apply m-0; }
   .big-btn { @apply rounded-xl py-4 text-[1.15rem]; }
   .link-btn { @apply border-0 bg-transparent p-2 text-base text-mist-500 underline decoration-gold-700 underline-offset-4; }
-  .about-link { @apply text-center; }
-  .app-ver { @apply m-0 text-center text-[0.8rem] text-mist-500 opacity-70; }
+  .app-foot { @apply m-0 text-center text-[0.8rem] text-mist-500; }
+  .app-foot .app-ver { @apply opacity-70; }
+  .app-foot .about-link { @apply text-mist-500 underline decoration-gold-700 underline-offset-4; }
 
   /* ================================================================ waiting */
   .me-card { @apply p-6; }
@@ -244,7 +245,6 @@ body.one-seat .pwa-hint { display: none !important; }
 .seat-av svg { @apply block size-full; }
 .seat-name { @apply max-w-full truncate font-heading text-[clamp(1.1rem,8cqw,1.5rem)] font-black text-mist-50; }
 .seat-row { @apply flex flex-wrap justify-center gap-2.5; }
-.seat-tip { @apply text-[0.85rem]; }
 
 /* game panel */
 .s-head { @apply flex min-w-0 items-center gap-2 pr-9 font-heading text-[clamp(0.95rem,7cqmin,1.3rem)] font-bold text-mist-50; }

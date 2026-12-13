@@ -182,6 +182,14 @@ test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(
   assert.equal(await p.$$eval('.vl-dialog button', (b) => b.length), 1);
 }));
 
+test('desktop browser: no "install as app"', { skip }, () => run(async () => {
+  const p = await page('desktop', { viewport: { width: 1300, height: 900 } });
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  assert.equal(await p.isVisible('#joinScreen .pwa-install'), false);
+  assert.equal(await p.isVisible('#joinScreen .pwa-fs'), true);
+}));
+
 test('console: wrong PIN is refused, firewall hint opens on click only', { skip }, () => run(async () => {
   const p = await page('console', { viewport: { width: 1300, height: 900 } });
   await p.goto(srv.url + '/admin');
