@@ -12,10 +12,12 @@ public/common.js      shared helpers     ├ used by browser and server
 public/avatars.js     16 SVG avatars     ┘
 public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
+public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
 Dockerfile, compose.yaml  container image, see container.md
 test/                 automated tests (below)
+scripts/licenses.mjs  writes the license notices (below); licenses/ holds texts of the desktop runtime
 ```
 
 ## State and events
@@ -54,11 +56,26 @@ keys fall back to English.
 
 ## CSS
 
-Tailwind CSS v4. `styles/theme.css` (tokens, base components), `styles/display.css`, `styles/play.css`.
+Tailwind CSS v4. `styles/theme.css` (tokens, base components), `styles/display.css`, `styles/play.css`,
+`styles/about.css`.
 
 ```bash
 npm run build:css   # writes public/css/*.css, commit the result
 ```
+
+## Licenses
+
+`/about` lists VibeLife's license (GPL-3.0, link to the source) and every shipped component with
+version and license; `/licenses.txt` holds all license texts. Both come from `scripts/licenses.mjs`:
+production dependencies from `package-lock.json`, the compiled Tailwind CSS, and Electrobun/Bun from
+`licenses/`. After changing dependencies or the version:
+
+```bash
+npm run licenses    # rewrites public/licenses.json and public/licenses.txt, commit the result
+```
+
+A test fails while the files are out of date. The Linux AppImage additionally gets the Debian
+copyright files of its bundled libraries (`bundle-linux-libs.mjs`, see desktop.md).
 
 ## Testing
 

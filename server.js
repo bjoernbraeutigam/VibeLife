@@ -424,6 +424,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 // For container health checks and monitoring.
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }));
+app.get('/about', (_req, res) => res.sendFile('about.html', { root: PUBLIC_DIR }));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
 app.get(['/dash', '/admin'], (_req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 

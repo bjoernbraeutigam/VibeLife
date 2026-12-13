@@ -290,6 +290,26 @@
     'err.formatUnknown': 'Unknown format.',
     'err.lifeInvalid': 'Invalid starting life.',
     'err.languageUnknown': 'Unknown language.',
+    // about page (/about)
+    'about.link': 'About & licenses',
+    'about.back': '← Back',
+    'about.version': 'Version',
+    'about.appTitle': 'VibeLife',
+    'about.appText': 'Life tracker for Commander games. Free software: you may use, share and change it under the terms of the GNU General Public License, version 3.',
+    'about.source': 'Source code',
+    'about.allTexts': 'Full license texts',
+    'about.own': 'Design, avatars, icons and images are original work of the project and part of it under the same license. Magic: The Gathering is a trademark of Wizards of the Coast; VibeLife is not affiliated with or endorsed by Wizards of the Coast.',
+    'about.used': 'Used software and fonts',
+    'about.usedText': 'VibeLife ships the following components. Their copyright notices and license texts are in the full license texts.',
+    'about.groupServer': 'Server and libraries (npm)',
+    'about.groupFonts': 'Fonts',
+    'about.groupCss': 'Styles',
+    'about.groupDesktop': 'Desktop app',
+    'about.platforms': 'Desktop app and container',
+    'about.desktopNote': 'The desktop app uses the web view of the operating system (WebKit on macOS, WebView2 on Windows, WebKitGTK on Linux).',
+    'about.appimageNote': 'The Linux AppImage also contains system libraries such as GTK and WebKitGTK (LGPL and other licenses). Their copyright files, versions and where to get their sources are inside the AppImage in VibeLife/licenses/linux-libraries.',
+    'about.containerNote': 'The container image is based on node:22-alpine (Node.js, MIT, and Alpine Linux packages under their own licenses).',
+    'about.loadError': 'The list could not be loaded.',
   };
 
   const de = {
@@ -565,6 +585,26 @@
     'err.formatUnknown': 'Unbekanntes Format.',
     'err.lifeInvalid': 'Ungültige Startlebenspunkte.',
     'err.languageUnknown': 'Unbekannte Sprache.',
+    // about page (/about)
+    'about.link': 'Über & Lizenzen',
+    'about.back': '← Zurück',
+    'about.version': 'Version',
+    'about.appTitle': 'VibeLife',
+    'about.appText': 'Lebenspunkte-Tracker für Commander-Partien. Freie Software: Du darfst sie unter den Bedingungen der GNU General Public License, Version 3, nutzen, weitergeben und verändern.',
+    'about.source': 'Quellcode',
+    'about.allTexts': 'Vollständige Lizenztexte',
+    'about.own': 'Gestaltung, Avatare, Symbole und Bilder sind eigene Werke des Projekts und stehen unter derselben Lizenz. Magic: The Gathering ist eine Marke von Wizards of the Coast; VibeLife steht in keiner Verbindung zu Wizards of the Coast und wird nicht von ihnen unterstützt.',
+    'about.used': 'Verwendete Software und Schriften',
+    'about.usedText': 'VibeLife liefert die folgenden Bestandteile mit. Ihre Urheberrechtsvermerke und Lizenztexte stehen in den vollständigen Lizenztexten.',
+    'about.groupServer': 'Server und Bibliotheken (npm)',
+    'about.groupFonts': 'Schriften',
+    'about.groupCss': 'Stile',
+    'about.groupDesktop': 'Desktop-App',
+    'about.platforms': 'Desktop-App und Container',
+    'about.desktopNote': 'Die Desktop-App nutzt die Webansicht des Betriebssystems (WebKit unter macOS, WebView2 unter Windows, WebKitGTK unter Linux).',
+    'about.appimageNote': 'Das Linux-AppImage enthält zusätzlich Systembibliotheken wie GTK und WebKitGTK (LGPL und andere Lizenzen). Ihre Copyright-Dateien, Versionen und die Bezugsquellen ihres Quellcodes liegen im AppImage unter VibeLife/licenses/linux-libraries.',
+    'about.containerNote': 'Das Container-Image basiert auf node:22-alpine (Node.js, MIT, und Pakete von Alpine Linux unter ihren eigenen Lizenzen).',
+    'about.loadError': 'Die Liste konnte nicht geladen werden.',
   };
 
   const DICT = { en, de };

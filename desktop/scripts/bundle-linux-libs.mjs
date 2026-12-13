@@ -83,6 +83,7 @@ export function bundleLinuxLibs(appRoot) {
 
   // Copy the closure of all of them, minus the system libraries.
   const copied = new Map();
+  const sources = [];
   const missing = [];
   for (const [, map] of roots) {
     for (const [soname, path] of map) {
@@ -90,6 +91,7 @@ export function bundleLinuxLibs(appRoot) {
       if (path === 'not found') { missing.push(soname); continue; }
       const dest = join(libDir, soname);
       copyFileSync(realpathSync(path), dest);
+      sources.push(realpathSync(path));
       copied.set(soname, dest);
     }
   }
@@ -109,8 +111,49 @@ export function bundleLinuxLibs(appRoot) {
   if (!hits) throw new Error(`${sysWebkitDir} not found in ${webkitCopy}`);
   writeFileSync(webkitCopy, bin);
 
+  writeLibraryNotices(appRoot, [...sources, ...extras.filter((f) => existsSync(f))]);
+
   for (const file of copied.values()) setRunpath(file, '$ORIGIN');
   setRunpath(wrapper, `$ORIGIN/lib/${triplet}`);
 
   console.log(`Bundled ${copied.size} libraries and the WebKit helpers into bin/lib/${triplet} (WebKit path patched ${hits}×)`);
+}
+
+// License notices of the bundled libraries (LGPL and others): the Debian/Ubuntu copyright file of
+// every package they come from, plus a list with versions and where to get the sources, in
+// <app>/licenses/linux-libraries. Needs dpkg (the CI runner is Ubuntu); skipped with a warning otherwise.
+export function writeLibraryNotices(appRoot, files) {
+  const dpkg = (...args) => execFileSync(args[0], args.slice(1), { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  try { dpkg('dpkg-query', '--version'); } catch {
+    console.warn('dpkg not found: license notices of the bundled libraries are NOT included');
+    return;
+  }
+  const packages = new Map(); // package -> [file names]
+  for (const file of files) {
+    let owner = null;
+    for (const p of [file, file.replace(/^\/usr\/lib\//, '/lib/')]) {
+      try { owner = dpkg('dpkg-query', '-S', p).split(':')[0]; break; } catch { /* try the next spelling */ }
+    }
+    if (!owner) throw new Error(`No package owns ${file}`);
+    if (!packages.has(owner)) packages.set(owner, []);
+    packages.get(owner).push(basename(file));
+  }
+  const out = join(appRoot, 'licenses', 'linux-libraries');
+  mkdirSync(out, { recursive: true });
+  const os = readFileSync('/etc/os-release', 'utf8').match(/^PRETTY_NAME="?([^"\n]+)/m)[1];
+  let index = `Libraries bundled with the VibeLife AppImage (taken from ${os}).\n` +
+    'Each package\'s copyright and license terms are in <package>.copyright next to this file.\n' +
+    'Sources of these exact versions: apt-get source <source>=<version>, or the distribution\'s\n' +
+    'source archive (https://launchpad.net/ubuntu/+source/<source>/<version>, https://sources.debian.org/src/<source>/<version>/).\n\n' +
+    'package | version | source | files\n';
+  for (const [name, libs] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
+    const [version, source] = dpkg('dpkg-query', '-W', '-f', '${Version}\t${source:Package}', name).split('\t');
+    const pkgName = name.replace(/:.*/, '');
+    const copyright = `/usr/share/doc/${pkgName}/copyright`;
+    if (!existsSync(copyright)) throw new Error(`Missing ${copyright}`);
+    copyFileSync(copyright, join(out, `${pkgName}.copyright`));
+    index += `${pkgName} | ${version} | ${source} | ${libs.sort().join(', ')}\n`;
+  }
+  writeFileSync(join(out, 'README.txt'), index);
+  console.log(`License notices of ${packages.size} packages in licenses/linux-libraries`);
 }

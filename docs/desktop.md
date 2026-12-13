@@ -56,7 +56,9 @@ A build targets the system it runs on. Steps: `stage.mjs` copies the server and 
 dependencies, Hutch builds the app, `mac-sign.sh` signs it ad hoc (macOS), `portable.mjs` packs DMG /
 ZIP / AppImage. For the AppImage, `bundle-linux-libs.mjs` copies the needed libraries (except the
 AppImage exclude list) into the app, sets their RUNPATH and points WebKit to its bundled helper
-processes. Build on the oldest system it should run on (CI: Ubuntu 24.04).
+processes. It also writes `licenses/linux-libraries/` into the app: the copyright file of every
+package a bundled library comes from, with versions and where to get the sources (needs `dpkg`).
+Build on the oldest system it should run on (CI: Ubuntu 24.04).
 
 | File | Purpose |
 |------|---------|
