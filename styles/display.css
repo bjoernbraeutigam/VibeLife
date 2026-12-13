@@ -289,6 +289,10 @@
   .dash-url { @apply font-mono text-[1.1rem] font-bold break-words text-gold-300; }
   .dash-status.ok { @apply text-verdant-300; }
   .dash-status.warn { color: #ffb24d; }
+  body.mode-admin .ci-help { @apply mb-3 block px-1 text-[0.85rem] text-mist-300; }
+  .ci-help summary { @apply cursor-pointer text-gold-300; }
+  .ci-help p { @apply mt-1.5 leading-relaxed; }
+  .ci-help code { @apply rounded bg-black/40 px-1 font-mono text-[0.8rem] text-mist-100; }
   .ci-card .url, .claim-box .url { @apply font-mono text-[0.85rem] break-all text-mist-500; }
 
   /* reconnect QR */
@@ -373,7 +377,7 @@
   .tile-av.off { box-shadow: 0 0 0 0.18rem var(--color-abyss-950), 0 0 0 0.4rem var(--color-blood-400), 0 0 1.2rem rgb(224 87 74 / 0.55); }
 
   /* ================================================================ modes: /dash (display only), /admin (console), / (both) */
-  .console-title, #fsBtn, .console-info { display: none; }
+  .console-title, #fsBtn, .console-info, .ci-help { display: none; }
   body.mode-dash #adminBtn, body.mode-dash #adminModal { display: none !important; }
   body.mode-dash #fsBtn { display: inline-flex; transition: opacity 0.4s; }
   body.mode-dash.idle, body.mode-dash.idle * { cursor: none !important; }

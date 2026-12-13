@@ -23,6 +23,9 @@
       $('joinUrl').textContent = info.url;
       $('consoleQr').innerHTML = info.svg;
       $('consoleJoinUrl').textContent = info.url;
+      // Firewall hint with the port the phones actually use.
+      $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
+      I18N.apply($('fwHint').parentElement);
       $('dashUrl').textContent = info.dashUrl;
     } catch (e) {
       $('joinUrl').textContent = t('qr.failed');
