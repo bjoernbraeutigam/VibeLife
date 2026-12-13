@@ -194,9 +194,16 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   await p.click('.ci-help summary');
   assert.equal(await p.$eval('.ci-help', (d) => d.open), true);
   assert.match(await p.textContent('.ci-help'), new RegExp(`ufw allow ${srv.port}/tcp`));
+  // The addresses are links that open in a new tab.
+  await p.waitForSelector('#dashUrl a');
+  assert.match(await p.getAttribute('#dashUrl a', 'href'), /\/dash$/);
+  assert.equal(await p.getAttribute('#dashUrl a', 'target'), '_blank');
+  assert.match(await p.getAttribute('#consoleJoinUrl a', 'href'), /\/play$/);
   const dash = await page('dashboard');
   await dash.goto(srv.url + '/dash');
   assert.equal(await dash.isVisible('.ci-help'), false, 'no hint on the dashboard');
+  await dash.waitForSelector('#joinUrl a');
+  assert.match(await dash.getAttribute('#joinUrl a', 'href'), /\/play$/);
 }));
 
 test('about page: components and licenses, reachable from phone and console', { skip }, () => run(async () => {

@@ -160,6 +160,13 @@ function openConsole() {
 	win.on("close", () => {
 		win = null;
 	});
+	// Links that open a new window (the dashboard and player addresses): open them in the
+	// system browser instead of a second app window.
+	win.webview.on("new-window-open", (event: any) => {
+		const d = event?.data?.detail;
+		const url = typeof d === "string" ? d : d?.url;
+		if (typeof url === "string" && /^https?:\/\//.test(url)) Utils.openExternal(url);
+	});
 }
 
 let asking = false;

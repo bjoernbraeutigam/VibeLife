@@ -17,18 +17,27 @@
   const openCmd = new Set(); // admin rows with commander damage expanded
 
   // ---------------------------------------------------------------- QR
+  // Addresses are links: a click opens the page in a new tab (e.g. to test it on this computer).
+  function link(el, url) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = url;
+    el.replaceChildren(a);
+  }
   async function loadQr() {
     try {
       const r = await fetch('/api/join-info');
       const info = await r.json();
       $('qr').innerHTML = info.svg;
-      $('joinUrl').textContent = info.url;
+      link($('joinUrl'), info.url);
       $('consoleQr').innerHTML = info.svg;
-      $('consoleJoinUrl').textContent = info.url;
+      link($('consoleJoinUrl'), info.url);
       // Firewall hint with the port the phones actually use.
       $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
       I18N.apply($('fwHint').parentElement);
-      $('dashUrl').textContent = info.dashUrl;
+      link($('dashUrl'), info.dashUrl);
     } catch (e) {
       $('joinUrl').textContent = t('qr.failed');
     }

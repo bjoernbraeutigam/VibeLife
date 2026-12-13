@@ -290,6 +290,8 @@
   .ci-join { @apply flex items-center gap-4; }
   .small-qr { @apply size-[110px] shrink-0 rounded-md p-1.5; background: var(--color-mist-50); box-shadow: 0 0 0 1px var(--color-gold-500), 0 0 18px rgb(224 189 98 / 0.2); }
   .dash-url { @apply font-mono text-[1.1rem] font-bold break-words text-gold-300; }
+  .url a, .dash-url a { color: inherit; @apply underline decoration-gold-700 underline-offset-4; }
+  .url a:hover, .dash-url a:hover { @apply decoration-gold-300; }
   .dash-status.ok { @apply text-verdant-300; }
   .dash-status.warn { color: #ffb24d; }
   body.mode-admin .ci-help { @apply mb-3 block px-1 text-[0.85rem] text-mist-300; }
