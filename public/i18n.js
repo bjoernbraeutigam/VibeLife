@@ -229,7 +229,6 @@
     'table.player': 'Player {n}',
     'table.cmd': '⚔ Commander',
     'pwa.hint': 'Several players on one device work best with VibeLife installed as an app: it then runs in full screen.',
-    'pwa.tip': '📲 Tip: install as app for full screen',
     'pwa.install': '📲 Install as app',
     'pwa.fullscreen': '⛶ Full screen',
     'pwa.ios': 'In Safari, tap Share (the square with the arrow), then “Add to Home Screen”. Then open VibeLife from the home screen: it runs in full screen.',
@@ -314,7 +313,7 @@
     'err.lifeInvalid': 'Invalid starting life.',
     'err.languageUnknown': 'Unknown language.',
     // about page (/about)
-    'about.link': 'About & licenses',
+    'about.link': 'Licenses',
     'about.back': '← Back',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',
@@ -548,7 +547,6 @@
     'table.player': 'Spieler {n}',
     'table.cmd': '⚔ Commander',
     'pwa.hint': 'Mehrere Spieler auf einem Gerät funktionieren am besten, wenn VibeLife als App installiert ist: Es läuft dann im Vollbild.',
-    'pwa.tip': '📲 Tipp: Als App installieren für Vollbild',
     'pwa.install': '📲 Als App installieren',
     'pwa.fullscreen': '⛶ Vollbild',
     'pwa.ios': 'Tippe in Safari auf Teilen (das Quadrat mit dem Pfeil) und dann auf „Zum Home-Bildschirm“. Öffne VibeLife danach über das Symbol auf dem Home-Bildschirm: Es läuft dann im Vollbild.',
@@ -632,7 +630,7 @@
     'err.lifeInvalid': 'Ungültige Startlebenspunkte.',
     'err.languageUnknown': 'Unbekannte Sprache.',
     // about page (/about)
-    'about.link': 'Über & Lizenzen',
+    'about.link': 'Lizenzen',
     'about.back': '← Zurück',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',

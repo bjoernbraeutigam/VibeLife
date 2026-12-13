@@ -137,7 +137,6 @@
     return [state.phase === 'lobby' ? 'wait' : 'game', p];
   }
 
-  const tip = () => (VLPwa.standalone() ? '' : `<button type="button" class="link-btn pwa-install seat-tip">${t('pwa.tip')}</button>`);
   const removeBtn = `<button type="button" class="link-btn" data-act="remove">${t('seat.remove')}</button>`;
 
   // The panel's frame is rebuilt only when its mode changes; buttons stay put between updates.
@@ -147,7 +146,7 @@
     notice: () => `<div class="seat-center"><h2 data-f="title"></h2><p class="muted" data-f="text"></p>
       <button type="button" class="btn primary" data-act="notice-ok">OK</button>${removeBtn}</div>`,
     join: (s) => `<div class="seat-center"><h2>${t('table.player', { n: s.no })}</h2>
-      <button type="button" class="btn primary big-btn" data-act="join">${t('join.submit')}</button>${removeBtn}${tip()}</div>`,
+      <button type="button" class="btn primary big-btn" data-act="join">${t('join.submit')}</button>${removeBtn}</div>`,
     closed: () => `<div class="seat-center"><h2 data-f="title"></h2><p class="muted">${t('closed.text')}</p>${removeBtn}</div>`,
     wait: () => `<div class="seat-center">
         <div class="seat-av" data-f="av"></div>
@@ -158,7 +157,6 @@
           <button type="button" class="btn danger" data-act="leave">${t('wait.leave')}</button>
         </div>
         <label class="awake-opt"><input type="checkbox" data-act="partner"> <span>${t('partner')}</span></label>
-        ${tip()}
       </div>`,
     game: () => `<div class="s-head"><span class="g-av" data-f="av"></span><span class="s-name" data-f="name"></span><span class="s-star" data-f="star"></span></div>
       <div class="s-turn" data-f="turn"></div>

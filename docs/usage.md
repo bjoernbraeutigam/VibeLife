@@ -98,5 +98,5 @@ with a **⚙ Game master** button.
 ## About (`/about`)
 
 Version, license (GPL-3.0) and source code link, and all used software and fonts with their licenses
-(full texts at `/licenses.txt`). Linked as **About & licenses** in the console and on the phones'
+(full texts at `/licenses.txt`). Linked as **Licenses** in the console and at the bottom of the phones'
 join and waiting screens.
