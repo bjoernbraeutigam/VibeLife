@@ -5,7 +5,7 @@ import { ApplicationMenu, BrowserWindow, Tray, Utils } from "electrobun/main";
 import Electrobun from "electrobun/main";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { mkdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 
@@ -65,6 +65,15 @@ async function findPort(): Promise<number | null> {
 
 // Game state and admin PIN live in the user's app data folder, not in the app bundle.
 const dataDir = Utils.paths.userData;
+// The identifier changed with the GitHub owner name: take over the data of the old folder once.
+const OLD_ID = "io.github.bjoernbraeutigam.vibelife";
+const NEW_ID = "io.github.braeubjoern.vibelife";
+const oldDataDir = dataDir.split(NEW_ID).join(OLD_ID);
+if (oldDataDir !== dataDir && !existsSync(dataDir) && existsSync(oldDataDir)) {
+	try {
+		cpSync(oldDataDir, dataDir, { recursive: true });
+	} catch {}
+}
 mkdirSync(dataDir, { recursive: true });
 process.env.STATE_FILE ??= join(dataDir, "state.json");
 

@@ -4,7 +4,7 @@ import rootPackage from "../package.json";
 export default {
 	app: {
 		name: "VibeLife",
-		identifier: "io.github.bjoernbraeutigam.vibelife",
+		identifier: "io.github.braeubjoern.vibelife",
 		version: rootPackage.version,
 	},
 	build: {
