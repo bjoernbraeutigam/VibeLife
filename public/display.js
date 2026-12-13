@@ -50,11 +50,17 @@
       $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
       I18N.apply($('fwHint').parentElement);
       link($('dashUrl'), info.dashUrl);
+      // The local name (vibelife.local) as a second address to type in.
+      for (const id of ['localUrl', 'consoleLocalUrl']) {
+        $(id).classList.toggle('hidden', !info.localUrl);
+        if (info.localUrl) link($(id).lastElementChild, info.localUrl);
+      }
     } catch (e) {
       $('joinUrl').textContent = t('qr.failed');
     }
   }
   loadQr();
+  let localName = null; // the server's mDNS name is ready a moment after the start
 
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
@@ -70,6 +76,7 @@
     const prevRound = lastRound;
     state = s;
     $('appVersion').textContent = s.version ? `v${s.version}` : '';
+    if ((s.localName || null) !== localName) { localName = s.localName || null; loadQr(); }
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language

@@ -32,10 +32,28 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 | `ADMIN_PIN` | **Required.** In a container the PIN cannot be set in the console (only "on the server itself" is allowed, and the container sees every browser as remote). `compose.yaml` refuses to start without it. |
 | `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
 | `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
+| `MDNS_NAME` | Local name `http://<name>.local:3000` (see [setup.md](setup.md#local-name-vibelifelocal)). Off in a container by default: it only works with host networking, see below. |
 
 The image contains only the dependency files the server uses (see development.md). Game state and
 PIN data are stored in the volume at `/data`. The container runs as user `node`
 (uid 1000), saves the state immediately on `docker stop` and offers a health check at `/healthz`.
+
+## Local name (`vibelife.local`)
+
+mDNS does not leave Docker's default bridge network. For `http://vibelife.local:3000` the container
+needs the host's network (Linux only; not with Docker Desktop on macOS/Windows):
+
+```yaml
+services:
+  vibelife:
+    network_mode: host      # instead of ports:
+    environment:
+      MDNS_NAME: vibelife
+```
+
+If the server itself runs Avahi (most Linux distributions, many NAS), the simpler way is to let Avahi
+publish the name instead: `avahi-publish -a -R vibelife.local <server IP>`, or name the server itself
+`vibelife` (then it is `vibelife.local` already).
 
 ## Update and backup
 

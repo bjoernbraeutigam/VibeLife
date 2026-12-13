@@ -4,8 +4,9 @@
 
 Log in with the admin PIN. The login lasts until the tab is closed or **Log out**.
 
-At the top: dashboard address and connection status, the player QR code, the game status and
-**Phones can't connect?** (network help). Below:
+At the top: dashboard address and connection status, the player QR code with the address to type
+in (`http://vibelife.local:3000/play` as a second one, see [setup.md](setup.md#local-name-vibelifelocal)),
+the game status and **Phones can't connect?** (network help). Below:
 
 **Game**
 

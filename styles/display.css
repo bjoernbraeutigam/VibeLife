@@ -57,6 +57,7 @@
   .qr-text h1 { @apply m-0 gilded text-[clamp(1.4rem,2.8vw,2.7rem)] leading-tight; }
   .qr-text p { @apply my-2 text-[clamp(1rem,1.45vw,1.35rem)] text-mist-300; }
   .qr-text .url { @apply font-mono text-gold-300; }
+  .local-url { @apply -mt-1 text-[0.9em] opacity-80; }
   .lobby-players h2 { @apply rune-heading m-0 mb-5 text-[clamp(1.2rem,2.1vw,1.9rem)]; }
   .lobby-players h2 span { @apply font-sans font-normal normal-case tracking-normal text-mist-500; }
   #lobbyList { @apply m-0 grid list-none grid-cols-2 gap-3 p-0; }

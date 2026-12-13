@@ -39,6 +39,7 @@ async function startServer({ env = {}, dir } = {}) {
       ADMIN_PIN: PIN,
       OPEN_BROWSER: '0',
       PUBLIC_URL: '',
+      MDNS_NAME: '0', // no local name (test/mdns.test.js turns it on)
       ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],

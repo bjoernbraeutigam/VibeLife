@@ -28,6 +28,13 @@
    "group": "fonts"
   },
   {
+   "name": "@leichtgewicht/ip-codec",
+   "version": "2.0.5",
+   "license": "MIT",
+   "url": "https://github.com/martinheidegger/ip-codec#readme",
+   "group": "npm"
+  },
+  {
    "name": "@socket.io/component-emitter",
    "version": "3.1.2",
    "license": "MIT",
@@ -130,6 +137,13 @@
    "version": "1.0.3",
    "license": "MIT",
    "url": "https://github.com/tcort/dijkstrajs",
+   "group": "npm"
+  },
+  {
+   "name": "dns-packet",
+   "version": "5.6.1",
+   "license": "MIT",
+   "url": "https://github.com/mafintosh/dns-packet",
    "group": "npm"
   },
   {
@@ -364,6 +378,13 @@
    "group": "npm"
   },
   {
+   "name": "multicast-dns",
+   "version": "7.2.5",
+   "license": "MIT",
+   "url": "https://github.com/mafintosh/multicast-dns",
+   "group": "npm"
+  },
+  {
    "name": "negotiator",
    "version": "0.6.3",
    "license": "MIT",
@@ -550,6 +571,13 @@
    "version": "2.0.2",
    "license": "MIT",
    "url": "jshttp/statuses",
+   "group": "npm"
+  },
+  {
+   "name": "thunky",
+   "version": "1.1.0",
+   "license": "MIT",
+   "url": "https://github.com/mafintosh/thunky#readme",
    "group": "npm"
   },
   {
