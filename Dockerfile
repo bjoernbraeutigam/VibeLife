@@ -12,11 +12,16 @@ COPY scripts/runtime-files.mjs scripts/prune-deps.mjs /tmp/scripts/
 RUN node /tmp/scripts/prune-deps.mjs /app
 
 FROM node:22-alpine
+# Local name in the network (http://<name>.local:3000, see docs/container.md). Off by default: it
+# only works with host networking. Set it here, at build time (--build-arg MDNS_NAME=vibelife), at
+# run time (-e MDNS_NAME=vibelife) or in the game master console.
+ARG MDNS_NAME=0
 ENV NODE_ENV=production \
     PORT=3000 \
     STATE_FILE=/data/state.json \
     OPEN_BROWSER=0 \
-    VIBELIFE_CONTAINER=1
+    VIBELIFE_CONTAINER=1 \
+    MDNS_NAME=${MDNS_NAME}
 WORKDIR /app
 COPY --from=build /app/package.json /app/server.js ./
 COPY --from=build /app/public ./public

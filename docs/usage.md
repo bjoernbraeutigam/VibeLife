@@ -31,6 +31,8 @@ the game status and **Phones can't connect?** (network help). Below:
 **System settings**
 
 - **Language**: English or German, for all devices at once.
+- **Network name**: the server is also reachable as `http://<name>.local:3000` (default `vibelife`,
+  empty = off); see [setup.md](setup.md#local-name-vibelifelocal).
 - **Animations** on the dashboard (default on).
 
 **View log** at the bottom of the console shows the end of the action log (see [setup.md](setup.md#action-log)).

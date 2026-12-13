@@ -1,11 +1,12 @@
 // Local name in the network: the server answers mDNS queries for <MDNS_NAME>.local and the console
 // shows http://<name>.local:<port>/play as a second address. A second server takes <name>-2.local.
+// The name comes from MDNS_NAME or from the console (which wins and is kept across restarts).
 'use strict';
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('crypto');
-const { startServer, waitFor } = require('./helpers');
+const { startServer, waitFor, admin, call, nextState } = require('./helpers');
 
 // Asks for name.local over multicast DNS; resolves with the A record's address (null after 3 s).
 function resolveMdns(host) {
@@ -53,5 +54,34 @@ test('MDNS_NAME=0 or an invalid name: no local name', async () => {
     } finally {
       await srv.stop();
     }
+  }
+});
+
+test('the console sets the name, turns it off and keeps it across a restart', async () => {
+  const name = 'vltest-' + crypto.randomBytes(3).toString('hex');
+  let srv = await startServer(); // MDNS_NAME=0: off
+  try {
+    let gm = await admin(srv);
+    assert.equal(gm.last.localHost, null);
+    assert.equal((await call(gm, 'admin:settings', { mdnsName: 'not valid!' })).error, 'err.mdnsInvalid');
+    assert.deepEqual(await call(gm, 'admin:settings', { mdnsName: `${name}.local` }), { ok: true });
+    let st = await nextState(gm, (s) => s.localHost === `${name}.local`);
+    assert.equal(st.localName, name);
+    assert.ok(await resolveMdns(`${name}.local`), 'name resolves');
+    assert.equal((await joinInfo(srv)).localUrl, `http://${name}.local:${srv.port}/play`);
+
+    // Kept across a restart, even though MDNS_NAME says off.
+    const { dir } = srv;
+    await srv.stop();
+    srv = await startServer({ dir });
+    gm = await admin(srv);
+    await nextState(gm, (s) => s.localHost === `${name}.local`);
+
+    // Empty: off.
+    await call(gm, 'admin:settings', { mdnsName: '' });
+    st = await nextState(gm, (s) => s.localName === '' && !s.localHost);
+    assert.equal((await joinInfo(srv)).localUrl, null);
+  } finally {
+    await srv.stop();
   }
 });

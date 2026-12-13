@@ -242,6 +242,9 @@
   .adm-field { @apply grid items-center gap-3; grid-template-columns: 9.5rem minmax(0, 1fr); }
   .adm-field > span { @apply font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
   .adm-field input[type=number] { @apply w-24; }
+  .mdns-input { @apply flex min-w-0 items-center gap-1; }
+  .mdns-input input { @apply min-w-0 flex-1; }
+  .mdns-input span { @apply font-mono text-[0.85rem] text-mist-500; }
   .check { @apply flex cursor-pointer items-center gap-3; }
   .log-view { @apply mt-4 text-[0.85rem]; }
   .log-view summary { @apply cursor-pointer font-heading font-bold text-gold-300; }

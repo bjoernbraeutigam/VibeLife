@@ -60,7 +60,7 @@
     }
   }
   loadQr();
-  let localName = null; // the server's mDNS name is ready a moment after the start
+  let localHost = null; // the server's mDNS name is ready a moment after the start
 
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
@@ -76,7 +76,7 @@
     const prevRound = lastRound;
     state = s;
     $('appVersion').textContent = s.version ? `v${s.version}` : '';
-    if ((s.localName || null) !== localName) { localName = s.localName || null; loadQr(); }
+    if ((s.localHost || null) !== localHost) { localHost = s.localHost || null; loadQr(); }
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language
@@ -612,6 +612,14 @@
       .map((l) => `<option value="${l.id}" ${l.id === state.settings.language ? 'selected' : ''}>${l.name}</option>`)
       .join('');
     $('setLanguage').onchange = (e) => send('admin:settings', { language: e.target.value });
+    // Local name in the network (vibelife.local); empty = off.
+    if (document.activeElement !== $('setMdns')) $('setMdns').value = state.localName || '';
+    $('setMdns').placeholder = state.localDefault || t('set.mdnsOff');
+    $('setMdns').onchange = (e) => send('admin:settings', { mdnsName: e.target.value.trim() });
+    const port = location.port ? ':' + location.port : '';
+    $('mdnsHint').textContent = state.localHost ? t('set.mdnsOn', { url: `http://${state.localHost}${port}` })
+      : !state.localName ? t('set.mdnsHintOff')
+      : state.localError ? t('set.mdnsError', { error: state.localError }) : t('set.mdnsWait');
     renderTable();
 
     if (!state.players.length) {
