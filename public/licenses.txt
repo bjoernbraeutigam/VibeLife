@@ -1,9 +1,9 @@
-VibeLife 0.2.2
+VibeLife 0.2.3
 License notices
 
 ==============================================================================
 VibeLife — GPL-3.0
-Source code: https://github.com/bjoernbraeutigam/VibeLife
+Source code: https://github.com/braeubjoern/VibeLife
 ==============================================================================
 
 GNU GENERAL PUBLIC LICENSE

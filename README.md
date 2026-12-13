@@ -4,8 +4,8 @@
 
 **Life tracker for Magic: The Gathering Commander nights – phones count, the TV shows the table.**
 
-[![Release](https://img.shields.io/github/v/release/bjoernbraeutigam/VibeLife?color=d4a943&label=release)](https://github.com/bjoernbraeutigam/VibeLife/releases/latest)
-[![License: GPL-3.0](https://img.shields.io/github/license/bjoernbraeutigam/VibeLife?color=2f6fb0)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/braeubjoern/VibeLife?color=d4a943&label=release)](https://github.com/braeubjoern/VibeLife/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/github/license/braeubjoern/VibeLife?color=2f6fb0)](LICENSE)
 [![Container](https://img.shields.io/badge/container-ghcr.io-6b4fb3?logo=docker&logoColor=white)](docs/container.md)
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 

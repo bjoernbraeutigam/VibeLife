@@ -1,6 +1,6 @@
 {
   "name": "vibelife",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Life tracker for Commander games with phone sign-in via QR code",
   "main": "server.js",
   "scripts": {
@@ -16,13 +16,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/bjoernbraeutigam/VibeLife.git"
+    "url": "git+https://github.com/braeubjoern/VibeLife.git"
   },
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/bjoernbraeutigam/VibeLife/issues"
+    "url": "https://github.com/braeubjoern/VibeLife/issues"
   },
-  "homepage": "https://github.com/bjoernbraeutigam/VibeLife#readme",
+  "homepage": "https://github.com/braeubjoern/VibeLife#readme",
   "dependencies": {
     "@fontsource/alegreya-sans": "^5.3.0",
     "@fontsource/cinzel": "^5.3.0",

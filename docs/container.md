@@ -6,7 +6,7 @@ Runs VibeLife permanently on a server, NAS or Raspberry Pi (amd64 and arm64).
 
 ```bash
 mkdir vibelife && cd vibelife
-curl -O https://raw.githubusercontent.com/bjoernbraeutigam/VibeLife/main/deploy/docker-compose.yml
+curl -O https://raw.githubusercontent.com/braeubjoern/VibeLife/main/deploy/docker-compose.yml
 echo "ADMIN_PIN=your-pin" > .env
 docker compose up -d
 ```
@@ -22,7 +22,7 @@ Without compose:
 
 ```bash
 docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
-  -e ADMIN_PIN=your-pin -v vibelife-data:/data ghcr.io/bjoernbraeutigam/vibelife:latest
+  -e ADMIN_PIN=your-pin -v vibelife-data:/data ghcr.io/braeubjoern/vibelife:latest
 ```
 
 ## Settings
