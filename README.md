@@ -1,20 +1,37 @@
+<div align="center">
+
 # VibeLife
 
-Life tracker for Magic: The Gathering with up to 8 players. Each player counts life and commander
-damage on their phone, a TV shows the table, the game master runs the game from a laptop. Runs on the
-local network; no app on the phones, no internet needed.
+**Life tracker for Magic: The Gathering Commander nights – phones count, the TV shows the table.**
+
+Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
+and everyone follows the game on the big screen. No app to install, no account, no internet –
+just your local network.
+
+<img src="docs/img/dashboard.webp" alt="Dashboard on the TV: four players with life totals and commander damage" width="820">
+
+<img src="docs/img/phone-join.webp" alt="Joining on the phone: name, colour and avatar" width="220">&nbsp;&nbsp;<img src="docs/img/phone-game.webp" alt="Phone during the game: life buttons and commander damage" width="220">
+
+</div>
 
 > Fully vibecoded: code, design and documentation were written by [Claude Code](https://claude.com/claude-code).
 
 ## Features
 
-- Join via QR code: name (max. 28 characters), one of 16 colours, one of 16 avatars
-- Life in ±1/±5 steps, commander damage per opponent (also for two commanders), elimination at 0 life or 21 commander damage
-- Random starting player, teams, table seating, optional turn timer
-- Formats: Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
-- Several players can share one phone (up to 4)
-- Device switch via one-time QR code, game state survives restarts
-- English and German
+- **Join in seconds:** scan the QR code, pick a name (max. 28 characters), one of 16 colours and one of 16 avatars
+- **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
+- **The table on the TV:** life totals, commander damage, starting player and winner, with animations
+- **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
+- **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
+- **Shared phone:** up to 4 players on one screen
+- **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
+- **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage) or container; English and German
+
+<details>
+<summary><b>Game master console</b></summary>
+<br>
+<img src="docs/img/console.webp" alt="Game master console with dashboard address, QR code, game controls and settings" width="820">
+</details>
 
 ## Quick start
 
