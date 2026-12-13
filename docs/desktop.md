@@ -75,5 +75,7 @@ The workflow `.github/workflows/desktop.yml` only runs when started by hand.
 1. Raise the version (`npm version X.Y.Z --no-git-tag-version`) and merge it into `main`.
 2. **Actions → Desktop app → Run workflow** on `main` with **Create release** ticked.
 
-It stops early if `v<version>` already exists, builds the three packages and publishes them as
-release `v<version>` (creating the tag). Without the tick it only builds (artifacts of the run).
+It stops early if release `v<version>` already exists, creates it as a draft, lets each build upload
+its package into the draft and publishes it when all three succeeded (creating the tag). A draft left
+by a failed run is replaced on the next run. Release files don't count against the Actions artifact
+storage. Without the tick it only builds; the packages are kept as run artifacts for 7 days.
