@@ -9,6 +9,7 @@
 [![Container](https://img.shields.io/badge/container-ghcr.io-6b4fb3?logo=docker&logoColor=white)](docs/container.md)
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
+
 > [!WARNING]
 > This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code). It was vibed with best intentions but use at one's own risk without any warrantys.
 
