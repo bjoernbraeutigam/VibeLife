@@ -10,7 +10,6 @@
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
 
-> [!WARNING]
 > This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code). It was vibed with best intentions but use at one's own risk without any warrantys.
 
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
