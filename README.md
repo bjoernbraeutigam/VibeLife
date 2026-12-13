@@ -1,8 +1,13 @@
 <div align="center">
 
-# VibeLife
+# 🃏 VibeLife
 
 **Life tracker for Magic: The Gathering Commander nights – phones count, the TV shows the table.**
+
+[![Release](https://img.shields.io/github/v/release/bjoernbraeutigam/VibeLife?color=d4a943&label=release)](https://github.com/bjoernbraeutigam/VibeLife/releases/latest)
+[![License: GPL-3.0](https://img.shields.io/github/license/bjoernbraeutigam/VibeLife?color=2f6fb0)](LICENSE)
+[![Container](https://img.shields.io/badge/container-ghcr.io-6b4fb3?logo=docker&logoColor=white)](docs/container.md)
+[![Desktop](https://img.shields.io/badge/desktop-macOS%20%7C%20Windows%20%7C%20Linux-1f8a4c)](docs/desktop.md)
 
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
 and everyone follows the game on the big screen. No app to install, no account, no internet –
@@ -16,22 +21,31 @@ just your local network.
 
 > This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code).
 
+## How it works
+
+| 📺 | 📱 | ⚔️ |
+|:---:|:---:|:---:|
+| **Start** VibeLife on a laptop or server and open the dashboard on the TV | **Scan** the QR code – pick a name, colour and avatar | **Play:** tap ±1/±5, the whole table sees it instantly |
+
 ## Features
 
-- **Join in seconds:** scan the QR code, pick a name, one of 16 colours and one of 16 avatars
-- **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
-- **The table on the TV:** life totals, commander damage, starting player and winner, with animations
-- **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
-- **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
-- **Shared phone:** up to 4 players on one screen
-- **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
-- **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage) or container; English and German
+- 📱 **Join in seconds:** scan the QR code, pick a name, one of 16 colours and one of 16 avatars
+- ❤️ **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
+- 📺 **The table on the TV:** life totals, commander damage, starting player and winner, with animations
+- 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
+- 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
+- 🤝 **Shared phone:** up to 4 players on one screen
+- 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
+- 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage) or container; English and German
 
-<details>
-<summary><b>Game master console</b></summary>
-<br>
-<img src="docs/img/console.webp" alt="Game master console with dashboard address, QR code, game controls and settings" width="820">
-</details>
+## Game master
+
+Run the evening from the laptop: start the game, draw the starting player, fix a miscount, set the format
+and the turn timer. Seat everyone around the virtual table – the turn order and the dashboard layout follow it.
+
+<p align="center">
+<img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="49%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="49%">
+</p>
 
 ## Quick start
 
