@@ -9,6 +9,9 @@
 [![Container](https://img.shields.io/badge/container-ghcr.io-6b4fb3?logo=docker&logoColor=white)](docs/container.md)
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
+> [!WARNING]
+> This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code). It was vibed with best intentions but use at one's own risk without any warrantys.
+
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
 and everyone follows the game on the big screen. Nothing to install (it can be added to the home
 screen as an app), no account, no internet – just your local network.
@@ -19,7 +22,7 @@ screen as an app), no account, no internet – just your local network.
 
 </div>
 
-> This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code).
+
 
 ## How it works
 
