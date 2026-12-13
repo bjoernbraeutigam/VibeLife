@@ -57,7 +57,7 @@ join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhon
 which can pause music).
 
 **Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby) splits
-the screen, up to 4 players. The top row is upside down; **⟲** turns a seat. **Remove this seat from
+the screen, up to 4 players. All seats start upright; **⟲** turns a seat for a player sitting opposite. **Remove this seat from
 the device** removes one; with one left the phone returns to the normal view.
 
 ## Dashboard (`/dash`)

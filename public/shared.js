@@ -27,13 +27,10 @@
   const tokenKey = (seat) => (!seat || seat === '1' ? 'vl-token' : `vl-token-${seat}`);
   const newId = () => Math.random().toString(36).slice(2, 8);
 
-  // Seats in the top row face the other way by default (players sit opposite each other).
-  function topRow(i, n) {
-    return n === 2 ? i === 0 : n === 3 ? i === 0 : i < 2;
-  }
-  function rotated(seat, i, n) {
-    const r = read(ROT_KEY, {});
-    return seat in r ? !!r[seat] : topRow(i, n);
+  // Every seat starts upright, so adding a player never turns someone's view around;
+  // a player sitting opposite turns their own seat with ⟲.
+  function rotated(seat) {
+    return !!read(ROT_KEY, {})[seat];
   }
 
   function addSeat() {
@@ -102,7 +99,7 @@
           frames.set(seat, f);
         }
         f.style.order = String(i);
-        f.classList.toggle('rot', rotated(seat, i, s.length));
+        f.classList.toggle('rot', rotated(seat));
         f.classList.toggle('wide', s.length === 3 && i === 0);
         if (f.parentNode !== root) root.appendChild(f);
       });
@@ -116,9 +113,8 @@
       if (e.data.action === 'add') addSeat();
       else if (e.data.action === 'remove') removeSeat(seat);
       else if (e.data.action === 'flip') {
-        const s = seats();
         const r = read(ROT_KEY, {});
-        r[seat] = !rotated(seat, s.indexOf(seat), s.length);
+        r[seat] = !rotated(seat);
         write(ROT_KEY, r);
       }
       layout();
