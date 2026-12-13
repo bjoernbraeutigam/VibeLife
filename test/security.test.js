@@ -24,6 +24,10 @@ test('pages answer with security headers', async () => {
   for (const p of ['/socket.io/socket.io.js', '/fonts/cinzel/files/cinzel-latin-700-normal.woff2', '/css/play.css', '/licenses.json']) {
     assert.equal((await fetch(srv.url + p)).status, 200, p);
   }
+  for (const p of ['/play', '/admin', '/play.js', '/css/play.css']) {
+    assert.equal((await fetch(srv.url + p)).headers.get('cache-control'), 'no-cache', `${p} is revalidated`);
+  }
+  assert.match((await fetch(srv.url + '/fonts/cinzel/files/cinzel-latin-700-normal.woff2')).headers.get('cache-control'), /max-age=2592000/);
   assert.equal((await fetch(srv.url + '/nope')).status, 404);
   assert.equal((await fetch(srv.url + '/%2e%2e/server.js')).status, 404);
   assert.equal((await fetch(srv.url + '/fonts/../../server.js')).status, 404);

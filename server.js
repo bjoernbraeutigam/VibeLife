@@ -29,6 +29,10 @@ const LOG_FILES = 10; // vibelife.log + vibelife.1.log … vibelife.9.log
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
 const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
 
+// Version of this server (package.json). Pages reload when it changes; a saved session from another
+// version is not offered for restore.
+const VERSION = require('./package.json').version;
+
 const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
 const MAX_NAME = 28;
@@ -69,6 +73,7 @@ const TABLE_SHAPES = ['round', 'rect', 'square'];
 
 function freshState() {
   return {
+    version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
     settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
@@ -97,6 +102,12 @@ let state = initialState();
 function initialState() {
   const saved = loadState();
   if (!saved) return freshState();
+  // After an update a new session always starts (settings and table shape are kept): old logins and
+  // game data may not fit the new version.
+  if (saved.state.version !== VERSION) {
+    console.log(`Saved session is from version ${saved.state.version || 'unknown'}, this is ${VERSION}: starting a new session.`);
+    return newSession(saved.state);
+  }
   if (!saved.state.players.length) return saved.state; // nothing worth asking about, keep the settings
   pendingRestore = saved;
   return newSession(saved.state);
@@ -275,6 +286,7 @@ function flushSave() {
 
 function publicState() {
   return {
+    version: VERSION,
     pinSetup: pinMissing(),
     phase: state.phase,
     settings: state.settings,
@@ -419,6 +431,12 @@ app.use((_req, res, next) => {
   next();
 });
 
+// Pages, scripts and styles are revalidated on every load (ETag), so an update reaches every device
+// at once. Fonts never change and may be cached.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/fonts/')) res.set('Cache-Control', 'no-cache');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 // Fonts are served locally from the @fontsource packages, so the game works without internet.
 app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource'), { maxAge: '30d', immutable: true }));

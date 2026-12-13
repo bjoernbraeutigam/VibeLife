@@ -185,3 +185,20 @@ test('about page: components and licenses, reachable from phone and console', { 
   await gm.click('#backLink');
   await gm.waitForSelector('#adminView:not(.hidden)');
 }));
+
+test('update: a page from another version reloads once with fresh files', { skip }, () => run(async () => {
+  const p = await phone('phone');
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  const version = require('../../package.json').version;
+  assert.equal(await p.evaluate(() => localStorage.getItem('vl-version')), version, 'first visit: no reload');
+  let loads = 0;
+  p.on('load', () => { loads += 1; });
+  await p.evaluate(() => localStorage.setItem('vl-version', '0.0.1')); // files from an older version
+  await p.reload();
+  await p.waitForFunction(() => sessionStorage.getItem('vl-reloaded'));
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.waitForTimeout(500);
+  assert.equal(loads, 2, 'one extra reload');
+  assert.equal(await p.evaluate(() => localStorage.getItem('vl-version')), version);
+}));

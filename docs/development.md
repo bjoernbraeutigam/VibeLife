@@ -97,7 +97,7 @@ npm run test:all                 # both
 | File | Covers |
 |------|--------|
 | `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer), translations complete in EN and DE |
-| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin, PIN lockout, first PIN only locally, hostile payloads, flood limit, oversized messages, file rights |

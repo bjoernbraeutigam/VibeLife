@@ -104,6 +104,7 @@
   }
   socket.on('disconnect', () => show('connecting'));
   socket.on('state', (s) => {
+    if (VL.checkVersion(s.version)) return; // server updated: reloading with fresh files
     // Session just restored or replaced: show "connecting" until the phone has logged in again.
     if (state && state.restore && !s.restore) helloDone = false;
     state = s;

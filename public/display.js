@@ -45,6 +45,7 @@
   socket.on('disconnect', () => { $('status').textContent = t('status.disconnected'); });
 
   socket.on('state', (s) => {
+    if (VL.checkVersion(s.version)) return; // server updated: reloading with fresh files
     const prevRound = lastRound;
     state = s;
     clockOffset = s.serverNow - Date.now();
