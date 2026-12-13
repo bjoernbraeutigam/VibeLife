@@ -371,6 +371,20 @@ app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }))
 app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address
 app.get(['/dash', '/admin'], (_req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 
+// Interface of the default route (Linux): the one phones on the same network can reach.
+function defaultRouteInterface() {
+  try {
+    for (const line of fs.readFileSync('/proc/net/route', 'utf8').split('\n').slice(1)) {
+      const [iface, dest] = line.trim().split(/\s+/);
+      if (dest === '00000000') return iface;
+    }
+  } catch { /* not Linux */ }
+  return null;
+}
+
+// Virtual interfaces of VMs, containers and VPNs: not reachable from phones.
+const VIRTUAL_IF = /docker|veth|br-|virbr|vmnet|vbox|lxcbr|lxdbr|podman|cni|flannel|tun|tap|wg|zt|tailscale|utun/i;
+
 function lanAddress() {
   const candidates = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) {
@@ -378,10 +392,12 @@ function lanAddress() {
       if (a.family === 'IPv4' && !a.internal) candidates.push({ name, address: a.address });
     }
   }
-  // Prefer typical home-network ranges over docker/VPN interfaces.
+  // The default-route interface first, then typical home-network ranges; VM/docker/VPN last.
+  const route = defaultRouteInterface();
   const score = (c) =>
+    (c.name === route && !VIRTUAL_IF.test(c.name) ? 10 : 0) +
     (/^192\.168\./.test(c.address) ? 3 : /^10\./.test(c.address) ? 2 : /^172\./.test(c.address) ? 1 : 0) -
-    (/docker|veth|br-|vmnet|vbox|tun|tap/i.test(c.name) ? 5 : 0);
+    (VIRTUAL_IF.test(c.name) ? 5 : 0);
   candidates.sort((a, b) => score(b) - score(a));
   return candidates[0] ? candidates[0].address : 'localhost';
 }

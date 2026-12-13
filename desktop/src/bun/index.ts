@@ -12,7 +12,22 @@ import { join } from "node:path";
 const FIRST_PORT = Number(process.env.PORT) || 3000;
 const PORT_TRIES = 10;
 
-// Same preference as the server's lanAddress(): home networks first, no docker/VPN.
+// Same preference as the server's lanAddress(): default-route interface first, then home
+// networks; VM bridges (virbr0 …), docker and VPN last.
+function defaultRouteInterface(): string | null {
+	try {
+		for (const line of readFileSync("/proc/net/route", "utf8").split("\n").slice(1)) {
+			const [iface, dest] = line.trim().split(/\s+/);
+			if (dest === "00000000") return iface;
+		}
+	} catch {
+		// not Linux
+	}
+	return null;
+}
+
+const VIRTUAL_IF = /docker|veth|br-|virbr|vmnet|vbox|lxcbr|lxdbr|podman|cni|flannel|tun|tap|wg|zt|tailscale|utun/i;
+
 function lanAddress(): string {
 	const candidates: { name: string; address: string }[] = [];
 	for (const [name, list] of Object.entries(networkInterfaces())) {
@@ -20,9 +35,11 @@ function lanAddress(): string {
 			if (a.family === "IPv4" && !a.internal) candidates.push({ name, address: a.address });
 		}
 	}
+	const route = defaultRouteInterface();
 	const score = (c: { name: string; address: string }) =>
+		(c.name === route && !VIRTUAL_IF.test(c.name) ? 10 : 0) +
 		(/^192\.168\./.test(c.address) ? 3 : /^10\./.test(c.address) ? 2 : /^172\./.test(c.address) ? 1 : 0) -
-		(/docker|veth|br-|vmnet|vbox|tun|tap/i.test(c.name) ? 5 : 0);
+		(VIRTUAL_IF.test(c.name) ? 5 : 0);
 	candidates.sort((a, b) => score(b) - score(a));
 	return candidates[0]?.address ?? "localhost";
 }
