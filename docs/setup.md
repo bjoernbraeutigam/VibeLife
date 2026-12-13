@@ -33,6 +33,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
 | `OPEN_BROWSER` | on | `0` = don't open the console on start |
+| `MDNS_NAME` | `vibelife` (off in a container) | Local name in the network: `http://<name>.local:<port>`; `0` = off. A name set in the console wins. See [Local name](#local-name-vibelifelocal) |
 
 ## Network
 
@@ -48,6 +49,30 @@ If phones cannot load the page while the computer can:
    - macOS/Windows: allow Node.js or VibeLife when asked.
 
 The console shows the same help under **Phones can't connect?**.
+
+### Local name (`vibelife.local`)
+
+Besides the IP address, the server is reachable as **`http://vibelife.local:3000`** (`/play` for
+phones, `/dash` for the TV), without any setup on the router: the server answers name queries in the
+local network itself (multicast DNS, also known as Bonjour/Zeroconf). The console shows this
+address below the QR code; the QR code keeps the IP, which works on every device.
+
+- Works on iPhone/iPad, macOS, Windows 10/11, Linux with Avahi (usually preinstalled) and Android 12
+  or newer. Older Android devices may not resolve `.local` names: use the QR code or the IP there.
+- Needs UDP port 5353 in the firewall, e.g. `sudo ufw allow 5353/udp` or
+  `sudo firewall-cmd --add-service=mdns --permanent && sudo firewall-cmd --reload`. Some routers
+  block it in guest networks or with client isolation.
+- If another device already uses the name, the server takes the next free one (`vibelife-2.local`,
+  …) and shows it in the console and the server output.
+- **Change the name** in the console under *System settings → Network name* (e.g. `spieleabend` →
+  `http://spieleabend.local:3000`; empty = off). It takes effect at once and is kept across restarts
+  and updates. The hint below the field shows the address or why the name is not available.
+- Or with the environment variable `MDNS_NAME=spieleabend` (`MDNS_NAME=0` = off). That is only the
+  default: a name set in the console wins.
+- The port stays part of the address. Without it (`http://vibelife.local`) only with `PORT=80`, which
+  needs admin rights on Linux and macOS.
+- A real domain such as `vibe.life` cannot work this way: devices look up such names on the
+  internet. That needs a DNS entry on the router (e.g. local DNS in the Fritz!Box or Pi-hole).
 
 ## Data and restart
 

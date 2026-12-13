@@ -33,6 +33,7 @@ folder, quit.
 
 - Port 3000; if taken, the next free one up to 3009.
 - Allow incoming connections in the firewall, see [Setup → Network](setup.md#network).
+- Also reachable as `http://vibelife.local:3000`, see [Setup → Local name](setup.md#local-name-vibelifelocal).
 - Menu language follows the console language from the next start.
 
 | System | Data folder (`state.json`, `admin.json`, `logs/`) |

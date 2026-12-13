@@ -4,8 +4,9 @@
 
 Log in with the admin PIN. The login lasts until the tab is closed or **Log out**.
 
-At the top: dashboard address and connection status, the player QR code, the game status and
-**Phones can't connect?** (network help). Below:
+At the top: dashboard address and connection status, the player QR code with the address to type
+in (`http://vibelife.local:3000/play` as a second one, see [setup.md](setup.md#local-name-vibelifelocal)),
+the game status and **Phones can't connect?** (network help). Below:
 
 **Game**
 
@@ -30,6 +31,8 @@ At the top: dashboard address and connection status, the player QR code, the gam
 **System settings**
 
 - **Language**: English or German, for all devices at once.
+- **Network name**: the server is also reachable as `http://<name>.local:3000` (default `vibelife`,
+  empty = off); see [setup.md](setup.md#local-name-vibelifelocal).
 - **Animations** on the dashboard (default on).
 
 **View log** at the bottom of the console shows the end of the action log (see [setup.md](setup.md#action-log)).
@@ -98,5 +101,5 @@ with a **⚙ Game master** button.
 ## About (`/about`)
 
 Version, license (GPL-3.0) and source code link, and all used software and fonts with their licenses
-(full texts at `/licenses.txt`). Linked as **Licenses** in the console and at the bottom of the phones'
+(full texts at `/licenses.txt`). Linked as **About** in the console and at the bottom of the phones'
 join and waiting screens.

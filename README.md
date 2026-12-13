@@ -82,7 +82,7 @@ npm start
 
 1. The game master console opens at `http://localhost:3000/admin`; set the PIN.
 2. Open the dashboard address shown there on the TV.
-3. Players scan the QR code (same network) – then **Start game**.
+3. Players scan the QR code (same network) or open `http://vibelife.local:3000/play` – then **Start game**.
 
 Without Node.js: the [desktop app](docs/desktop.md) from **Releases**, or a [container](docs/container.md)
 on a server.

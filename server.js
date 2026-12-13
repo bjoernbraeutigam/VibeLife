@@ -36,6 +36,15 @@ const PIN_FILE = process.env.PIN_FILE || path.join(path.dirname(STATE_FILE), 'ad
 const LOG_DIR = process.env.LOG_DIR || path.join(path.dirname(STATE_FILE), 'logs');
 const LOG_MAX_BYTES = Number(process.env.LOG_MAX_BYTES) || 5 * 1024 * 1024; // per file (override for tests)
 const LOG_FILES = 10; // vibelife.log + vibelife.1.log … vibelife.9.log
+// Local name in the network (mDNS/Bonjour): http://<name>.local. MDNS_NAME is the default, a name
+// set in the console wins. Off in a container unless set (it only works there with host networking).
+// Returns the name, '' for off, or null when the value is not a valid name.
+function mdnsName(v) {
+  const s = String(v ?? '').trim().toLowerCase().replace(/\.local\.?$/, '');
+  if (/^(|0|false|no|off)$/.test(s)) return '';
+  return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s) ? s : null;
+}
+const MDNS_DEFAULT = mdnsName(process.env.MDNS_NAME ?? (IN_CONTAINER ? '' : 'vibelife')) || '';
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
 const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
 
@@ -185,6 +194,7 @@ function loadState() {
     // Unknown values (e.g. a format that no longer exists) fall back to working ones.
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
+    if (settings.mdnsName !== undefined && (typeof settings.mdnsName !== 'string' || mdnsName(settings.mdnsName) === null)) delete settings.mdnsName;
     settings.sharedLife = !!settings.sharedLife;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
@@ -320,6 +330,10 @@ function flushSave() {
 function publicState() {
   return {
     version: VERSION,
+    localHost: mdnsHost, // e.g. 'vibelife.local' once claimed (consoles reload the addresses then)
+    localName: localName(), // configured name ('' = off), shown in the console's settings
+    localDefault: MDNS_DEFAULT, // from MDNS_NAME (shown as the field's placeholder)
+    localError: mdnsError, // the name could not be published
     pinSetup: pinMissing(),
     phase: state.phase,
     settings: state.settings,
@@ -536,6 +550,105 @@ function lanAddress() {
   return candidates[0] ? candidates[0].address : 'localhost';
 }
 
+// ---------------------------------------------------------------- local name (mDNS)
+// Answers multicast DNS queries for <name>.local with this computer's network address, so phones
+// and the TV can open http://vibelife.local:3000 instead of the IP. If another device already uses
+// the name, the next free one is taken (vibelife-2.local …). Needs UDP port 5353.
+let mdnsHost = null; // e.g. 'vibelife.local' once the name is ours
+let mdns = null; // the running responder
+let mdnsRun = 0; // counts restarts: timers of an old run do nothing
+let mdnsError = null; // why the name is not available (e.g. the port is blocked)
+
+// The configured name: from the console (settings.mdnsName, '' = off) or else MDNS_NAME.
+function localName() {
+  const v = state.settings.mdnsName;
+  return typeof v === 'string' && mdnsName(v) !== null ? mdnsName(v) : MDNS_DEFAULT;
+}
+
+function ipv4ToInt(ip) {
+  return ip.split('.').reduce((n, x) => (n << 8) + Number(x), 0) >>> 0;
+}
+
+// This computer's IPv4 addresses that phones can reach (no loopback, VM, Docker or VPN interfaces).
+function lanAddresses() {
+  const out = [];
+  for (const [name, list] of Object.entries(os.networkInterfaces())) {
+    if (VIRTUAL_IF.test(name)) continue;
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a);
+  }
+  return out;
+}
+
+// Stops the responder (saying goodbye for the claimed name) and starts it with the configured name.
+function restartMdns() {
+  const run = ++mdnsRun;
+  if (mdns) {
+    const old = mdns;
+    if (mdnsHost) old.respond({ answers: lanAddresses().map((a) => ({ name: mdnsHost, type: 'A', ttl: 0, data: a.address })) }, () => old.destroy());
+    else old.destroy();
+    mdns = null;
+  }
+  if (mdnsHost) mdnsHost = null;
+  mdnsError = null;
+  broadcast();
+  const base = localName();
+  if (!base) return;
+  try {
+    mdns = require('multicast-dns')({ reuseAddr: true });
+  } catch (e) {
+    console.log(`  Local name (mDNS):     not available (${e.message})`);
+    mdnsError = e.message;
+    return;
+  }
+  const own = mdns;
+  let host = null; // name being probed, then claimed
+  let conflict = false;
+  // The address in the asker's own network first; all of them if none matches.
+  const answersFor = (from) => {
+    const list = lanAddresses();
+    const near = list.filter((a) => a.netmask && from && (ipv4ToInt(a.address) & ipv4ToInt(a.netmask)) === (ipv4ToInt(from) & ipv4ToInt(a.netmask)));
+    return (near.length ? near : list).map((a) => ({ name: host, type: 'A', ttl: 120, flush: true, data: a.address }));
+  };
+  own.on('error', (e) => {
+    console.log(`  Local name (mDNS):     not available (${e.code || e.message})`);
+    try { own.destroy(); } catch {}
+    if (mdns === own) { mdns = null; mdnsHost = null; mdnsError = e.code || e.message; broadcast(); }
+  });
+  own.on('warning', () => {});
+  own.on('response', (res) => {
+    // Someone answers for the name being probed (this server does not answer yet): it is taken.
+    if (run !== mdnsRun || !host || mdnsHost) return;
+    if ((res.answers || []).some((a) => a.type === 'A' && String(a.name).toLowerCase() === host)) conflict = true;
+  });
+  own.on('query', (q, rinfo) => {
+    if (run !== mdnsRun || !mdnsHost) return;
+    const asked = (q.questions || []).some((x) => String(x.name).toLowerCase() === mdnsHost && (x.type === 'A' || x.type === 'ANY'));
+    if (!asked) return;
+    const answers = answersFor(rinfo.address);
+    if (!answers.length) return;
+    // Port 5353: answer to everyone (multicast); other ports are simple resolvers that want a direct reply.
+    if (rinfo.port === 5353) own.respond({ answers });
+    else own.respond({ id: q.id, questions: q.questions, answers }, { port: rinfo.port, address: rinfo.address });
+  });
+  // Ask for the name; if nobody else answers within a second, it is ours.
+  const probe = (n) => {
+    host = `${base}${n > 1 ? '-' + n : ''}.local`;
+    conflict = false;
+    own.query({ questions: [{ name: host, type: 'A' }] });
+    setTimeout(() => {
+      if (run !== mdnsRun) return;
+      if (conflict && n < 9) return probe(n + 1);
+      if (conflict) { console.log('  Local name (mDNS):     all names taken'); mdnsError = 'taken'; broadcast(); return; }
+      mdnsHost = host;
+      const answers = answersFor(null);
+      if (answers.length) own.respond({ answers }); // announce
+      console.log(`  Local name (mDNS):     http://${mdnsHost}${PORT === 80 ? '' : ':' + PORT}/`);
+      broadcast(); // consoles show the new address
+    }, 1000).unref();
+  };
+  probe(1);
+}
+
 // Address other devices (phones, dashboard) can reach this server at.
 function baseUrl(hostHeader) {
   if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
@@ -558,7 +671,9 @@ function joinUrl(hostHeader) {
 app.get('/api/join-info', async (req, res) => {
   const url = joinUrl(req.headers.host);
   const svg = await QRCode.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
-  res.json({ url, svg, dashUrl: baseUrl(req.headers.host) + '/dash' });
+  // The local name (http://vibelife.local:3000/play) as a second way in, typed instead of scanned.
+  const localUrl = mdnsHost && !PUBLIC_URL ? `http://${mdnsHost}${PORT === 80 ? '' : ':' + PORT}/play` : null;
+  res.json({ url, svg, dashUrl: baseUrl(req.headers.host) + '/dash', localUrl: localUrl !== url ? localUrl : null });
 });
 
 // One-time codes that let a new device take over an existing player's seat.
@@ -1164,7 +1279,18 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language, mdnsName: name }) => {
+    // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
+    if (name !== undefined) {
+      const before = localName();
+      if (name === null) delete state.settings.mdnsName;
+      else {
+        const n = mdnsName(name);
+        if (n === null) return 'err.mdnsInvalid';
+        state.settings.mdnsName = n;
+      }
+      if (localName() !== before) restartMdns();
+    }
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1279,6 +1405,7 @@ server.listen(PORT, () => {
   else if (pinRecord) console.log(`  Admin PIN:             set (forgot it? delete ${PIN_FILE} and restart)`);
   else if (IN_CONTAINER) console.log('  Admin PIN:             none – set the environment variable ADMIN_PIN (it cannot be set in the console here)');
   else console.log('  Admin PIN:             none yet – set it when you first open the game master console on this computer');
+  restartMdns();
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
     console.log('  Opening the game master console in the browser (turn off with OPEN_BROWSER=0).');
   }
