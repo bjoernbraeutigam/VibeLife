@@ -35,7 +35,7 @@ folder, quit.
 - Allow incoming connections in the firewall, see [Setup → Network](setup.md#network).
 - Menu language follows the console language from the next start.
 
-| System | Data folder (`state.json`, `admin.json`) |
+| System | Data folder (`state.json`, `admin.json`, `logs/`) |
 |--------|------------------------------------------|
 | macOS | `~/Library/Application Support/io.github.bjoernbraeutigam.vibelife/stable` |
 | Windows | `%LOCALAPPDATA%\io.github.bjoernbraeutigam.vibelife\stable` |

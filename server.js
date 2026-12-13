@@ -22,6 +22,10 @@ const PUBLIC_URL = process.env.PUBLIC_URL || '';
 const IN_CONTAINER = /^(1|true|yes)$/i.test(process.env.VIBELIFE_CONTAINER || '');
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
 const PIN_FILE = process.env.PIN_FILE || path.join(path.dirname(STATE_FILE), 'admin.json');
+// Action log: every event of every client, printed and written to LOG_DIR (rotated).
+const LOG_DIR = process.env.LOG_DIR || path.join(path.dirname(STATE_FILE), 'logs');
+const LOG_MAX_BYTES = Number(process.env.LOG_MAX_BYTES) || 5 * 1024 * 1024; // per file (override for tests)
+const LOG_FILES = 10; // vibelife.log + vibelife.1.log … vibelife.9.log
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
 const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
 
@@ -514,34 +518,138 @@ function broadcast() {
   if (!pendingRestore) scheduleSave(); // keep the saved session on disk until the decision
 }
 
+// ---------------------------------------------------------------- action log
+// One line per action: time, IP address, who (player/admin/dashboard), event, data, result.
+// Secrets (PIN, tokens, claim codes) are never written. Files rotate at LOG_MAX_BYTES; the oldest
+// of LOG_FILES is deleted.
+const LOG_FILE = path.join(LOG_DIR, 'vibelife.log');
+const SECRET_KEYS = new Set(['pin', 'token', 'claim', 'code']);
+let logSize = -1; // -1: not opened yet; null: file logging off after an error
+
+function logPath(n) {
+  return n ? path.join(LOG_DIR, `vibelife.${n}.log`) : LOG_FILE;
+}
+
+function rotateLogs() {
+  fs.rmSync(logPath(LOG_FILES - 1), { force: true });
+  for (let n = LOG_FILES - 2; n >= 0; n--) {
+    if (fs.existsSync(logPath(n))) fs.renameSync(logPath(n), logPath(n + 1));
+  }
+  logSize = 0;
+}
+
+function writeLog(line) {
+  console.log(line);
+  if (logSize === null) return;
+  try {
+    if (logSize < 0) {
+      fs.mkdirSync(LOG_DIR, { recursive: true, mode: 0o700 });
+      logSize = fs.existsSync(LOG_FILE) ? fs.statSync(LOG_FILE).size : 0;
+    }
+    const data = line + '\n';
+    if (logSize > 0 && logSize + Buffer.byteLength(data) > LOG_MAX_BYTES) rotateLogs();
+    fs.appendFileSync(LOG_FILE, data, { mode: 0o600 });
+    logSize += Buffer.byteLength(data);
+  } catch (e) {
+    logSize = null;
+    console.error(`Action log: cannot write to ${LOG_DIR} (${e.message}) – logging to the console only.`);
+  }
+}
+
+const shortIp = (a) => String(a || '?').replace(/^::ffff:/, '');
+
+function clientIp(socket) {
+  const fwd = socket.handshake.headers['x-forwarded-for'];
+  // X-Forwarded-For comes from the client or a proxy and can be forged: shown next to the real peer.
+  return fwd ? `${shortIp(socket.handshake.address)} (fwd ${String(fwd).slice(0, 60)})` : shortIp(socket.handshake.address);
+}
+
+function who(socket) {
+  const p = findPlayer(sockets.get(socket.id));
+  if (p) return `player "${p.name}" (${p.id})`;
+  if (socket.data.isAdmin) return 'admin';
+  if (socket.data.isDisplay) return 'dashboard';
+  return 'guest';
+}
+
+// Event data for the log: secrets hidden, player ids with names, long values cut.
+function logData(data) {
+  if (data === undefined || data === null || typeof data === 'function') return '';
+  if (typeof data !== 'object') return ' ' + JSON.stringify(String(data).slice(0, 80));
+  const out = {};
+  for (const [k, v] of Object.entries(data).slice(0, 12)) {
+    if (SECRET_KEYS.has(k)) { out[k] = '***'; continue; }
+    if (typeof v === 'string') {
+      const p = /id$/i.test(k) ? findPlayer(v) : null;
+      out[k] = p ? `${v} "${p.name}"` : v.slice(0, 80);
+    } else if (v && typeof v === 'object') out[k] = Array.isArray(v) ? `[${v.length}]` : '{…}';
+    else out[k] = v;
+  }
+  return ' ' + JSON.stringify(out);
+}
+
+function logResult(r) {
+  if (r === undefined) return '';
+  if (r && r.error) return ` → ${r.error}`;
+  if (r && r.ok === false) return ' → refused';
+  return ' → ok';
+}
+
+function logAction(socket, event, text) {
+  writeLog(`${new Date().toISOString()} ${clientIp(socket)} ${who(socket)} ${event}${text}`);
+}
+
 // Events per socket and second; more is dropped (a phone sends a few per second at most).
 const EVENTS_PER_SECOND = 20;
 
 io.on('connection', (socket) => {
   // A faulty or hostile message must not stop the server: errors in handlers are logged and
   // answered with a generic error, so the sender doesn't wait for an answer that never comes.
+  // Every event is written to the action log once it is answered (or right away, if it has no answer).
   const on = socket.on.bind(socket);
   socket.on = (event, handler) =>
     on(event, (...args) => {
-      const cb = args[args.length - 1];
+      const raw = args[args.length - 1];
+      const data = args.length > 1 || typeof raw !== 'function' ? args[0] : undefined;
+      // Who sent it: as before the event (leave, log out), or as after it for a guest (join, log in).
+      const before = who(socket);
+      const text = event === 'disconnect' ? ` disconnected (${data})` : ` ${event}${logData(data)}`; // names before a kick
+      let logged = false;
+      const log = (r) => {
+        if (logged) return;
+        logged = true;
+        const actor = before === 'guest' ? who(socket) : before;
+        // Life changes: the new total, so the course of the game can be followed in the log.
+        const p = /^player:(life|cmd)$/.test(event) ? findPlayer(sockets.get(socket.id)) : null;
+        const life = p ? ` → life ${p.life}` : '';
+        writeLog(`${new Date().toISOString()} ${clientIp(socket)} ${actor}${text}${logResult(r)}${life}`);
+      };
+      const cb = typeof raw === 'function' ? (r) => { log(r); raw(r); } : raw;
+      if (typeof raw === 'function') args[args.length - 1] = cb;
       const fail = (e) => {
         console.error(`Error in ${event}:`, e);
         if (typeof cb === 'function') cb({ error: 'err.invalid' });
+        else log({ error: 'err.invalid' });
       };
       try {
         const r = handler(...args);
-        if (r && typeof r.catch === 'function') r.catch(fail);
+        if (r && typeof r.then === 'function') r.then(() => log(), fail);
+        else log(); // no-op if the answer was already logged
       } catch (e) {
         fail(e);
       }
     });
-  let windowStart = 0, events = 0;
-  socket.use((_packet, next) => {
+  let windowStart = 0, events = 0, dropped = 0;
+  socket.use((packet, next) => {
     const now = Date.now();
-    if (now - windowStart >= 1000) { windowStart = now; events = 0; }
-    if (++events > EVENTS_PER_SECOND) return; // dropped: no answer, the client retries or ignores it
+    if (now - windowStart >= 1000) {
+      if (dropped) logAction(socket, 'rate-limit', ` ${dropped} event(s) dropped`);
+      windowStart = now; events = 0; dropped = 0;
+    }
+    if (++events > EVENTS_PER_SECOND) { dropped++; return; } // no answer, the client retries or ignores it
     next();
   });
+  writeLog(`${new Date().toISOString()} ${clientIp(socket)} connected (${String(socket.handshake.headers['user-agent'] || '').slice(0, 100)})`);
 
   socket.emit('state', publicState());
 
