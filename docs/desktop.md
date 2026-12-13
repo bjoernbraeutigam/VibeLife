@@ -56,8 +56,12 @@ On start the server runs right away and the window **VibeLife – Game Master** 
 console. On the very first start you set the admin PIN there. TV and phones connect as usual via the
 addresses and the QR code in the console.
 
-**Closing the window does not quit VibeLife.** The server keeps running so the dashboard and phones
-stay connected. Use the icon in the menu bar (macOS) or the notification area of the taskbar
+**Closing the window quits VibeLife, server included.** VibeLife asks first: **Close and stop
+server** stops it (phones and dashboard lose the connection; the game state is saved and restored at
+the next start), **Cancel** keeps everything running. While the question is open the server pauses,
+so answer it soon.
+
+More functions are in the icon in the menu bar (macOS) or the notification area of the taskbar
 (Windows/Linux):
 
 | Menu item | Effect |

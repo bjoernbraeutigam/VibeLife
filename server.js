@@ -237,10 +237,20 @@ let saveTimer = null;
 function scheduleSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
+    saveTimer = null;
     fs.mkdir(path.dirname(STATE_FILE), { recursive: true }, () => {
       fs.writeFile(STATE_FILE, JSON.stringify(state), () => {});
     });
   }, 300);
+}
+
+// Writes a pending save right away (the desktop app calls it before quitting).
+function flushSave() {
+  if (!saveTimer) return;
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state));
 }
 
 function publicState() {
@@ -938,3 +948,5 @@ server.listen(PORT, () => {
     console.log('  Opening the game master console in the browser (turn off with OPEN_BROWSER=0).');
   }
 });
+
+module.exports = { flushSave };
