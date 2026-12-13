@@ -7,7 +7,7 @@
 [![Release](https://img.shields.io/github/v/release/bjoernbraeutigam/VibeLife?color=d4a943&label=release)](https://github.com/bjoernbraeutigam/VibeLife/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/github/license/bjoernbraeutigam/VibeLife?color=2f6fb0)](LICENSE)
 [![Container](https://img.shields.io/badge/container-ghcr.io-6b4fb3?logo=docker&logoColor=white)](docs/container.md)
-[![Desktop](https://img.shields.io/badge/desktop-macOS%20%7C%20Windows%20%7C%20Linux-1f8a4c)](docs/desktop.md)
+[![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
 and everyone follows the game on the big screen. No app to install, no account, no internet –
@@ -36,7 +36,7 @@ just your local network.
 - 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
 - 🤝 **Shared phone:** up to 4 players on one screen
 - 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
-- 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage) or container; English and German
+- 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage – untested) or container; English and German
 
 ## Game master
 
@@ -70,6 +70,11 @@ npm start
 
 Without Node.js: use the [desktop app](docs/desktop.md) (macOS, Windows, Linux AppImage) from **Releases**,
 or run it permanently on a server as a [container](docs/container.md) (`docker compose up -d`).
+
+> [!WARNING]
+> **The desktop builds are untested.** The macOS, Windows and Linux packages are built automatically and
+> have not been tried on real machines. If one does not start, please open an issue – or run VibeLife
+> with Node.js or as a container instead.
 
 ## Documentation
 
