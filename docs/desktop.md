@@ -27,11 +27,14 @@ If the AppImage does not start because FUSE is missing, start it with
 `./VibeLife-<version>-linux-x64.AppImage --appimage-extract-and-run` (or install FUSE:
 `sudo apt install fuse3`).
 
-Linux needs these system libraries:
+The AppImage brings everything it needs, including WebKitGTK, GTK and the tray icon library. From the
+system it only uses the basics every desktop has: glibc 2.39 or newer (Ubuntu 24.04+, Debian 13+,
+Fedora 40+, current Arch), the graphics drivers, X11/Wayland and fontconfig. If one of them is
+missing, the AppImage says which library and how to install it.
 
-```bash
-sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2
-```
+Up to v0.1.0 the AppImage needed WebKitGTK from the system and stopped with
+`Failed to open native wrapper … libNativeWrapper.so: FileNotFound` without it. For those versions:
+`sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0 libayatana-appindicator3-1 librsvg2-2`.
 
 > **Not notarized:** the packages are not signed with an Apple or Microsoft certificate.
 >
@@ -106,9 +109,13 @@ This copies the server with its dependencies to `desktop/stage/server` and build
 `desktop/build/stable-…/`. On macOS `desktop/scripts/mac-sign.sh` then signs the app ad hoc; without
 this signature macOS considers the downloaded app damaged. Finally `desktop/scripts/portable.mjs`
 packs the release package into `desktop/portable/`: the DMG on macOS, the portable ZIP on Windows,
-the AppImage on Linux (needs `zstd` and [appimagetool](https://github.com/AppImage/appimagetool) on
+the AppImage on Linux (needs `zstd`, `patchelf` and [appimagetool](https://github.com/AppImage/appimagetool) on
 the `PATH` or in `APPIMAGETOOL`). On Linux Electrobun's build is a self-extractor that would install
-the app into the user folder; the AppImage contains the unpacked app instead and runs directly. (Electrobun's own packages in `desktop/artifacts/` are not used.)
+the app into the user folder; the AppImage contains the unpacked app instead and runs directly.
+`desktop/scripts/bundle-linux-libs.mjs` copies WebKitGTK, GTK and their libraries from the build
+machine into the app (without the libraries on the AppImage exclude list) and points WebKit to its
+bundled helper processes, so the AppImage needs no extra packages. Build it on the oldest system it
+should run on (CI: Ubuntu 24.04, glibc 2.39). (Electrobun's own packages in `desktop/artifacts/` are not used.)
 `npm run desktop:dev` builds a developer version (`VibeLife-dev`, its own data folder `…/dev`) with
 console output.
 
