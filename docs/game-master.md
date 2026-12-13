@@ -8,7 +8,9 @@ The login lasts until the browser tab is closed or you click **Log out**.
 ## Layout
 
 Only at `/admin` there is an overview at the top: dashboard address with connection status, the
-player QR code and the current game status. Below it is the console itself:
+player QR code and the current game status. **Phones can't connect?** opens help on Wi-Fi and the
+firewall, with the commands to allow the port (see [desktop app](desktop.md#phones-cannot-connect)).
+Below it is the console itself:
 
 1. **Game:** start and run the game
 2. **Settings:** format, starting life, turn timer, commander damage, animations, language
