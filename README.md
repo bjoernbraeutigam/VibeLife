@@ -34,7 +34,7 @@ just your local network.
 - 📺 **The table on the TV:** life totals, commander damage, starting player and winner, with animations
 - 👥 **Teams:** up to 4 teams (2 vs 2, 3 vs 3, …); team mates share a frame on the TV, the last team standing wins
 - 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
-- 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
+- 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, Two-Headed Giant 30/60, custom
 - 🤝 **Shared phone:** up to 4 players on one screen
 - 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
 - 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage – untested) or container; English and German
@@ -54,6 +54,11 @@ Playing 2 vs 2 or 3 vs 3? Give each player a team (1–4) in the game master con
 groups team mates in one frame, each player keeps their own life and commander damage, a team is out
 when all its players are out, and the last team with a player left wins. Players without a team play
 for themselves.
+
+**Two-Headed Giant** (formats *Two-Headed Giant* 30 and *Two-Headed Giant Commander* 60, or the switch
+in the game settings): team mates share one life total – a hit on one player costs the whole team, the
+TV shows the team's life next to its name, and when one player loses (e.g. 21 commander damage) the
+whole team loses.
 
 <p align="center">
 <img src="docs/img/teams.webp" alt="Dashboard with two teams: Morgana and Elara in team 1, Thorin and Grimbold in team 2" width="640">

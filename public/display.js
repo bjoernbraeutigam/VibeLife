@@ -246,7 +246,7 @@
         const out = sd.players.every((p) => VL.isDead(p, state));
         const won = win && sd.players.includes(win.players[0]);
         return `<div class="side ${sd.team ? 'team' : 'solo'} ${out ? 'out' : ''} ${won ? 'won' : ''}" style="--cols:${c};--rows:${r};--fs:${fallbackFs(cw, ih, c, r)}">
-          ${sd.team ? `<div class="side-label">${t('team', { n: sd.team })}${out ? t('side.out') : ''}</div>` : ''}
+          ${sd.team ? `<div class="side-label">${t('team', { n: sd.team })}${state.settings.sharedLife ? t('side.shared', { life: sd.players[0].life }) : ''}${out ? t('side.out') : ''}</div>` : ''}
           <div class="side-tiles">${sd.players.map(tile).join('')}</div>
         </div>`;
       }).join('');
@@ -562,6 +562,12 @@
     $('setFormat').onchange = (e) => send('admin:settings', { format: e.target.value });
     $('setLife').value = state.settings.startingLife;
     $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
+    $('setShared').checked = !!state.settings.sharedLife;
+    $('setShared').onchange = (e) => send('admin:settings', { sharedLife: e.target.checked });
+    // Two-Headed Giant needs teams: say who has none yet.
+    const solo = state.settings.sharedLife ? state.players.filter((p) => !p.team) : [];
+    $('sharedHint').classList.toggle('hidden', !solo.length);
+    $('sharedHint').textContent = solo.length ? t('set.sharedHint', { names: solo.map((p) => p.name).join(', ') }) : '';
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setAnim').checked = state.settings.animations !== false;

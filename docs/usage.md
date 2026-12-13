@@ -18,9 +18,14 @@ At the top: dashboard address and connection status, the player QR code, the gam
 **Game settings**
 
 - **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
-  Constructed · Limited 20. Typing another **starting life** switches to a custom format.
+  Constructed · Limited 20, Two-Headed Giant 30, Two-Headed Giant Commander 60. Typing another
+  **starting life** switches to a custom format.
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
 - **Commander damage also reduces life** (default on).
+- **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
+  hand (a preset then becomes custom). Every life change of a player, including commander damage,
+  applies to the whole team. Assign teams under **Players**; the console names players without a team
+  (they keep their own life).
 
 **System settings**
 
@@ -45,7 +50,8 @@ With the turn timer:
    **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
 
 **Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
-separately). The last player, or the last team with a member left, wins.
+separately). The last player, or the last team with a member left, wins. In Two-Headed Giant a team
+is out as soon as one of its players is out.
 
 ## Phones (`/play`)
 

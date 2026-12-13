@@ -18,7 +18,10 @@ const VL = {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   },
   isDead(p, state) {
-    return p.life <= 0 || Object.values(p.cmd).some((v) => v >= 21);
+    const out = (q) => q.life <= 0 || Object.values(q.cmd).some((v) => v >= 21);
+    // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses.
+    if (state && state.settings && state.settings.sharedLife && p.team) return state.players.some((q) => q.team === p.team && out(q));
+    return out(p);
   },
   // Commander damage that p received from the opponent's commander n (1 or 2).
   cmdValue(p, fromId, n = 1) {

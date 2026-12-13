@@ -60,6 +60,9 @@ const FORMATS = [
   { id: 'brawl', name: 'Brawl', life: 25 },
   // All 20-life formats share one entry.
   { id: 'life20', name: 'Duel Commander · Oathbreaker · Constructed · Limited', life: 20 },
+  // Two-Headed Giant: team mates share one life total (settings.sharedLife).
+  { id: 'thg', name: 'Two-Headed Giant', life: 30, shared: true },
+  { id: 'thgcmd', name: 'Two-Headed Giant Commander', life: 60, shared: true },
   { id: 'custom', name: 'Custom life total', life: null },
 ];
 const formatById = (id) => FORMATS.find((f) => f.id === id);
@@ -71,7 +74,7 @@ function freshState() {
   return {
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -161,6 +164,7 @@ function loadState() {
     // Unknown values (e.g. a format that no longer exists) fall back to working ones.
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
+    settings.sharedLife = !!settings.sharedLife;
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
@@ -339,6 +343,28 @@ function clampInt(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
+// ---------- life (Two-Headed Giant: a team shares one life total)
+// The players whose life changes together with p's: the whole team in Two-Headed Giant, else p alone.
+function lifeGroup(p) {
+  if (!state.settings.sharedLife || !p.team) return [p];
+  return state.players.filter((q) => q.team === p.team);
+}
+function addLife(p, delta) {
+  for (const q of lifeGroup(p)) q.life += delta;
+}
+function setLife(p, value) {
+  for (const q of lifeGroup(p)) q.life = value;
+}
+// Team mates take the team's life total (lowest current value), e.g. after a team change.
+function syncSharedLife() {
+  if (!state.settings.sharedLife) return;
+  for (const p of state.players) {
+    const group = lifeGroup(p);
+    const v = Math.min(...group.map((q) => q.life));
+    for (const q of group) q.life = v;
+  }
+}
+
 function resetScores() {
   for (const p of state.players) {
     p.life = state.settings.startingLife;
@@ -368,7 +394,7 @@ function changeCmd(target, fromId, delta, slot = 1) {
   if (after === before) return;
   if (after === 0) delete target.cmd[key];
   else target.cmd[key] = after;
-  if (state.settings.cmdAffectsLife) target.life -= after - before;
+  if (state.settings.cmdAffectsLife) addLife(target, -(after - before));
 }
 
 // Switch between one and two commanders. Switching back to one drops the damage counted for the
@@ -380,7 +406,7 @@ function setPartner(p, on) {
     const v = q.cmd[`${p.id}:2`];
     if (!v) continue;
     delete q.cmd[`${p.id}:2`];
-    if (state.settings.cmdAffectsLife) q.life += v;
+    if (state.settings.cmdAffectsLife) addLife(q, v);
   }
 }
 
@@ -762,7 +788,7 @@ io.on('connection', (socket) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    p.life += delta;
+    addLife(p, delta);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -937,6 +963,7 @@ io.on('connection', (socket) => {
       if (t === null) return 'err.teamInvalid';
       p.team = t;
     }
+    if (state.phase === 'running') syncSharedLife();
   });
 
   adminOn('admin:life', ({ id, delta, value }) => {
@@ -945,11 +972,11 @@ io.on('connection', (socket) => {
     if (value !== undefined) {
       const v = clampInt(value, -999, 9999);
       if (v === null) return 'err.valueInvalid';
-      p.life = v;
+      setLife(p, v);
     } else {
       const d = clampInt(delta, -100, 100);
       if (d === null) return 'err.valueInvalid';
-      p.life += d;
+      addLife(p, d);
     }
   });
 
@@ -1037,7 +1064,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, animations, turnTimer, language }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1056,6 +1083,7 @@ io.on('connection', (socket) => {
       const f = formatById(format);
       if (!f) return 'err.formatUnknown';
       state.settings.format = f.id;
+      if (f.life) state.settings.sharedLife = !!f.shared; // a preset decides; a custom life keeps the mode
       if (f.life) {
         state.settings.startingLife = f.life;
         if (state.phase === 'lobby') resetScores();
@@ -1070,6 +1098,13 @@ io.on('connection', (socket) => {
       if (!f || f.life !== v) state.settings.format = 'custom';
       if (state.phase === 'lobby') resetScores();
     }
+    if (sharedLife !== undefined) {
+      state.settings.sharedLife = !!sharedLife;
+      // Switching the mode by hand: a preset that no longer fits becomes a custom setting.
+      const f = formatById(state.settings.format);
+      if (f && f.life && !!f.shared !== state.settings.sharedLife) state.settings.format = 'custom';
+    }
+    if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (animations !== undefined) state.settings.animations = !!animations;
   });
