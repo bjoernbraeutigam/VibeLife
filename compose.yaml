@@ -1,7 +1,7 @@
 # docker compose up -d   → http://<server>:3000/admin
 services:
   vibelife:
-    image: ghcr.io/bjoernbraeutigam/vibelife:latest
+    image: ghcr.io/braeubjoern/vibelife:latest
     build: .
     restart: unless-stopped
     ports:

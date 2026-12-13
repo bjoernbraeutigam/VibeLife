@@ -11,7 +11,7 @@
 
 services:
   vibelife:
-    image: ghcr.io/bjoernbraeutigam/vibelife:latest   # feste Version z. B. :0.2.0
+    image: ghcr.io/braeubjoern/vibelife:latest   # feste Version z. B. :0.2.0
     container_name: vibelife
     restart: unless-stopped
     ports:
