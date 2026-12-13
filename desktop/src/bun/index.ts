@@ -83,6 +83,10 @@ const TEXT = {
 		quit: "Quit VibeLife",
 		edit: "Edit",
 		window: "Window",
+		closeTitle: "Close the game master console?",
+		closeDetail: "This also stops the VibeLife server: phones and the dashboard lose the connection. The game state is saved and restored at the next start.",
+		closeQuit: "Close and stop server",
+		closeCancel: "Cancel",
 	},
 	de: {
 		cantStart: "VibeLife kann nicht starten.",
@@ -96,6 +100,10 @@ const TEXT = {
 		quit: "VibeLife beenden",
 		edit: "Bearbeiten",
 		window: "Fenster",
+		closeTitle: "Spielleiter-Konsole schließen?",
+		closeDetail: "Dabei wird auch der VibeLife-Server beendet: Handys und Dashboard verlieren die Verbindung. Der Spielstand wird gespeichert und beim nächsten Start wiederhergestellt.",
+		closeQuit: "Schließen und Server beenden",
+		closeCancel: "Abbrechen",
 	},
 };
 function savedLanguage(): "en" | "de" {
@@ -125,7 +133,7 @@ process.env.PORT = String(port);
 process.env.OPEN_BROWSER = "0";
 
 const require = createRequire(import.meta.url);
-require(join(import.meta.dir, "..", "server", "server.js"));
+const server = require(join(import.meta.dir, "..", "server", "server.js"));
 
 const localUrl = `http://localhost:${port}`;
 const lanUrl = () => `http://${lanAddress()}:${port}`;
@@ -142,9 +150,39 @@ function openConsole() {
 		url: `${localUrl}/admin`,
 		frame: { width: 1180, height: 860, x: 120, y: 80 },
 	});
+	// Closing the console stops the whole app and with it the server, after asking.
+	// will-close must be answered right away, so the close is refused first and the app
+	// quits once the dialog is confirmed.
+	win.on("will-close", (event: any) => {
+		event.response = { allow: false };
+		void confirmQuit();
+	});
 	win.on("close", () => {
 		win = null;
 	});
+}
+
+let asking = false;
+async function confirmQuit() {
+	if (asking) return;
+	asking = true;
+	try {
+		const { response } = await Utils.showMessageBox({
+			type: "warning",
+			title: "VibeLife",
+			message: T.closeTitle,
+			detail: T.closeDetail,
+			buttons: [T.closeQuit, T.closeCancel],
+			defaultId: 1,
+			cancelId: 1,
+		});
+		if (response === 0) {
+			server.flushSave(); // changes from the last moment
+			Utils.quit(0);
+		}
+	} finally {
+		asking = false;
+	}
 }
 
 // macOS menu bar: monochrome template icon; Windows/Linux trays get the coloured one.
@@ -221,6 +259,9 @@ ApplicationMenu.setApplicationMenu([
 ApplicationMenu.on("application-menu-clicked", (event: any) => {
 	if (event?.data?.action === "console") openConsole();
 });
+
+// Every way of quitting (dialog, tray, menu): write the latest game state first.
+Electrobun.events.on("before-quit", () => server.flushSave());
 
 // macOS: clicking the dock icon brings the console back.
 Electrobun.events.on("reopen", () => openConsole());
