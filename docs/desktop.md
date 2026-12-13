@@ -37,9 +37,9 @@ folder, quit.
 
 | System | Data folder (`state.json`, `admin.json`, `logs/`) |
 |--------|------------------------------------------|
-| macOS | `~/Library/Application Support/io.github.bjoernbraeutigam.vibelife/stable` |
-| Windows | `%LOCALAPPDATA%\io.github.bjoernbraeutigam.vibelife\stable` |
-| Linux | `~/.local/share/io.github.bjoernbraeutigam.vibelife/stable` |
+| macOS | `~/Library/Application Support/io.github.braeubjoern.vibelife/stable` |
+| Windows | `%LOCALAPPDATA%\io.github.braeubjoern.vibelife\stable` |
+| Linux | `~/.local/share/io.github.braeubjoern.vibelife/stable` |
 
 Forgot the PIN: tray → **Open data folder**, delete `admin.json`, restart.
 
