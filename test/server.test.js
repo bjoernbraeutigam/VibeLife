@@ -299,3 +299,31 @@ test('restart: the saved session can be continued', async () => {
     await s2.stop();
   }
 });
+
+test('update: a session saved by another version is not restored, settings are kept', async () => {
+  const s1 = await startServer();
+  const gm = await admin(s1);
+  await call(gm, 'admin:settings', { format: 'brawl' });
+  await joinPlayers(s1, 2);
+  await call(gm, 'admin:start');
+  await s1.stop();
+  const file = require('path').join(s1.dir, 'state.json');
+  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  assert.equal(saved.version, require('../package.json').version, 'the state records its version');
+  saved.version = '0.0.1';
+  require('fs').writeFileSync(file, JSON.stringify(saved));
+
+  const s2 = await startServer({ dir: s1.dir });
+  try {
+    const gm2 = await admin(s2);
+    const st = gm2.last;
+    assert.equal(st.restore, null, 'no restore offered');
+    assert.equal(st.players.length, 0);
+    assert.equal(st.phase, 'lobby');
+    assert.equal(st.settings.format, 'brawl', 'settings kept');
+    assert.equal(st.version, require('../package.json').version);
+    assert.match(s2.log(), /from version 0\.0\.1.*starting a new session/);
+  } finally {
+    await s2.stop();
+  }
+});

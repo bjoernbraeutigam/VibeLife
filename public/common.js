@@ -27,6 +27,35 @@ const VL = {
   cmdValue(p, fromId, n = 1) {
     return p.cmd[n === 2 ? `${fromId}:2` : fromId] || 0;
   },
+  // ---------- updates
+  // Every state carries the server version. A page whose files come from another version (an update,
+  // or the browser cache) fetches its files again past the cache and reloads – once per version.
+  checkVersion(version) {
+    if (typeof window === 'undefined' || !version) return false;
+    if (!VL.pageVersion) {
+      let known = null;
+      try { known = localStorage.getItem('vl-version'); } catch {}
+      VL.pageVersion = version;
+      // First visit: the files were just loaded, so nothing to refresh.
+      if (known === null || known === version) {
+        try { localStorage.setItem('vl-version', version); } catch {}
+        return false;
+      }
+    } else if (VL.pageVersion === version) return false;
+    try {
+      localStorage.setItem('vl-version', version);
+      if (sessionStorage.getItem('vl-reloaded') === version) return false; // reloaded already: no loop
+      sessionStorage.setItem('vl-reloaded', version);
+    } catch {
+      return false; // no storage: a reload could not tell that it already happened
+    }
+    const urls = [location.pathname, ...[...document.scripts].map((s) => s.src), ...[...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href)].filter(Boolean);
+    Promise.all(urls.map((u) => fetch(u, { cache: 'reload' }).catch(() => {}))).then(() => {
+      // A seat of a shared phone reloads the whole split screen.
+      try { (window.top || window).location.reload(); } catch { location.reload(); }
+    });
+    return true;
+  },
   teamsUsed(state) {
     return state.players.some((p) => p.team);
   },
