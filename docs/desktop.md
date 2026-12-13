@@ -3,6 +3,9 @@
 Native app with the complete server; no Node.js needed. Built with [Electrobun](https://docs.electrobun.dev)
 (own Bun runtime, system web view). No installer.
 
+> [!WARNING]
+> The desktop builds are untested: they are built automatically and have not been tried on real machines.
+
 ## Download and start
 
 Packages are under **Releases** on GitHub.
