@@ -14,11 +14,11 @@ just your local network.
 
 </div>
 
-> Fully vibecoded: code, design and documentation were written by [Claude Code](https://claude.com/claude-code).
+> This is slopware: code, design and documentation were vibecoded and written by [Claude Code](https://claude.com/claude-code).
 
 ## Features
 
-- **Join in seconds:** scan the QR code, pick a name (max. 28 characters), one of 16 colours and one of 16 avatars
+- **Join in seconds:** scan the QR code, pick a name, one of 16 colours and one of 16 avatars
 - **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
 - **The table on the TV:** life totals, commander damage, starting player and winner, with animations
 - **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
