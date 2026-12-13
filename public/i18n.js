@@ -321,7 +321,7 @@
     'err.languageUnknown': 'Unknown language.',
     'err.mdnsInvalid': 'Network name: only letters a–z, digits and hyphens (not at the start or end), at most 63.',
     // about page (/about)
-    'about.link': 'Licenses',
+    'about.link': 'About',
     'about.back': '← Back',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',
@@ -646,7 +646,7 @@
     'err.languageUnknown': 'Unbekannte Sprache.',
     'err.mdnsInvalid': 'Netzwerkname: nur Buchstaben a–z, Ziffern und Bindestriche (nicht am Anfang oder Ende), höchstens 63.',
     // about page (/about)
-    'about.link': 'Lizenzen',
+    'about.link': 'Über',
     'about.back': '← Zurück',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',
