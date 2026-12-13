@@ -124,25 +124,39 @@ function savePin(pin) {
   fs.writeFileSync(PIN_FILE, JSON.stringify(rec), { mode: 0o600 });
   pinRecord = rec;
 }
-// Requests from the server machine itself (the console opens there on start).
+// Requests from the server machine itself (the console opens there on start). The Host header
+// has to name localhost as well: a web page that rebinds its own domain to 127.0.0.1 (DNS
+// rebinding) connects from a local address but keeps its domain in Host. Requests that came
+// through a reverse proxy (X-Forwarded-For) are never local.
 const isLocalAddress = (a) => /^(::1|127\.\d+\.\d+\.\d+|::ffff:127\.\d+\.\d+\.\d+)$/.test(String(a || ''));
+const isLocalHost = (host) => /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/i.test(String(host || ''));
+const isLocalRequest = (handshake) =>
+  isLocalAddress(handshake.address) && isLocalHost(handshake.headers.host) && !handshake.headers['x-forwarded-for'];
+
+// ---------- PIN attempts: after MAX_PIN_FAILS wrong PINs from one address, wait (doubling, max 15 min)
+const MAX_PIN_FAILS = 5;
+const pinFails = new Map(); // address -> { count, until }
+function pinLockSeconds(addr) {
+  const f = pinFails.get(addr);
+  return f && f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0;
+}
+function pinFailed(addr) {
+  const f = pinFails.get(addr) || { count: 0, until: 0 };
+  f.count += 1;
+  if (f.count >= MAX_PIN_FAILS) f.until = Date.now() + Math.min(15 * 60, 30 * 2 ** (f.count - MAX_PIN_FAILS)) * 1000;
+  pinFails.set(addr, f);
+}
 
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
     const base = freshState();
     const settings = { ...base.settings, ...(s.settings || {}) };
-    // Older saves call the animation switch bloodFx.
-    if ('bloodFx' in settings) { if (!(s.settings && 'animations' in s.settings)) settings.animations = settings.bloodFx !== false; delete settings.bloodFx; }
-    // Saved before formats existed: keep the saved life total.
-    if (!(s.settings && s.settings.format)) settings.format = settings.startingLife === 40 ? 'commander' : 'custom';
-    // Saved before the 20-life formats were merged into one entry.
+    // Unknown values (e.g. a format that no longer exists) fall back to working ones.
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
-    // Saved before the language setting existed: those games were played in German.
-    if (!I18N.ids.includes(s.settings && s.settings.language)) settings.language = 'de';
+    if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     const st = { ...base, ...s, settings };
     syncSeats(st);
-    // Saved before avatars existed: give everybody a free one.
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     for (const p of st.players) p.partner = !!p.partner;
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
@@ -239,7 +253,7 @@ function scheduleSave() {
   saveTimer = setTimeout(() => {
     saveTimer = null;
     fs.mkdir(path.dirname(STATE_FILE), { recursive: true }, () => {
-      fs.writeFile(STATE_FILE, JSON.stringify(state), () => {});
+      fs.writeFile(STATE_FILE, JSON.stringify(state), { mode: 0o600 }, () => {});
     });
   }, 300);
 }
@@ -250,7 +264,7 @@ function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
   fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
-  fs.writeFileSync(STATE_FILE, JSON.stringify(state));
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state), { mode: 0o600 });
 }
 
 function publicState() {
@@ -295,7 +309,7 @@ function findPlayer(id) {
 
 function cleanName(name) {
   if (typeof name !== 'string') return null;
-  const n = name.replace(/\s+/g, ' ').trim();
+  const n = name.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim();
   if (!n) return null;
   return Array.from(n).slice(0, MAX_NAME).join('');
 }
@@ -367,8 +381,37 @@ function setPartner(p, on) {
 // ---------------------------------------------------------------- server
 
 const app = express();
+app.disable('x-powered-by');
 const server = http.createServer(app);
-const io = new Server(server);
+
+// Same origin only: other web pages must not open a socket to the game (cross-site WebSocket).
+// Requests without Origin (non-browser clients) are allowed; they cannot act for a user's browser.
+function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const o = new URL(origin);
+    return o.host === req.headers.host || (!!PUBLIC_URL && o.origin === new URL(PUBLIC_URL).origin);
+  } catch {
+    return false;
+  }
+}
+const io = new Server(server, {
+  maxHttpBufferSize: 64 * 1024, // the largest message is a few hundred bytes
+  allowRequest: (req, cb) => cb(null, sameOrigin(req)),
+});
+
+// Security headers. Scripts only from the app itself; inline styles are needed (colours are set
+// per element). Frames only from the app (the shared-phone mode frames /play).
+app.use((_req, res, next) => {
+  res.set({
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Referrer-Policy': 'no-referrer',
+  });
+  next();
+});
 
 app.use(express.static(path.join(__dirname, 'public')));
 // Fonts are served locally from the @fontsource packages, so the game works without internet.
@@ -378,7 +421,6 @@ app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsour
 const PUBLIC_DIR = path.join(__dirname, 'public');
 app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
-app.get('/tv', (_req, res) => res.redirect(301, '/dash')); // old address
 app.get(['/dash', '/admin'], (_req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 
 // Interface of the default route (Linux): the one phones on the same network can reach.
@@ -415,11 +457,13 @@ function lanAddress() {
 // Address other devices (phones, dashboard) can reach this server at.
 function baseUrl(hostHeader) {
   if (PUBLIC_URL) return PUBLIC_URL.replace(/\/+$/, '');
-  const host = (hostHeader || '').split(':')[0];
+  let host = '', port = String(PORT);
+  // Only a plain host[:port] is taken over into links and QR codes.
+  const m = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(String(hostHeader || ''));
+  if (m) { host = m[1]; if (m[2]) port = m[2]; }
   // If the display was opened via localhost, phones can't use that — use the LAN IP instead.
-  const useHost = !host || host === 'localhost' || host === '127.0.0.1' || host === '::1' ? lanAddress() : host;
-  const port = (hostHeader || '').split(':')[1] || PORT;
-  const portPart = String(port) === '80' ? '' : ':' + port;
+  const useHost = !host || isLocalHost(host) ? lanAddress() : host;
+  const portPart = port === '80' ? '' : ':' + port;
   return `http://${useHost}${portPart}`;
 }
 
@@ -463,7 +507,29 @@ function broadcast() {
   if (!pendingRestore) scheduleSave(); // keep the saved session on disk until the decision
 }
 
+// Events per socket and second; more is dropped (a phone sends a few per second at most).
+const EVENTS_PER_SECOND = 20;
+
 io.on('connection', (socket) => {
+  // A faulty or hostile message must not stop the server: errors in handlers are logged only.
+  const on = socket.on.bind(socket);
+  socket.on = (event, handler) =>
+    on(event, (...args) => {
+      try {
+        const r = handler(...args);
+        if (r && typeof r.catch === 'function') r.catch((e) => console.error(`Error in ${event}:`, e));
+      } catch (e) {
+        console.error(`Error in ${event}:`, e);
+      }
+    });
+  let windowStart = 0, events = 0;
+  socket.use((_packet, next) => {
+    const now = Date.now();
+    if (now - windowStart >= 1000) { windowStart = now; events = 0; }
+    if (++events > EVENTS_PER_SECOND) return; // dropped: no answer, the client retries or ignores it
+    next();
+  });
+
   socket.emit('state', publicState());
 
   const ack = (cb, payload) => typeof cb === 'function' && cb(payload);
@@ -624,7 +690,15 @@ io.on('connection', (socket) => {
 
   // ---------- admin
   socket.on('admin:auth', (data, cb) => {
-    const ok = !!data && checkPin(data.pin);
+    const pin = data && data.pin;
+    socket.data.isAdmin = false;
+    if (pin === undefined || pin === null || pin === '') return ack(cb, { ok: false }); // log out
+    const addr = socket.handshake.address;
+    const wait = pinLockSeconds(addr);
+    if (wait) return ack(cb, { ok: false, error: 'err.pinLocked', params: { s: wait } });
+    const ok = String(pin).length <= 64 && checkPin(pin);
+    if (ok) pinFails.delete(addr);
+    else pinFailed(addr);
     socket.data.isAdmin = ok;
     ack(cb, { ok });
   });
@@ -632,7 +706,7 @@ io.on('connection', (socket) => {
   // First start: no PIN yet. Only the server machine itself may set it.
   socket.on('admin:setupPin', (data, cb) => {
     if (!pinMissing()) return ack(cb, { error: 'err.pinExists' });
-    if (!isLocalAddress(socket.handshake.address)) return ack(cb, { error: 'err.pinLocal' });
+    if (!isLocalRequest(socket.handshake)) return ack(cb, { error: 'err.pinLocal' });
     const pin = String((data && data.pin) || '');
     if (pin.length < MIN_PIN) return ack(cb, { error: 'err.pinShort', params: { n: MIN_PIN } });
     if (pin.length > 64) return ack(cb, { error: 'err.pinLong' });
@@ -772,9 +846,11 @@ io.on('connection', (socket) => {
   });
 
   // ---------- table & turns
+  const seatAt = (i) => (Number.isInteger(i) ? state.table.seats[i] : undefined);
+
   adminOn('admin:seat', ({ seat, pid }) => {
     const seats = state.table.seats;
-    const target = seats[seat];
+    const target = seatAt(seat);
     if (!target) return 'err.seatNotFound';
     if (pid) {
       if (!findPlayer(pid)) return 'err.playerNotFound';
@@ -788,7 +864,7 @@ io.on('connection', (socket) => {
   });
 
   adminOn('admin:seatPos', ({ seat, x, y }) => {
-    const target = state.table.seats[seat];
+    const target = seatAt(seat);
     const nx = Number(x), ny = Number(y);
     if (!target || !Number.isFinite(nx) || !Number.isFinite(ny)) return 'err.positionInvalid';
     target.x = Math.round(Math.min(0.97, Math.max(0.03, nx)) * 1000) / 1000;

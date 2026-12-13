@@ -1,58 +1,50 @@
 # VibeLife
 
-Life tracker for Magic games with up to 8 players. Every player counts life and commander damage on
-their phone, a TV shows all players in a fantasy look, and the game master runs the game from a
-laptop. Everything runs locally on your Wi-Fi, with no app and no internet.
+Life tracker for Magic: The Gathering with up to 8 players. Each player counts life and commander
+damage on their phone, a TV shows the table, the game master runs the game from a laptop. Runs on the
+local network; no app on the phones, no internet needed.
 
-> 🤖 **Fully vibecoded:** VibeLife was written entirely by [Claude](https://claude.com/claude-code)
-> (Anthropic). Code, design, desktop app and documentation came out of conversations with
-> Claude Code, not written by hand.
+> Fully vibecoded: code, design and documentation were written by [Claude Code](https://claude.com/claude-code).
 
 ## Features
 
-- Join by QR code with name, colour and one of 16 commander avatars
-- Life and commander damage per opponent, automatic elimination and winner, teams
-- Formats from Commander (40) to Limited (20), or a custom life total
-- TV dashboard with blood and healing effects and connection status
-- Table editor, turn order confirmed on the phones, and an optional turn timer
-- English and German, selectable in the game master console
-- The game survives restarts, players can switch devices
+- Join via QR code: name (max. 28 characters), one of 16 colours, one of 16 avatars
+- Life in ±1/±5 steps, commander damage per opponent (also for two commanders), elimination at 0 life or 21 commander damage
+- Random starting player, teams, table seating, optional turn timer
+- Formats: Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
+- Several players can share one phone (up to 4)
+- Device switch via one-time QR code, game state survives restarts
+- English and German
 
 ## Quick start
 
-Requirement: [Node.js](https://nodejs.org) 18 or newer.
+Requires [Node.js](https://nodejs.org) 18+.
 
 ```bash
 npm install
 npm start
 ```
 
-1. The **game master console** opens automatically. On first start you set an **admin PIN** there.
-2. On the TV, open the address shown, `http://<IP>:3000/dash`.
-3. The players scan the QR code. All devices must be on the **same Wi-Fi**.
-4. Click **Start game** in the console.
+1. The game master console opens at `http://localhost:3000/admin`. Set the admin PIN on first start.
+2. Open the dashboard address shown there (`http://<IP>:3000/dash`) on the TV.
+3. Players scan the QR code. All devices must be on the same network.
+4. Click **Start game**.
 
 | Address | View |
 |---------|------|
-| `http://localhost:3000/admin` | Game master console |
-| `http://<IP>:3000/dash` | Dashboard (TV) |
-| `http://<IP>:3000/` | Dashboard with game master access, everything on one device |
-| `http://<IP>:3000/play` | Phones |
+| `/admin` | Game master console |
+| `/dash` | Dashboard (TV) |
+| `/` | Dashboard with game master access (one device) |
+| `/play` | Phones |
 
-Key settings via environment variables: `PORT`, `ADMIN_PIN`, `PUBLIC_URL`, `OPEN_BROWSER=0`.
-**Forgot the PIN?** Delete `data/admin.json` and restart.
-
-**Without Node.js:** a [desktop app](docs/desktop.md) for macOS (DMG), Windows (portable, unpack and start) and Linux (AppImage) is available under
-**Releases**. It contains the server and shows the game master console in its own window.
+Without Node.js: use the [desktop app](docs/desktop.md) (macOS, Windows, Linux AppImage) from **Releases**.
 
 ## Documentation
 
-- [Installation & operation](docs/installation.md): admin PIN, network, settings, data, restart, update
-- [Game master console](docs/game-master.md): game, formats, language, teams, table, turn timer, managing players
-- [Phone](docs/players.md): guide for the players
-- [Dashboard](docs/dashboard.md): display, fullscreen, animations
-- [Desktop app](docs/desktop.md): installation, tray menu, data folder, building it yourself
-- [Development](docs/development.md): structure, socket events, translations, design system, CSS build (`npm run build:css`)
+- [Setup](docs/setup.md): installation, settings, network, data, security
+- [Usage](docs/usage.md): game master console, phones, dashboard
+- [Desktop app](docs/desktop.md): download, use, build, release
+- [Development](docs/development.md): structure, events, translations, CSS, tests
 
 ## License
 

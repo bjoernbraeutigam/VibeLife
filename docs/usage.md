@@ -1,0 +1,72 @@
+# Usage
+
+## Game master console (`/admin`)
+
+Log in with the admin PIN. The login lasts until the tab is closed or **Log out**.
+
+At the top: dashboard address and connection status, the player QR code, the game status and
+**Phones can't connect?** (network help). Below:
+
+**Game**
+
+| Lobby | Running game |
+|-------|--------------|
+| **Start game**: draws the starting player at random | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
+
+**Reset everything** (bottom) removes all players; settings and PIN are kept.
+
+**Settings**
+
+- **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
+  Constructed · Limited 20. Typing another **starting life** switches to a custom format.
+- **Turn timer**: off, turns without limit, or 1–15 min per turn.
+- **Commander damage also reduces life** (default on).
+- **Animations** on the dashboard (default on).
+- **Language**: English or German, for all devices at once.
+
+**Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
+per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring
+around the avatar shows the connection (green/red).
+
+**Reconnect (new device)**: **Reconnect** shows a QR code; scanning it moves the player with all
+points to the new device and logs out the old one. The code works once, for 10 minutes.
+
+**Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
+match the real table; shapes round, rectangle, square. Play goes clockwise.
+
+With the turn timer:
+
+1. After the start each phone confirms the seating in turn (starting player first). "Not correct"
+   shows a notice in the console; fix the table and click **Fix order**. **Skip confirmation** skips it.
+2. The active player ends their turn on the phone. The console has **◀ Back**, **End turn ▶**,
+   **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
+
+**Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
+separately). The last player, or the last team with a member left, wins.
+
+## Phones (`/play`)
+
+1. Enter a name, pick a free colour and avatar, **Join**. Before the start **Edit** and **Leave**
+   are possible.
+2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
+   opponent. **I play two commanders** gives opponents two counters for you.
+3. With the turn timer: confirm the seating, **End turn** when it is your turn.
+
+The login is stored on the device and survives reloads and lost connections. New players can only
+join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,
+which can pause music).
+
+**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby) splits
+the screen, up to 4 players. The top row is upside down; **⟲** turns a seat. **Remove this seat from
+the device** removes one; with one left the phone returns to the normal view.
+
+## Dashboard (`/dash`)
+
+For the TV. Shows the QR code and the joined players in the lobby, then one tile per player in table
+order: avatar with connection ring, name, life, commander damage per opponent (red from 21, `3·5` for
+two commanders). Teams share a frame. The title bar shows the format and, with the turn timer, the
+round, active player and time left.
+
+Animations: starting-player draw, victory display, blood on damage, sparks on healing (limited so the
+display stays smooth). **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
+with a **⚙ Game master** button.
