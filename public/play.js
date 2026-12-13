@@ -62,10 +62,11 @@
 
   // Shared device: add another player here, or remove this seat.
   function syncSeatButtons() {
-    const limit = state ? state.settings.seatsPerDevice || 1 : 1;
-    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd(limit)));
-    // The hint "several players work best as an app" only when the game master allows several.
-    document.body.classList.toggle('one-seat', limit <= 1);
+    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd()));
+    // The hint "several players work best as an app" only once a phone has several players.
+    document.body.classList.toggle('one-seat', VLShared.count() <= 1);
+    // The version next to "About & licenses" at the bottom.
+    if (state) document.querySelectorAll('.app-ver').forEach((el) => { el.textContent = `v${state.version}`; });
   }
   document.querySelectorAll('.seat-add').forEach((el) => {
     // The new player joins on their own seat page; afterwards the table shows everyone.

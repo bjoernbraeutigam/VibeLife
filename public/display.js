@@ -598,11 +598,6 @@
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setAnim').checked = state.settings.animations !== false;
     $('setAnim').onchange = (e) => send('admin:settings', { animations: e.target.checked });
-    // More than one: players can share a phone (/play becomes the table view).
-    const seats = state.settings.seatsPerDevice || 1;
-    $('setSeats').innerHTML = [1, 2, 3, 4]
-      .map((n) => `<option value="${n}" ${n === seats ? 'selected' : ''}>${n === 1 ? t('set.seats1') : n}</option>`).join('');
-    $('setSeats').onchange = (e) => send('admin:settings', { seatsPerDevice: Number(e.target.value) });
     const tt = state.settings.turnTimer;
     $('setTimer').value = tt === null || tt === undefined ? '' : String(tt);
     $('setTimer').onchange = (e) => send('admin:settings', { turnTimer: e.target.value === '' ? null : Number(e.target.value) });

@@ -253,17 +253,11 @@ test('settings: formats set the life total, a different total makes it custom', 
   await call(gm, 'admin:settings', { language: 'en' });
 });
 
-test('settings: one player per phone by default, up to 4', async () => {
+test('settings: players per phone is no longer a console setting', async () => {
   const gm = await admin(srv);
-  await call(gm, 'admin:settings', { seatsPerDevice: 1 });
-  let st = await nextState(gm, (st) => st.settings.seatsPerDevice === 1);
-  await call(gm, 'admin:settings', { seatsPerDevice: 3 });
-  st = await nextState(gm, (st) => st.settings.seatsPerDevice === 3);
-  await call(gm, 'admin:settings', { seatsPerDevice: 99 });
-  st = await nextState(gm, (st) => st.settings.seatsPerDevice === 4);
-  await call(gm, 'admin:settings', { seatsPerDevice: 'x' });
-  st = await nextState(gm, (st) => st.settings.seatsPerDevice === 1);
-  assert.equal(st.settings.seatsPerDevice, 1);
+  await call(gm, 'admin:settings', { seatsPerDevice: 3, animations: true });
+  const st = await nextState(gm, (st) => st.settings.animations === true);
+  assert.equal(st.settings.seatsPerDevice, undefined);
 });
 
 test('turns: seat everyone, confirm the order, end turns in order', async () => {
