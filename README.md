@@ -10,8 +10,8 @@
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
-and everyone follows the game on the big screen. No app to install, no account, no internet –
-just your local network.
+and everyone follows the game on the big screen. Nothing to install (it can be added to the home
+screen as an app), no account, no internet – just your local network.
 
 <img src="docs/img/dashboard.webp" alt="Dashboard on the TV: four players with life totals and commander damage" width="820">
 
@@ -36,7 +36,8 @@ just your local network.
 - 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
 - 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, Two-Headed Giant 30/60, custom
 - 🤝 **Shared phone:** up to 4 players on one screen, one panel each – best installed as an app (full screen)
-- 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
+- 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts; after an update every device loads the new version
+- 📝 **Action log:** every action with time, IP address and player, rotated (10 files × 5 MB)
 - 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage – untested) or container; English and German
 
 ## Game master
@@ -62,6 +63,18 @@ whole team loses.
 
 <p align="center">
 <img src="docs/img/teams.webp" alt="Dashboard with two teams: Morgana and Elara in team 1, Thorin and Grimbold in team 2" width="640">
+</p>
+
+## One phone, several players
+
+Not everyone brought a phone? Tap **+ Add another player on this device**: each player joins on
+their own page, then the phone becomes a table with one panel per player – life buttons, commander
+damage and turn in each panel, **⟲** turns a panel for the player sitting opposite. Works best with
+VibeLife installed as an app (**📲 Install as app**, on iPhone *Share → Add to Home Screen*), as it
+then runs in full screen.
+
+<p align="center">
+<img src="docs/img/shared.webp" alt="One phone, four players: a panel per player, the top two turned around" width="260">
 </p>
 
 ## Quick start

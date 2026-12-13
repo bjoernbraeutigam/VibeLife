@@ -1,3 +1,6 @@
+// Dashboard (/dash, the TV) and game master console (/admin); / shows both on one screen.
+// Renders the state the server pushes over Socket.IO; console actions are 'admin:*' messages,
+// answered only after the PIN login.
 (() => {
   const $ = (id) => document.getElementById(id);
   // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen

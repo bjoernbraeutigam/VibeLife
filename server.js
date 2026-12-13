@@ -1,3 +1,13 @@
+// VibeLife server: one Express + Socket.IO process holds the whole game.
+//
+//   /play        player phones (public/play.html, table.js for several players per phone)
+//   /dash        dashboard for the TV, /admin game master console (public/index.html, display.js)
+//   /about       components and licenses;  /api/join-info  QR code and addresses;  /healthz
+//
+// The state (players, life, commander damage, turns, settings) lives in memory, is sent to every
+// client after each change (publicState) and saved to STATE_FILE. Players identify by a secret
+// token kept on their device; the console needs the admin PIN. Every socket action is written to
+// the action log (LOG_DIR). Environment variables: see docs/setup.md.
 'use strict';
 
 const path = require('path');

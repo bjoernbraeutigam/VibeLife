@@ -1,3 +1,6 @@
+// Player page (/play) for one player per phone: join, wait in the lobby, life and commander damage,
+// turns. With several players on one device /play shows the table (table.js) instead, and this page
+// only joins or edits one seat (/play?seat=<id>). Messages to the server are 'player:*'.
 (() => {
   const $ = (id) => document.getElementById(id);
   // Several players on this device: /play is the table (table.js).
