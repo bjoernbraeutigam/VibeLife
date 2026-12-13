@@ -77,6 +77,19 @@ uses the next free port up to 3009. The addresses in the console adjust automati
 **Firewall:** on first start macOS and Windows ask whether VibeLife may accept incoming connections.
 Allow it, otherwise the TV and phones cannot reach the server.
 
+## Phones cannot connect
+
+If the console and dashboard work on the computer but phones do not load the page:
+
+- **Check the address** in the QR code / under "Players". It must be the computer's address in the
+  home network (e.g. `192.168.178.42`). VibeLife picks the network interface of the default route and
+  skips VM bridges (`virbr0`, `192.168.122.x`), docker and VPN interfaces; up to v0.1.0 it could pick
+  a VM bridge by mistake.
+- **Same network:** the phone must be in the same Wi-Fi, not a guest network.
+- **Firewall:** allow incoming connections on port 3000 (or the port shown):
+  Ubuntu `sudo ufw allow 3000/tcp`, Fedora `sudo firewall-cmd --add-port=3000/tcp --permanent && sudo firewall-cmd --reload`.
+  macOS and Windows ask on first start whether VibeLife may accept connections; answer **Allow**.
+
 ## Data
 
 The game state (`state.json`) and admin PIN (`admin.json`) are not stored in the app but in the user
