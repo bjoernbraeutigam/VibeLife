@@ -346,7 +346,7 @@
     if (id) location.href = `/play?seat=${enc(id)}`;
   };
   function renderBar() {
-    bar.querySelector('[data-bar="add"]').classList.toggle('hidden', !state || !VLShared.canAdd(state.settings.seatsPerDevice || 1));
+    bar.querySelector('[data-bar="add"]').classList.toggle('hidden', !state || !VLShared.canAdd());
     VLPwa.sync();
     // Only in the lobby: during the game the middle of the screen belongs to the panels.
     const lobby = !!state && state.phase === 'lobby';

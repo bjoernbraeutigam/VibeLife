@@ -125,9 +125,7 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   const gm = await console_();
   const p = await phone('shared');
   await join(p, 'Anna');
-  // One player per phone is the default: no way to add a second one.
-  assert.equal(await p.isVisible('#waitScreen .seat-add'), false);
-  await gm.selectOption('#setSeats', '4');
+  // A phone starts with one player; another one can be added right there.
   await p.waitForSelector('#waitScreen .seat-add:not(.hidden)');
   // Anna adds a second player: /play becomes the table, the new seat joins on its own page.
   await p.click('#waitScreen .seat-add');

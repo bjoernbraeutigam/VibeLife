@@ -49,8 +49,8 @@
     max: MAX_SEATS,
     seats,
     count: () => seats().length,
-    // limit: players per phone allowed by the game master (settings.seatsPerDevice, default 1)
-    canAdd: (limit = 1) => seats().length < Math.min(MAX_SEATS, limit),
+    // A phone starts with one player; up to MAX_SEATS can be added on the phone itself.
+    canAdd: () => seats().length < MAX_SEATS,
     // This page is the seat page of a device with several seats (null: normal page or table).
     seat,
     seatNo: seat ? seats().indexOf(seat) + 1 : 0,

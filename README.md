@@ -60,7 +60,7 @@ team standing wins. In **Two-Headed Giant** team mates share one life total.
 
 ## One phone, several players
 
-Not everyone brought a phone? Allow several players per phone in the console; the phone then shows one
+Not everyone brought a phone? Add more players right on the phone; it then shows one
 panel per player. Works best with VibeLife installed as an app (full screen).
 
 <p align="center">

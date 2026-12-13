@@ -89,7 +89,7 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en', seatsPerDevice: 1 },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -177,12 +177,6 @@ function pinFailed(addr) {
   pinFails.set(addr, f);
 }
 
-// Players per phone: 1 (default) up to 4 for a shared device (/play table view).
-// (function declaration: loadState runs before the rest of this file)
-function seatsPerDevice(n) {
-  return Math.min(4, Math.max(1, Math.floor(Number(n)) || 1));
-}
-
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
@@ -192,7 +186,7 @@ function loadState() {
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     settings.sharedLife = !!settings.sharedLife;
-    settings.seatsPerDevice = seatsPerDevice(settings.seatsPerDevice);
+    delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
@@ -1170,7 +1164,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language, seatsPerDevice: seats }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1214,7 +1208,6 @@ io.on('connection', (socket) => {
     if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (animations !== undefined) state.settings.animations = !!animations;
-    if (seats !== undefined) state.settings.seatsPerDevice = seatsPerDevice(seats);
   });
 
   socket.on('disconnect', () => {
