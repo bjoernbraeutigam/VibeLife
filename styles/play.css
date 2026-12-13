@@ -178,7 +178,7 @@
 
 /* Unlayered like the landscape rules above, so the compact seat wins over them. */
 /* ================================================================ shared device */
-/* split screen: one frame per seat, top row turned around */
+/* split screen: one frame per seat; ⟲ turns a seat around */
 .shared { @apply fixed inset-0 grid grid-cols-2 grid-rows-2 gap-[3px]; background: var(--color-gold-700); }
 .shared[data-n="2"] { @apply grid-cols-1; }
 .shared iframe { @apply block size-full border-0; background: var(--color-abyss-950); }
