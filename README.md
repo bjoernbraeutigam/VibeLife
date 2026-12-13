@@ -32,6 +32,7 @@ just your local network.
 - 📱 **Join in seconds:** scan the QR code, pick a name, one of 16 colours and one of 16 avatars
 - ❤️ **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
 - 📺 **The table on the TV:** life totals, commander damage, starting player and winner, with animations
+- 👥 **Teams:** up to 4 teams (2 vs 2, 3 vs 3, …); team mates share a frame on the TV, the last team standing wins
 - 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
 - 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
 - 🤝 **Shared phone:** up to 4 players on one screen
@@ -45,6 +46,17 @@ and the turn timer. Seat everyone around the virtual table – the turn order an
 
 <p align="center">
 <img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="43%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="55%">
+</p>
+
+## Teams
+
+Playing 2 vs 2 or 3 vs 3? Give each player a team (1–4) in the game master console. The dashboard
+groups team mates in one frame, each player keeps their own life and commander damage, a team is out
+when all its players are out, and the last team with a player left wins. Players without a team play
+for themselves.
+
+<p align="center">
+<img src="docs/img/teams.webp" alt="Dashboard with two teams: Morgana and Elara in team 1, Thorin and Grimbold in team 2" width="640">
 </p>
 
 ## Quick start
