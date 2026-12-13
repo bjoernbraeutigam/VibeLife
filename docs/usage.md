@@ -52,6 +52,8 @@ With the turn timer:
    shows a notice in the console; fix the table and click **Fix order**. **Skip confirmation** skips it.
 2. The active player ends their turn on the phone. The console has **◀ Back**, **End turn ▶**,
    **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
+3. With a time limit, the active player taps **⚔ Combat phase** to pause the timer (⏸ on all screens)
+   and **▶ End combat** to let it run on. The console has the same button. A new turn starts unpaused.
 
 **Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
 separately). The last player, or the last team with a member left, wins. In Two-Headed Giant a team
@@ -63,7 +65,8 @@ is out as soon as one of its players is out.
    are possible.
 2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
    opponent. **I play two commanders** gives opponents two counters for you.
-3. With the turn timer: confirm the seating, **End turn** when it is your turn.
+3. With the turn timer: confirm the seating, **End turn** when it is your turn; **⚔ Combat phase**
+   pauses a time limit until **▶ End combat**.
 
 The login is stored on the device and survives reloads and lost connections. New players can only
 join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,

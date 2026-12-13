@@ -104,7 +104,8 @@
       return t('turn.confirm', { name: VL.esc(p ? p.name : '–'), i: tn.confirmed + 1, n: tn.order.length });
     }
     const p = VL.activePlayer(state);
-    return t('turn.now', { n: tn.number, name: VL.esc(p ? p.name : '–') }) + '<span class="tt" data-turn-timer></span>';
+    return t('turn.now', { n: tn.number, name: VL.esc(p ? p.name : '–') }) + '<span class="tt" data-turn-timer></span>'
+      + (VL.inCombat(state) ? ` <span class="tt-combat">${t('turn.combat')}</span>` : '');
   }
   setInterval(() => VL.tickTimers(state, clockOffset), 250);
 
@@ -233,7 +234,7 @@
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
-          ${isActive ? `<span class="badge turn">${t('tile.turn')} <span data-turn-timer></span></span>` : ''}
+          ${isActive ? `<span class="badge turn">${VL.inCombat(state) ? '⚔' : t('tile.turn')} <span data-turn-timer></span></span>` : ''}
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
@@ -788,7 +789,8 @@
       <div class="turn-btns">
         <button class="btn" data-turn="prev">${t('turnp.prev')}</button>
         <button class="btn primary" data-turn="next">${t('turnp.next')}</button>
-        ${state.settings.turnTimer > 0 ? `<button class="btn" data-turn="restartTimer">${t('turnp.restartTimer')}</button>` : ''}
+        ${state.settings.turnTimer > 0 ? `<button class="btn" data-turn="restartTimer">${t('turnp.restartTimer')}</button>
+          <button class="btn" data-turn="${VL.inCombat(state) ? 'combatEnd' : 'combat'}">${t(VL.inCombat(state) ? 'pturn.combatEnd' : 'pturn.combat')}</button>` : ''}
         <button class="btn ghost" data-turn="fixOrder" data-confirm="${VL.esc(t('turnp.reconfirmQ'))}" ${complete ? '' : 'disabled'}>${t('turnp.reconfirm')}</button>
       </div>`;
   }

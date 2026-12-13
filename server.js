@@ -104,7 +104,7 @@ function freshState() {
 // status: 'off' | 'seating' (game master arranges the table) | 'confirm' (players confirm the order one by one)
 //         | 'running' (turns are being played)
 function freshTurn() {
-  return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, number: 0, issue: null };
+  return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, combatAt: 0, number: 0, issue: null };
 }
 
 // A session saved before the restart that still has players waits here until the game master
@@ -254,11 +254,29 @@ function beginConfirm(startId) {
   t.issue = null;
 }
 
+// A new turn (or a timer restart): the clock starts from now, outside the combat phase.
+function restartClock(t) {
+  t.startedAt = Date.now();
+  t.combatAt = 0;
+}
+
+// Combat phase: the turn timer stands still (combatAt = when it was paused) until combat ends;
+// then the paused time is added to the turn.
+function setCombat(on) {
+  const t = state.turn;
+  const now = Date.now();
+  if (on && !t.combatAt) t.combatAt = now;
+  if (!on && t.combatAt) {
+    t.startedAt += now - t.combatAt;
+    t.combatAt = 0;
+  }
+}
+
 function startTurns() {
   const t = state.turn;
   t.status = 'running';
   t.active = 0;
-  t.startedAt = Date.now();
+  restartClock(t);
   t.number = t.number || 1;
 }
 
@@ -276,7 +294,7 @@ function stepTurn(dir) {
   if (dir > 0 && i <= t.active) t.number += 1;
   if (dir < 0 && i >= t.active) t.number = Math.max(1, t.number - 1);
   t.active = i;
-  t.startedAt = Date.now();
+  restartClock(t);
 }
 
 // The seating changed: an order that is being confirmed has to be confirmed again.
@@ -891,6 +909,17 @@ io.on('connection', (socket) => {
     broadcast();
   });
 
+  // Combat phase (active player, only with the turn timer): pauses the timer until it ends.
+  socket.on('player:combat', (data, cb) => {
+    const p = currentPlayer();
+    const t = state.turn;
+    if (!p || t.status !== 'running' || t.order[t.active] !== p.id) return ack(cb, { error: 'err.notYourTurn' });
+    if (!(state.settings.turnTimer > 0)) return ack(cb, { error: 'err.noTimer' });
+    setCombat(!!(data && data.on));
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   socket.on('player:endTurn', (_d, cb) => {
     const p = currentPlayer();
     const t = state.turn;
@@ -1131,7 +1160,11 @@ io.on('connection', (socket) => {
       stepTurn(action === 'next' ? 1 : -1);
     } else if (action === 'restartTimer') {
       if (t.status !== 'running') return 'err.turnsNotRunning';
-      t.startedAt = Date.now();
+      restartClock(t);
+    } else if (action === 'combat' || action === 'combatEnd') {
+      if (t.status !== 'running') return 'err.turnsNotRunning';
+      if (!(state.settings.turnTimer > 0)) return 'err.noTimer';
+      setCombat(action === 'combat');
     } else {
       return 'err.actionUnknown';
     }
@@ -1151,6 +1184,7 @@ io.on('connection', (socket) => {
         state.settings.turnTimer = v;
       }
       if (wasOn !== VL.turnsOn(state)) initTurns();
+      if (!(state.settings.turnTimer > 0)) setCombat(false); // no timer, nothing to pause
     }
     if (format !== undefined) {
       const f = formatById(format);
@@ -1202,7 +1236,7 @@ function removePlayer(id) {
       t.order.splice(k, 1);
       if (k < t.active) t.active -= 1;
       if (t.active >= t.order.length) t.active = 0;
-      if (wasActive) t.startedAt = Date.now();
+      if (wasActive) restartClock(t);
       if (!t.order.length) state.turn = freshTurn();
     } else if (t.status === 'confirm') {
       t.status = 'seating';

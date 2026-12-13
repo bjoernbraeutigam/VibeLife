@@ -4,7 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PIN } = require('../helpers');
+const { startServer, PIN, admin, call, nextState } = require('../helpers');
 
 let chromium, devices;
 try {
@@ -252,4 +252,30 @@ test('update: a page from another version reloads once with fresh files', { skip
   await p.waitForTimeout(500);
   assert.equal(loads, 2, 'one extra reload');
   assert.equal(await p.evaluate(() => localStorage.getItem('vl-version')), version);
+}));
+
+test('turn timer: the active player pauses it for the combat phase', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  await call(gm, 'admin:settings', { turnTimer: 120 });
+  const a = await phone('a');
+  const b = await phone('b');
+  await join(a, 'Anna');
+  await join(b, 'Ben');
+  await call(gm, 'admin:start');
+  await call(gm, 'admin:table', { action: 'autofill' });
+  await call(gm, 'admin:turn', { action: 'fixOrder' });
+  let st = await nextState(gm, (st) => st.turn.status === 'confirm');
+  // The seating is confirmed in turn order, starting player first.
+  const first = st.players.find((x) => x.id === st.turn.order[0]).name === 'Anna' ? a : b;
+  const other = first === a ? b : a;
+  for (const p of [first, other]) await p.click('#confirmYes');
+  st = await nextState(gm, (st) => st.turn.status === 'running');
+  await first.click('#combatBtn');
+  await first.waitForSelector('#combatBtn.on');
+  await first.waitForFunction(() => document.querySelector('.t-timer').textContent.startsWith('⏸'));
+  await other.waitForSelector('.t-combat');
+  assert.equal(await other.$('#combatBtn'), null, 'only the active player has the button');
+  await first.click('#combatBtn');
+  await first.waitForSelector('#combatBtn:not(.on)');
+  await other.waitForSelector('.t-combat', { state: 'detached' });
 }));

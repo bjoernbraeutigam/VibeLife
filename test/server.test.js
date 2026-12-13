@@ -2,6 +2,7 @@
 'use strict';
 
 const { test, before, after } = require('node:test');
+const VL = require('../public/common.js');
 const assert = require('node:assert/strict');
 const { startServer, call, nextState, admin, joinPlayers, COLORS, AVATARS } = require('./helpers');
 
@@ -286,6 +287,46 @@ test('turns: seat everyone, confirm the order, end turns in order', async () => 
   assert.deepEqual(await call(byId[order[2]], 'player:endTurn'), { ok: true });
   st = await nextState(gm, (st) => st.turn.active === 0);
   assert.equal(st.turn.number, 2, 'a full round counts as one');
+});
+
+test('turns: the active player pauses the timer for the combat phase', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const ps = await joinPlayers(srv, 2);
+  await call(gm, 'admin:settings', { turnTimer: 0 });
+  await call(gm, 'admin:start');
+  await call(gm, 'admin:table', { action: 'autofill' });
+  await call(gm, 'admin:turn', { action: 'fixOrder' });
+  let st = await nextState(gm, (st) => st.turn.status === 'confirm');
+  const byId = Object.fromEntries(ps.map((p) => [p.id, p.socket]));
+  for (const id of st.turn.order) await call(byId[id], 'player:confirmOrder', { ok: true });
+  st = await nextState(gm, (st) => st.turn.status === 'running');
+  const [first, second] = st.turn.order.map((id) => byId[id]);
+  assert.equal((await call(first, 'player:combat', { on: true })).error, 'err.noTimer');
+
+  await call(gm, 'admin:settings', { turnTimer: 120 });
+  st = await nextState(gm, (st) => st.settings.turnTimer === 120);
+  assert.equal((await call(second, 'player:combat', { on: true })).error, 'err.notYourTurn');
+  assert.deepEqual(await call(first, 'player:combat', { on: true }), { ok: true });
+  st = await nextState(gm, (st) => st.turn.combatAt > 0);
+  const started = st.turn.startedAt;
+  await new Promise((r) => setTimeout(r, 120));
+  const pausedLeft = VL.turnLeft(st, Date.now());
+  assert.equal(pausedLeft, VL.turnLeft(st, st.turn.combatAt), 'the clock stands still while paused');
+  assert.deepEqual(await call(first, 'player:combat', { on: false }), { ok: true });
+  st = await nextState(gm, (st) => st.turn.combatAt === 0);
+  assert.ok(st.turn.startedAt - started >= 100, 'the paused time is added back');
+
+  await call(gm, 'admin:turn', { action: 'combat' });
+  st = await nextState(gm, (st) => st.turn.combatAt > 0);
+  await call(first, 'player:endTurn');
+  st = await nextState(gm, (st) => st.turn.active === 1);
+  assert.equal(st.turn.combatAt, 0, 'a new turn starts without combat');
+  await call(second, 'player:combat', { on: true });
+  await nextState(gm, (st) => st.turn.combatAt > 0);
+  await call(gm, 'admin:settings', { turnTimer: null });
+  st = await nextState(gm, (st) => st.settings.turnTimer === null);
+  assert.equal(st.turn.combatAt, 0, 'switching the timer off ends combat');
 });
 
 test('restart: the saved session can be continued', async () => {

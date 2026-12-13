@@ -36,6 +36,8 @@
   .turn-info:empty { display: none; }
   .turn-info b { @apply text-gold-100; }
   .turn-info .tt, .turn-panel .tt { @apply ml-2 font-heading font-black tabular-nums text-gold-300; }
+  .tt-combat { @apply ml-2 font-bold text-blood-400; }
+  [data-turn-timer].paused { @apply opacity-70; }
   [data-turn-timer].low { color: #ffb24d !important; }
   [data-turn-timer].over { color: var(--color-blood-400) !important; animation: blink 1s steps(2) infinite; }
   .status { @apply flex-1 text-blood-300; }

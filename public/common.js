@@ -149,7 +149,13 @@ const VL = {
   turnLeft(state, serverNow) {
     const t = state.turn;
     if (!t || t.status !== 'running' || !(state.settings.turnTimer > 0)) return null;
-    return t.startedAt + state.settings.turnTimer * 1000 - serverNow;
+    // In the combat phase the clock stands at the moment it was paused.
+    return t.startedAt + state.settings.turnTimer * 1000 - (t.combatAt || serverNow);
+  },
+  // Combat phase running: the turn timer is paused.
+  inCombat(state) {
+    const t = state && state.turn;
+    return !!(t && t.status === 'running' && t.combatAt && state.settings.turnTimer > 0);
   },
   fmtTime(ms) {
     const neg = ms < 0;
@@ -159,8 +165,10 @@ const VL = {
   // Refresh every [data-turn-timer] element; call it a few times per second.
   tickTimers(state, clockOffset) {
     const left = state ? VL.turnLeft(state, Date.now() + clockOffset) : null;
+    const paused = VL.inCombat(state);
     document.querySelectorAll('[data-turn-timer]').forEach((el) => {
-      el.textContent = left === null ? '' : VL.fmtTime(left);
+      el.textContent = left === null ? '' : (paused ? '⏸ ' : '') + VL.fmtTime(left);
+      el.classList.toggle('paused', paused);
       el.classList.toggle('low', left !== null && left >= 0 && left <= 15000);
       el.classList.toggle('over', left !== null && left < 0);
     });

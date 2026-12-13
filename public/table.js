@@ -258,13 +258,19 @@
       const mine = tn.order[tn.active] === p.id;
       el.classList.toggle('mine', mine);
       // The end-turn button is kept between updates, so a tap is never lost.
-      const key = mine ? `mine:${tn.number}` : `other:${tn.order[tn.active]}`;
+      const combat = VL.inCombat(state);
+      const timer = state.settings.turnTimer > 0;
+      const key = `${mine ? `mine:${tn.number}` : `other:${tn.order[tn.active]}`}:${combat}:${timer}`;
       if (el.dataset.key !== key) {
         el.dataset.key = key;
+        // With the turn timer: the active player pauses it for the combat phase.
+        const combatBtn = timer
+          ? `<button type="button" class="btn s-combat${combat ? ' on' : ''}" data-act="combat" data-on="${!combat}">${t(combat ? 'pturn.combatEnd' : 'pturn.combat')}</button>` : '';
         el.innerHTML = mine
           ? `<span class="t-label">${t('pturn.mine', { n: tn.number })}</span><span class="t-timer" data-turn-timer></span>
-             <button type="button" class="btn primary s-end" data-act="end">${t('pturn.end')}</button>`
-          : `<span class="t-label">${t('pturn.other', { name: name(tn.order[tn.active]) })}</span><span class="t-timer" data-turn-timer></span>`;
+             <span class="s-btns">${combatBtn}<button type="button" class="btn primary s-end" data-act="end">${t('pturn.end')}</button></span>`
+          : `<span class="t-label">${t('pturn.other', { name: name(tn.order[tn.active]) })}</span><span class="t-timer" data-turn-timer></span>
+             ${combat ? `<span class="t-combat">${t('turn.combat')}</span>` : ''}`;
       }
       if (mine && !s.wasMyTurn) buzz([120, 80, 120]);
       s.wasMyTurn = mine;
@@ -371,6 +377,7 @@
         so.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) });
         break;
       case 'end': b.disabled = true; buzz(25); so.emit('player:endTurn', {}, () => {}); break;
+      case 'combat': b.disabled = true; buzz(20); so.emit('player:combat', { on: b.dataset.on === 'true' }, () => {}); break;
       case 'confirm-yes': buzz(20); so.emit('player:confirmOrder', { ok: true }, () => {}); break;
       case 'confirm-no':
         if (await ask(s, t('confirm.noQ'), t('confirm.noOk'))) so.emit('player:confirmOrder', { ok: false }, () => {});

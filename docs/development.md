@@ -111,3 +111,9 @@ Manual run:
 ```bash
 PORT=3917 STATE_FILE=/tmp/vl/state.json ADMIN_PIN=1234 OPEN_BROWSER=0 npm start
 ```
+
+## Pull requests
+
+The release notes are generated from the titles of the merged pull requests. Give each pull request a
+precise, factual title that names the change, e.g. "Turn timer: pause during the combat phase" – no
+colloquial or vague wording such as "fixes" or "spice up README".
