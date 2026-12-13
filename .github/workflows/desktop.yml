@@ -4,9 +4,17 @@ name: Desktop app
 # Each OS builds on its own runner and uploads a DMG (macOS), a portable ZIP (Windows)
 # or an AppImage (Linux); no installers.
 # Runs only when started by hand (Actions → Desktop app → Run workflow).
-# Started on a tag v* ("Use workflow from" → the tag), it also publishes a GitHub release.
+# Release: start it on main with "Create release" ticked. The tag v<version from package.json> is
+# created on that commit and the packages are published as a GitHub release. A version that already
+# has a release stops the run before building: raise the version in package.json first.
+# Started on an existing tag v* ("Use workflow from" → the tag), it publishes that tag as a release.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Create release (tag v<version from package.json>, only on main)
+        type: boolean
+        default: false
 
 env:
   HUTCH_VERSION: 0.31.0
@@ -15,7 +23,47 @@ env:
   HUTCH_NO_UPDATE_CHECK: '1'
 
 jobs:
+  # Works out the release tag and stops early if it cannot be released.
+  prepare:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+      - name: Release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+          elif [[ "$RELEASE" == "true" ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+              echo "::error::Releases are only created from main (this run: $GITHUB_REF_NAME)."
+              exit 1
+            fi
+            tag="v$(node -p 'require("./package.json").version')"
+          else
+            echo "No release in this run."
+            exit 0
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Raise the version in package.json first."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != refs/tags/* ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Tag $tag already exists. Raise the version in package.json, or start the workflow on the tag."
+            exit 1
+          fi
+          echo "Release: $tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -88,8 +136,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    if: needs.prepare.outputs.tag != ''
+    needs: [prepare, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -101,7 +149,9 @@ jobs:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           ls -la dist
           mapfile -t files < <(find dist -maxdepth 1 -type f)
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "VibeLife $GITHUB_REF_NAME" --generate-notes "${files[@]}"
+          # Creates the tag on the built commit if it does not exist yet.
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VibeLife $TAG" --generate-notes "${files[@]}"

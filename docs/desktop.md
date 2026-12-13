@@ -134,12 +134,18 @@ console output.
 
 A build always targets the system it runs on. For all three systems the GitHub workflow
 [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml) takes care of it. It only runs
-when started by hand: **Actions → Desktop app → Run workflow**. Started on a version tag (choose the
-tag under **Use workflow from**), it also creates a GitHub release with these packages:
+when started by hand: **Actions → Desktop app → Run workflow**.
 
-```bash
-git tag v1.0.0 && git push origin v1.0.0   # then run the workflow on the tag v1.0.0
-```
+**Publishing a release:**
+
+1. Raise the version in `package.json` (and `package-lock.json`, e.g. `npm version 0.2.0 --no-git-tag-version`)
+   and merge it into `main`.
+2. **Actions → Desktop app → Run workflow**, branch `main`, tick **Create release**.
+
+The workflow checks first that the version has no release yet (otherwise it stops before building),
+builds the three packages and publishes them as release `v<version>`; it creates the tag itself on
+the built commit. Without the tick it only builds (packages as artifacts of the run). Started on an
+existing tag `v*` (choose it under **Use workflow from**), it publishes that tag.
 
 ### Structure
 
