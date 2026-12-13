@@ -25,6 +25,7 @@
     filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.7)) drop-shadow(0 0 14px rgb(224 189 98 / 0.25));
   }
   .brand span { color: inherit; }
+  .app-version { @apply -ml-2.5 self-end pb-0.5 font-mono text-[0.7rem] text-mist-500; }
   .format-name {
     @apply whitespace-nowrap rounded-full border border-gold-600 px-3.5 py-1 font-heading text-[0.85rem] font-bold uppercase tracking-[0.16em] text-gold-100;
     background: linear-gradient(180deg, rgb(95 68 22 / 0.55), rgb(51 37 13 / 0.55));

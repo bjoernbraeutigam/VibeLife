@@ -60,6 +60,7 @@
     if (VL.checkVersion(s.version)) return; // server updated: reloading with fresh files
     const prevRound = lastRound;
     state = s;
+    $('appVersion').textContent = s.version ? `v${s.version}` : '';
     clockOffset = s.serverNow - Date.now();
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language

@@ -203,6 +203,7 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   await dash.goto(srv.url + '/dash');
   assert.equal(await dash.isVisible('.ci-help'), false, 'no hint on the dashboard');
   await dash.waitForSelector('#joinUrl a');
+  assert.equal(await dash.textContent('#appVersion'), `v${require('../../package.json').version}`);
   assert.match(await dash.getAttribute('#joinUrl a', 'href'), /\/play$/);
 }));
 
