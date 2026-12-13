@@ -1,12 +1,14 @@
 name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
-# Each OS builds on its own runner and uploads a DMG (macOS), a portable ZIP (Windows)
-# or an AppImage (Linux); no installers.
+# Each OS builds on its own runner and produces a DMG (macOS), a portable ZIP (Windows)
+# or an AppImage (Linux); no installers. Without a release they are kept as run artifacts for 7 days.
 # Runs only when started by hand (Actions → Desktop app → Run workflow).
 # Release: start it on main with "Create release" ticked. The tag v<version from package.json> is
-# created on that commit and the packages are published as a GitHub release. A version that already
-# has a release stops the run before building: raise the version in package.json first.
+# created on that commit and the packages are published as a GitHub release. Each build uploads its
+# package straight into a draft release (release files don't use the Actions artifact storage), which
+# is published once all builds succeeded. A version that already has a published release stops the
+# run before building: raise the version in package.json first.
 # Started on an existing tag v* ("Use workflow from" → the tag), it publishes that tag as a release.
 on:
   workflow_dispatch:
@@ -26,6 +28,8 @@ jobs:
   # Works out the release tag and stops early if it cannot be released.
   prepare:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -51,15 +55,22 @@ jobs:
             echo "No release in this run."
             exit 0
           fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          draft=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [[ "$draft" == "false" ]]; then
             echo "::error::Release $tag already exists. Raise the version in package.json first."
             exit 1
+          fi
+          if [[ "$draft" == "true" ]]; then
+            echo "Removing the draft of $tag left by an earlier run."
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
           fi
           if [[ "$GITHUB_REF" != refs/tags/* ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo "::error::Tag $tag already exists. Raise the version in package.json, or start the workflow on the tag."
             exit 1
           fi
-          echo "Release: $tag"
+          # Draft: the tag is only created when the release is published after the builds.
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "VibeLife $tag" --generate-notes
+          echo "Release: $tag (draft)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   build:
@@ -75,6 +86,8 @@ jobs:
           - os: ubuntu-24.04
             name: linux-x64
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: desktop
@@ -129,11 +142,21 @@ jobs:
       - name: Pack the release package
         run: node scripts/portable.mjs stable
 
+      - name: Upload to the draft release
+        if: needs.prepare.outputs.tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" portable/* --repo "$GITHUB_REPOSITORY" --clobber
+
       - uses: actions/upload-artifact@v7
+        if: needs.prepare.outputs.tag == ''
         with:
           name: VibeLife-${{ matrix.name }}
           path: desktop/portable/*
           if-no-files-found: error
+          retention-days: 7
 
   release:
     if: needs.prepare.outputs.tag != ''
@@ -142,16 +165,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Create GitHub release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          ls -la dist
-          mapfile -t files < <(find dist -maxdepth 1 -type f)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
           # Creates the tag on the built commit if it does not exist yet.
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "VibeLife $TAG" --generate-notes "${files[@]}"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
