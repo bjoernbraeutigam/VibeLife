@@ -14,6 +14,8 @@ public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
+Dockerfile, compose.yaml  container image, see container.md
+test/                 automated tests (below)
 ```
 
 ## State and events

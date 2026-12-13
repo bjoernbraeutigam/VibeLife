@@ -13,7 +13,7 @@ before(async () => { srv = await startServer(); });
 after(() => srv.stop());
 
 test('pages answer with security headers', async () => {
-  for (const p of ['/', '/play', '/dash', '/admin']) {
+  for (const p of ['/', '/play', '/dash', '/admin', '/healthz']) {
     const r = await fetch(srv.url + p);
     assert.equal(r.status, 200, p);
     assert.match(r.headers.get('content-security-policy'), /script-src 'self';/);

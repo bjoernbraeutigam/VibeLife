@@ -11,7 +11,7 @@ npm start          # Ctrl+C stops the server
 
 The server prints its addresses and opens the game master console in the default browser.
 
-Update: `git pull && npm install`, then restart.
+Update: `git pull && npm install`, then restart. Permanently on a server: see [Container](container.md).
 
 ## Admin PIN
 
