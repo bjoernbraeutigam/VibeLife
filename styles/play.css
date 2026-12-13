@@ -120,6 +120,11 @@
   .t-timer.low { color: #ffb24d; }
   .t-timer.over { @apply text-blood-400; animation: blink 1s steps(2) infinite; }
   .end-btn { @apply rounded-xl py-4 text-[1.25rem]; }
+  .t-btns { @apply grid gap-2; }
+  .combat-btn { @apply rounded-xl py-3 text-[1.1rem]; }
+  .combat-btn.on, .s-combat.on { @apply border-blood-400 text-blood-400; }
+  .t-combat { @apply text-[0.9rem] font-bold text-blood-400; }
+  .t-timer.paused { @apply opacity-70; animation: none; }
 
   .g-win { @apply plate p-3 text-center font-heading text-[1.1rem] font-black text-gold-200; }
   .g-win.me { @apply border-gold-200 text-[1.35rem] text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); animation: up 0.6s ease-out; }
@@ -192,6 +197,7 @@ body.seat-page .screen { min-height: calc(100dvh - 3rem); }
 .seat-only { display: none !important; }
 body.seat-page .seat-only { display: revert !important; }
 .pwa-hint { @apply max-w-md text-center text-[0.85rem]; }
+body.one-seat .pwa-hint { display: none !important; }
 .pwa-row { @apply flex flex-wrap justify-center gap-x-4; }
 .pwa-row:not(:has(> :not(.hidden))) { display: none; }
 
@@ -248,6 +254,8 @@ body.seat-page .seat-only { display: revert !important; }
 .s-turn .t-label { @apply flex-1; }
 .s-turn .t-timer { @apply text-[1.15rem]; }
 .s-end { @apply w-full py-2; }
+.s-btns { @apply grid w-full gap-1; }
+.s-combat { @apply w-full py-1.5 text-[0.85rem]; }
 .s-life { @apply grid min-h-0 flex-1 items-stretch gap-1.5; grid-template-columns: 1fr 1fr 1.6fr 1fr 1fr; grid-template-areas: "m5 m1 life p1 p5"; }
 .s-life .lbtn { @apply h-auto min-h-0 rounded-xl py-0 text-[clamp(1rem,8cqmin,1.8rem)]; }
 .s-life .g-life { @apply self-center; font-size: min(38cqh, 19cqw); }

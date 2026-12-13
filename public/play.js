@@ -5,7 +5,7 @@
   const $ = (id) => document.getElementById(id);
   // Several players on this device: /play is the table (table.js).
   if (VLShared.table) return;
-  const socket = io();
+  const socket = io({ auth: { v: VL.clientVersion() } });
   const t = I18N.t;
   const TOKEN_KEY = VLShared.tokenKey; // each seat on a shared device has its own sign-in
   // Seat page (/play?seat=<id>): joining or editing one seat of a shared device in full size;
@@ -62,7 +62,10 @@
 
   // Shared device: add another player here, or remove this seat.
   function syncSeatButtons() {
-    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd()));
+    const limit = state ? state.settings.seatsPerDevice || 1 : 1;
+    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd(limit)));
+    // The hint "several players work best as an app" only when the game master allows several.
+    document.body.classList.toggle('one-seat', limit <= 1);
   }
   document.querySelectorAll('.seat-add').forEach((el) => {
     // The new player joins on their own seat page; afterwards the table shows everyone.
@@ -147,6 +150,7 @@
   // ---------------------------------------------------------------- render
   function render() {
     if (!state || !helloDone || !socket.connected) return show('connecting');
+    syncSeatButtons();
     if (notice) {
       $('noticeTitle').textContent = t(notice.title);
       $('noticeText').textContent = t(notice.text, notice.params);
@@ -169,7 +173,6 @@
     // A seat page is only for joining and editing: the rest happens at the table.
     if (SEAT && !(state.phase === 'lobby' && editing)) return toTable();
     syncPartnerToggles();
-    syncSeatButtons();
     if (state.phase === 'lobby') return editing ? renderForm(p) : renderWait(p);
     editing = false;
     renderGame(p);
@@ -393,9 +396,14 @@
     } else if (tn.status === 'running') {
       const mine = tn.order[tn.active] === p.id;
       panel.classList.toggle('mine', mine);
+      const combat = VL.inCombat(state);
+      // With the turn timer: the active player pauses it for the combat phase.
+      const combatBtn = state.settings.turnTimer > 0
+        ? `<button id="combatBtn" class="btn combat-btn${combat ? ' on' : ''}">${t(combat ? 'pturn.combatEnd' : 'pturn.combat')}</button>` : '';
       if (mine) {
         panel.innerHTML = `<div class="t-row"><span class="t-label">${t('pturn.mine', { n: tn.number })}</span><span class="t-timer" data-turn-timer></span></div>
-          <button id="endTurn" class="btn primary end-btn">${t('pturn.end')}</button>`;
+          <div class="t-btns">${combatBtn}<button id="endTurn" class="btn primary end-btn">${t('pturn.end')}</button></div>`;
+        if (combatBtn) $('combatBtn').onclick = () => { buzz(20); socket.emit('player:combat', { on: !combat }, () => {}); };
         $('endTurn').onclick = () => {
           $('endTurn').disabled = true;
           buzz(25);
@@ -412,6 +420,7 @@
         }
         const dead = VL.isDead(p, state);
         panel.innerHTML = `<div class="t-row"><span class="t-label">${t('pturn.other', { name: name(tn.order[tn.active]) })}</span><span class="t-timer" data-turn-timer></span></div>
+          ${combat ? `<div class="t-combat">${t('turn.combat')}</div>` : ''}
           ${dead ? '' : `<div class="t-sub">${wait === 1 ? t('pturn.next') : t('pturn.inN', { n: wait })}</div>`}`;
       }
       if (mine && !wasMyTurn) buzz([120, 80, 120]);

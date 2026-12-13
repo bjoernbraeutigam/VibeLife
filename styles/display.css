@@ -25,6 +25,7 @@
     filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.7)) drop-shadow(0 0 14px rgb(224 189 98 / 0.25));
   }
   .brand span { color: inherit; }
+  .app-version { @apply -ml-2.5 self-end pb-0.5 font-mono text-[0.7rem] text-mist-500; }
   .format-name {
     @apply whitespace-nowrap rounded-full border border-gold-600 px-3.5 py-1 font-heading text-[0.85rem] font-bold uppercase tracking-[0.16em] text-gold-100;
     background: linear-gradient(180deg, rgb(95 68 22 / 0.55), rgb(51 37 13 / 0.55));
@@ -35,6 +36,8 @@
   .turn-info:empty { display: none; }
   .turn-info b { @apply text-gold-100; }
   .turn-info .tt, .turn-panel .tt { @apply ml-2 font-heading font-black tabular-nums text-gold-300; }
+  .tt-combat { @apply ml-2 font-bold text-blood-400; }
+  [data-turn-timer].paused { @apply opacity-70; }
   [data-turn-timer].low { color: #ffb24d !important; }
   [data-turn-timer].over { color: var(--color-blood-400) !important; animation: blink 1s steps(2) infinite; }
   .status { @apply flex-1 text-blood-300; }
@@ -239,6 +242,14 @@
   .adm-field > span { @apply font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
   .adm-field input[type=number] { @apply w-24; }
   .check { @apply flex cursor-pointer items-center gap-3; }
+  .log-view { @apply mt-4 text-[0.85rem]; }
+  .log-view summary { @apply cursor-pointer font-heading font-bold text-gold-300; }
+  .log-bar { @apply my-2 flex items-center gap-3; }
+  .log-file { @apply min-w-0 flex-1 truncate font-mono text-[0.75rem] text-mist-500; }
+  .log-text {
+    @apply m-0 max-h-[50vh] overflow-auto rounded-lg border border-gold-800 p-3 font-mono text-[0.72rem] leading-snug whitespace-pre text-mist-300;
+    background: rgb(3 4 7 / 0.8);
+  }
   .adm-danger {
     @apply mt-9 flex flex-wrap items-center justify-between gap-4 rounded-rune border border-blood-500/60 px-4 py-3.5;
     background: linear-gradient(180deg, rgb(110 20 16 / 0.25), rgb(42 10 9 / 0.45));

@@ -11,6 +11,7 @@
 <body>
 <header class="topbar">
   <div class="brand gilded">Vibe<span>Life</span></div>
+  <span id="appVersion" class="app-version"></span>
   <div id="formatName" class="format-name"></div>
   <div id="turnInfo" class="turn-info"></div>
   <div id="status" class="status"></div>
@@ -148,6 +149,7 @@
             <div class="adm-fields">
               <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
               <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
+              <label class="adm-field"><span data-i18n="set.seats">Players per phone</span><select id="setSeats"></select></label>
             </div>
           </section>
         </div>
@@ -204,6 +206,15 @@
         </div>
         <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
       </section>
+      <!-- Action log: loaded when opened (admin only) -->
+      <details id="logView" class="log-view">
+        <summary data-i18n="log.view">View log</summary>
+        <div class="log-bar">
+          <span id="logFile" class="log-file"></span>
+          <button type="button" id="logRefresh" class="btn" data-i18n="log.refresh">↻ Refresh</button>
+        </div>
+        <pre id="logText" class="log-text"></pre>
+      </details>
     </div>
   </div>
 </div>

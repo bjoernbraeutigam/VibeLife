@@ -4,7 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PIN } = require('../helpers');
+const { startServer, PIN, admin, call, nextState } = require('../helpers');
 
 let chromium, devices;
 try {
@@ -125,6 +125,10 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   const gm = await console_();
   const p = await phone('shared');
   await join(p, 'Anna');
+  // One player per phone is the default: no way to add a second one.
+  assert.equal(await p.isVisible('#waitScreen .seat-add'), false);
+  await gm.selectOption('#setSeats', '4');
+  await p.waitForSelector('#waitScreen .seat-add:not(.hidden)');
   // Anna adds a second player: /play becomes the table, the new seat joins on its own page.
   await p.click('#waitScreen .seat-add');
   await p.waitForSelector('#joinScreen:not(.hidden)');
@@ -199,10 +203,14 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   assert.match(await p.getAttribute('#dashUrl a', 'href'), /\/dash$/);
   assert.equal(await p.getAttribute('#dashUrl a', 'target'), '_blank');
   assert.match(await p.getAttribute('#consoleJoinUrl a', 'href'), /\/play$/);
+  // "View log" loads the action log when opened.
+  await p.click('#logView summary');
+  await p.waitForFunction(() => /admin:auth/.test(document.querySelector('#logText').textContent));
   const dash = await page('dashboard');
   await dash.goto(srv.url + '/dash');
   assert.equal(await dash.isVisible('.ci-help'), false, 'no hint on the dashboard');
   await dash.waitForSelector('#joinUrl a');
+  assert.equal(await dash.textContent('#appVersion'), `v${require('../../package.json').version}`);
   assert.match(await dash.getAttribute('#joinUrl a', 'href'), /\/play$/);
 }));
 
@@ -244,4 +252,30 @@ test('update: a page from another version reloads once with fresh files', { skip
   await p.waitForTimeout(500);
   assert.equal(loads, 2, 'one extra reload');
   assert.equal(await p.evaluate(() => localStorage.getItem('vl-version')), version);
+}));
+
+test('turn timer: the active player pauses it for the combat phase', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  await call(gm, 'admin:settings', { turnTimer: 120 });
+  const a = await phone('a');
+  const b = await phone('b');
+  await join(a, 'Anna');
+  await join(b, 'Ben');
+  await call(gm, 'admin:start');
+  await call(gm, 'admin:table', { action: 'autofill' });
+  await call(gm, 'admin:turn', { action: 'fixOrder' });
+  let st = await nextState(gm, (st) => st.turn.status === 'confirm');
+  // The seating is confirmed in turn order, starting player first.
+  const first = st.players.find((x) => x.id === st.turn.order[0]).name === 'Anna' ? a : b;
+  const other = first === a ? b : a;
+  for (const p of [first, other]) await p.click('#confirmYes');
+  st = await nextState(gm, (st) => st.turn.status === 'running');
+  await first.click('#combatBtn');
+  await first.waitForSelector('#combatBtn.on');
+  await first.waitForFunction(() => document.querySelector('.t-timer').textContent.startsWith('⏸'));
+  await other.waitForSelector('.t-combat');
+  assert.equal(await other.$('#combatBtn'), null, 'only the active player has the button');
+  await first.click('#combatBtn');
+  await first.waitForSelector('#combatBtn:not(.on)');
+  await other.waitForSelector('.t-combat', { state: 'detached' });
 }));

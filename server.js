@@ -89,7 +89,7 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en', seatsPerDevice: 1 },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -104,7 +104,7 @@ function freshState() {
 // status: 'off' | 'seating' (game master arranges the table) | 'confirm' (players confirm the order one by one)
 //         | 'running' (turns are being played)
 function freshTurn() {
-  return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, number: 0, issue: null };
+  return { status: 'off', order: [], confirmed: 0, active: 0, startedAt: 0, combatAt: 0, number: 0, issue: null };
 }
 
 // A session saved before the restart that still has players waits here until the game master
@@ -177,6 +177,12 @@ function pinFailed(addr) {
   pinFails.set(addr, f);
 }
 
+// Players per phone: 1 (default) up to 4 for a shared device (/play table view).
+// (function declaration: loadState runs before the rest of this file)
+function seatsPerDevice(n) {
+  return Math.min(4, Math.max(1, Math.floor(Number(n)) || 1));
+}
+
 function loadState() {
   try {
     const s = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
@@ -186,6 +192,7 @@ function loadState() {
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     settings.sharedLife = !!settings.sharedLife;
+    settings.seatsPerDevice = seatsPerDevice(settings.seatsPerDevice);
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
@@ -247,11 +254,29 @@ function beginConfirm(startId) {
   t.issue = null;
 }
 
+// A new turn (or a timer restart): the clock starts from now, outside the combat phase.
+function restartClock(t) {
+  t.startedAt = Date.now();
+  t.combatAt = 0;
+}
+
+// Combat phase: the turn timer stands still (combatAt = when it was paused) until combat ends;
+// then the paused time is added to the turn.
+function setCombat(on) {
+  const t = state.turn;
+  const now = Date.now();
+  if (on && !t.combatAt) t.combatAt = now;
+  if (!on && t.combatAt) {
+    t.startedAt += now - t.combatAt;
+    t.combatAt = 0;
+  }
+}
+
 function startTurns() {
   const t = state.turn;
   t.status = 'running';
   t.active = 0;
-  t.startedAt = Date.now();
+  restartClock(t);
   t.number = t.number || 1;
 }
 
@@ -269,7 +294,7 @@ function stepTurn(dir) {
   if (dir > 0 && i <= t.active) t.number += 1;
   if (dir < 0 && i >= t.active) t.number = Math.max(1, t.number - 1);
   t.active = i;
-  t.startedAt = Date.now();
+  restartClock(t);
 }
 
 // The seating changed: an order that is being confirmed has to be confirmed again.
@@ -610,6 +635,31 @@ function writeLog(line) {
   }
 }
 
+// Server events (start, new or restored session) with the server version.
+function logEvent(text) {
+  writeLog(`${new Date().toISOString()} server ${text} (server v${VERSION}, Node ${process.version})`);
+}
+
+// The end of the current log file for the console's "View log" (at most maxBytes, whole lines).
+function readLogTail(maxBytes = 200 * 1024) {
+  try {
+    const size = fs.statSync(LOG_FILE).size;
+    const start = Math.max(0, size - maxBytes);
+    const fd = fs.openSync(LOG_FILE, 'r');
+    try {
+      const buf = Buffer.alloc(size - start);
+      fs.readSync(fd, buf, 0, buf.length, start);
+      let text = buf.toString('utf8');
+      if (start > 0) text = text.slice(text.indexOf('\n') + 1); // drop the cut first line
+      return { text, file: LOG_FILE, cut: start > 0 };
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return { text: '', file: LOG_FILE, cut: false };
+  }
+}
+
 const shortIp = (a) => String(a || '?').replace(/^::ffff:/, '');
 
 function clientIp(socket) {
@@ -703,7 +753,12 @@ io.on('connection', (socket) => {
     if (++events > EVENTS_PER_SECOND) { dropped++; return; } // no answer, the client retries or ignores it
     next();
   });
-  writeLog(`${new Date().toISOString()} ${clientIp(socket)} connected (${String(socket.handshake.headers['user-agent'] || '').slice(0, 100)})`);
+  // The page reports the version of the files it loaded, so old cached pages show up in the log.
+  const auth = socket.handshake.auth || {};
+  // Empty on a browser's first visit: its files are then fresh from this server.
+  const v = typeof auth.v === 'string' ? auth.v.slice(0, 20) : '';
+  const client = v ? `client v${v}` : 'client first visit';
+  writeLog(`${new Date().toISOString()} ${clientIp(socket)} connected (${client}, server v${VERSION}; ${String(socket.handshake.headers['user-agent'] || '').slice(0, 100)})`);
 
   socket.emit('state', publicState());
 
@@ -854,6 +909,17 @@ io.on('connection', (socket) => {
     broadcast();
   });
 
+  // Combat phase (active player, only with the turn timer): pauses the timer until it ends.
+  socket.on('player:combat', (data, cb) => {
+    const p = currentPlayer();
+    const t = state.turn;
+    if (!p || t.status !== 'running' || t.order[t.active] !== p.id) return ack(cb, { error: 'err.notYourTurn' });
+    if (!(state.settings.turnTimer > 0)) return ack(cb, { error: 'err.noTimer' });
+    setCombat(!!(data && data.on));
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   socket.on('player:endTurn', (_d, cb) => {
     const p = currentPlayer();
     const t = state.turn;
@@ -905,11 +971,18 @@ io.on('connection', (socket) => {
     });
   };
 
+  // "View log" in the console: the end of the action log (admin only; it holds IP addresses).
+  socket.on('admin:log', (_data, cb) => {
+    if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
+    ack(cb, { ok: true, ...readLogTail() });
+  });
+
   // After a restart: continue the saved session or start a new one (keeping the settings).
   adminOn('admin:restore', ({ restore }) => {
     if (!pendingRestore) return 'err.nothingToRestore';
     state = restore ? pendingRestore.state : newSession(pendingRestore.state);
     pendingRestore = null;
+    logEvent(restore ? 'session restored' : 'new session started');
     sockets.clear();
     claims.clear();
     // Phones log in again: into their old seat, or onto the join screen of the new session.
@@ -935,6 +1008,7 @@ io.on('connection', (socket) => {
   });
 
   adminOn('admin:resetAll', () => {
+    logEvent('new session started (reset)');
     const settings = state.settings;
     const round = state.round;
     const shape = state.table.shape;
@@ -1086,13 +1160,17 @@ io.on('connection', (socket) => {
       stepTurn(action === 'next' ? 1 : -1);
     } else if (action === 'restartTimer') {
       if (t.status !== 'running') return 'err.turnsNotRunning';
-      t.startedAt = Date.now();
+      restartClock(t);
+    } else if (action === 'combat' || action === 'combatEnd') {
+      if (t.status !== 'running') return 'err.turnsNotRunning';
+      if (!(state.settings.turnTimer > 0)) return 'err.noTimer';
+      setCombat(action === 'combat');
     } else {
       return 'err.actionUnknown';
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language, seatsPerDevice: seats }) => {
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1106,6 +1184,7 @@ io.on('connection', (socket) => {
         state.settings.turnTimer = v;
       }
       if (wasOn !== VL.turnsOn(state)) initTurns();
+      if (!(state.settings.turnTimer > 0)) setCombat(false); // no timer, nothing to pause
     }
     if (format !== undefined) {
       const f = formatById(format);
@@ -1135,6 +1214,7 @@ io.on('connection', (socket) => {
     if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (animations !== undefined) state.settings.animations = !!animations;
+    if (seats !== undefined) state.settings.seatsPerDevice = seatsPerDevice(seats);
   });
 
   socket.on('disconnect', () => {
@@ -1156,7 +1236,7 @@ function removePlayer(id) {
       t.order.splice(k, 1);
       if (k < t.active) t.active -= 1;
       if (t.active >= t.order.length) t.active = 0;
-      if (wasActive) t.startedAt = Date.now();
+      if (wasActive) restartClock(t);
       if (!t.order.length) state.turn = freshTurn();
     } else if (t.status === 'confirm') {
       t.status = 'seating';
@@ -1190,6 +1270,7 @@ function openBrowser(url) {
 }
 
 server.listen(PORT, () => {
+  logEvent(pendingRestore ? 'started, saved session waits for the game master' : 'started, new session');
   if (pendingRestore) {
     const r = pendingRestore.state;
     console.log(`Saved session found (${r.players.length} player${r.players.length === 1 ? '' : 's'}, ${r.phase === 'running' ? 'game in progress' : 'lobby'}).`);

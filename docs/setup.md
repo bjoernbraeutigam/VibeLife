@@ -62,9 +62,14 @@ Both files are written with owner-only permissions. Back up by copying `data/`.
 
 Every action of every device is printed in the server console and written to `data/logs/vibelife.log`:
 time, IP address, who (player with name and id, `admin`, `dashboard` or `guest`), event, its data,
-the result and, for life changes, the new life total. Connects and disconnects are logged too.
+the result and, for life changes, the new life total. Connects are logged with the client's version
+(the files the browser loaded) and the server's, disconnects too; the server logs its start and every
+new or restored session with its version and the Node.js version. In the console, **View log** (at
+the bottom) shows the last 200 KB of the current file.
 
 ```
+2026-12-13T19:00:01.004Z server started, new session (server v0.2.2, Node v22.12.0)
+2026-12-13T19:03:58.120Z 192.168.178.23 connected (client v0.2.2, server v0.2.2; Mozilla/5.0 (iPhone; …)
 2026-12-13T19:04:12.331Z 192.168.178.23 player "Anna" (dc3b84b7) player:life {"delta":-5} → ok → life 35
 2026-12-13T19:04:15.902Z 192.168.178.10 admin admin:kick {"id":"a81f02c4 \"Ben\""} → ok
 ```

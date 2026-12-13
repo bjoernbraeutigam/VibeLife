@@ -41,6 +41,29 @@ test('actions are logged with IP, player and result, secrets are not', async () 
   }
 });
 
+test('versions are logged; the console can view the log, others cannot', async () => {
+  const srv = await startServer();
+  try {
+    const version = require('../package.json').version;
+    await srv.connect({ auth: { v: '0.0.9' } });
+    const gm = await admin(srv);
+    const file = path.join(srv.dir, 'logs', 'vibelife.log');
+    await waitFor(() => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('client v0.0.9'));
+    const log = fs.readFileSync(file, 'utf8');
+    assert.match(log, new RegExp(`server started, new session \\(server v${version.replace(/\./g, '\\.')}, Node v`));
+    assert.match(log, new RegExp(`connected \\(client v0\\.0\\.9, server v${version.replace(/\./g, '\\.')};`));
+
+    await call(gm, 'admin:resetAll', {});
+    const r = await call(gm, 'admin:log', {});
+    assert.equal(r.ok, true);
+    assert.match(r.text, /server new session started \(reset\)/);
+    assert.equal(r.file, file);
+    assert.equal((await call(await srv.connect(), 'admin:log', {})).error, 'err.noAdmin');
+  } finally {
+    await srv.stop();
+  }
+});
+
 test('log files rotate: at most 10 files, none over the size limit', async () => {
   const max = 1000;
   const srv = await startServer({ env: { LOG_MAX_BYTES: String(max) } });
