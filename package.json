@@ -8,8 +8,9 @@
     "test": "node --test \"test/*.test.js\"",
     "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\"",
     "test:all": "npm test && npm run test:e2e",
-    "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify",
+    "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify && tailwindcss -i styles/about.css -o public/css/about.css --minify",
     "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch",
+    "licenses": "node scripts/licenses.mjs",
     "desktop:dev": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build",
     "desktop:build": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build --env=stable && node -e \"process.platform==='darwin'&&require('child_process').execSync('sh scripts/mac-sign.sh stable',{stdio:'inherit'})\" && node scripts/portable.mjs"
   },

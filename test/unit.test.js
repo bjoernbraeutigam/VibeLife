@@ -102,3 +102,14 @@ test('avatars: unique ids, enough for 8 players', () => {
   assert.equal(new Set(AVATARS.ids).size, AVATARS.ids.length);
   assert.ok(AVATARS.ids.length >= 8);
 });
+
+test('license notices are up to date with the installed dependencies', () => {
+  const { execFileSync } = require('child_process');
+  execFileSync(process.execPath, [path.join(__dirname, '../scripts/licenses.mjs'), '--check'], { stdio: 'pipe' });
+  const data = require('../public/licenses.json');
+  assert.equal(data.app.version, require('../package.json').version);
+  for (const dep of Object.keys(require('../package.json').dependencies)) {
+    assert.ok(data.components.some((c) => c.name === dep), `${dep} listed`);
+  }
+  assert.ok(data.components.every((c) => c.license), 'every component has a license');
+});

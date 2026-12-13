@@ -162,3 +162,26 @@ test('console: wrong PIN is refused, firewall hint opens on click only', { skip 
   await dash.goto(srv.url + '/dash');
   assert.equal(await dash.isVisible('.ci-help'), false, 'no hint on the dashboard');
 }));
+
+test('about page: components and licenses, reachable from phone and console', { skip }, () => run(async () => {
+  const p = await phone('phone');
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#joinScreen .about-link');
+  await p.waitForSelector('.about-table');
+  const text = await p.textContent('#groups');
+  for (const name of ['express', 'socket.io', 'qrcode', '@fontsource/cinzel', 'tailwindcss', 'Electrobun', 'Bun']) {
+    assert.ok(text.includes(name), name);
+  }
+  assert.match(await p.textContent('#appLine'), /GPL-3\.0/);
+  await p.click('#backLink');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  const evil = await page('evil');
+  await evil.goto(srv.url + '/about?from=//evil.example');
+  assert.equal(await evil.getAttribute('#backLink', 'href'), '/play', 'no redirect to other sites');
+  const gm = await console_();
+  await gm.click('.adm-head .about-link');
+  await gm.waitForSelector('.about-table');
+  await gm.click('#backLink');
+  await gm.waitForSelector('#adminView:not(.hidden)');
+}));

@@ -3,6 +3,8 @@
   // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
   const MODE = /^\/dash\b/.test(location.pathname) ? 'dash' : /^\/admin\b/.test(location.pathname) ? 'admin' : 'combined';
   document.body.classList.add('mode-' + MODE);
+  // The about page leads back here.
+  document.querySelectorAll('.about-link').forEach((a) => { a.href = '/about?from=' + location.pathname; });
   const t = I18N.t;
   const setTitle = () => { document.title = t(MODE === 'admin' ? 'title.admin' : 'title.dash'); };
   setTitle();

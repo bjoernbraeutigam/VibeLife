@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!server.js
+!public
+!scripts/runtime-files.mjs
+!scripts/prune-deps.mjs

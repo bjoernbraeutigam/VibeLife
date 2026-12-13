@@ -1,0 +1,63 @@
+# Container
+
+Runs VibeLife permanently on a server, NAS or Raspberry Pi (amd64 and arm64).
+
+## Start
+
+```bash
+mkdir vibelife && cd vibelife
+curl -O https://raw.githubusercontent.com/bjoernbraeutigam/VibeLife/main/compose.yaml
+echo "ADMIN_PIN=your-pin" > .env
+docker compose up -d
+```
+
+Then open `http://<server address>:3000/admin`. From a clone of the repository, `docker compose up -d`
+builds the image itself if none is published.
+
+Without compose:
+
+```bash
+docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
+  -e ADMIN_PIN=your-pin -v vibelife-data:/data ghcr.io/bjoernbraeutigam/vibelife:latest
+```
+
+## Settings
+
+| Variable | Note |
+|----------|------|
+| `ADMIN_PIN` | **Required.** In a container the PIN cannot be set in the console (only "on the server itself" is allowed, and the container sees every browser as remote). `compose.yaml` refuses to start without it. |
+| `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
+| `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
+
+The image contains only the dependency files the server uses (see development.md). Game state and
+PIN data are stored in the volume at `/data`. The container runs as user `node`
+(uid 1000), saves the state immediately on `docker stop` and offers a health check at `/healthz`.
+
+## Update and backup
+
+```bash
+docker compose pull && docker compose up -d        # update
+docker compose cp vibelife:/data/state.json .     # backup the game state
+```
+
+After an update or restart the console offers to continue the saved session.
+
+## Reverse proxy
+
+Socket.IO needs WebSocket upgrades. Set `PUBLIC_URL` to the public address, e.g. for nginx:
+
+```nginx
+location / {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_set_header Host $host;
+}
+```
+
+## Publishing the image
+
+**Actions → Container image → Run workflow** builds `ghcr.io/<owner>/vibelife:<version>` (and
+`:latest`) for amd64 and arm64. New packages on GitHub are private: set the package to public under
+**Packages → vibelife → Package settings** so servers can pull it without logging in.

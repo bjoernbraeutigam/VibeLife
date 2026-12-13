@@ -12,8 +12,12 @@ public/common.js      shared helpers     ├ used by browser and server
 public/avatars.js     16 SVG avatars     ┘
 public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
+public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
+Dockerfile, compose.yaml  container image, see container.md
+test/                 automated tests (below)
+scripts/              runtime-files.mjs, prune-deps.mjs, licenses.mjs (below); licenses/: desktop runtime texts
 ```
 
 ## State and events
@@ -52,11 +56,32 @@ keys fall back to English.
 
 ## CSS
 
-Tailwind CSS v4. `styles/theme.css` (tokens, base components), `styles/display.css`, `styles/play.css`.
+Tailwind CSS v4. `styles/theme.css` (tokens, base components), `styles/display.css`, `styles/play.css`,
+`styles/about.css`.
 
 ```bash
 npm run build:css   # writes public/css/*.css, commit the result
 ```
+
+## Shipped files and licenses
+
+`scripts/runtime-files.mjs` finds the dependency files VibeLife really uses: it follows `require()`
+from `server.js` and adds the Socket.IO browser client and the font files the built CSS refers to.
+`scripts/prune-deps.mjs <dir>` deletes everything else from `<dir>/node_modules` (license files of the
+kept packages stay); the desktop build (`stage.mjs`) and the container image run it, so they ship
+about 2.6 MB instead of 18 MB. `test/runtime.test.js` prunes a copy and runs the server and security
+tests on it.
+
+`/about` lists VibeLife's license (GPL-3.0, link to the source) and exactly the shipped components
+with version and license; `/licenses.txt` holds all license texts. Both come from
+`scripts/licenses.mjs` (runtime packages, the compiled Tailwind CSS, Electrobun/Bun from `licenses/`):
+
+```bash
+npm run licenses    # after changing dependencies, fonts or the version; commit the result
+```
+
+A test fails while the files are out of date. The Linux AppImage additionally gets the Debian
+copyright files of its bundled libraries (`bundle-linux-libs.mjs`, see desktop.md).
 
 ## Testing
 
@@ -73,6 +98,7 @@ npm run test:all                 # both
 |------|--------|
 | `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer), translations complete in EN and DE |
 | `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore |
+| `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/security.test.js` | Headers, foreign origin, PIN lockout, first PIN only locally, hostile payloads, flood limit, oversized messages, file rights |
 | `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone, console PIN and firewall hint; fails on script errors or CSP violations |
 

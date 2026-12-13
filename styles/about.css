@@ -1,0 +1,23 @@
+/* About page (public/about.html). */
+@import "tailwindcss" source(none);
+@import "./theme.css";
+@source "../public/about.html";
+@source "../public/about.js";
+
+@layer components {
+  .about { @apply mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6; }
+  .about-head { @apply flex flex-wrap items-center gap-x-4 gap-y-1; }
+  .about-head .brand { @apply m-0 font-display text-3xl font-bold; }
+  .about-head .btn { @apply ml-auto; }
+  .about-card { @apply flex flex-col gap-3 p-5 leading-relaxed text-mist-100; }
+  .about-card h2 { @apply m-0 text-base; }
+  .about-card p { @apply m-0; }
+  .about-card a { @apply text-gold-300 underline decoration-gold-700 underline-offset-2; }
+  .about-card a:hover { @apply text-gold-100; }
+  .about-group { @apply mt-3 mb-1 font-heading text-sm font-bold uppercase tracking-wider text-gold-400; }
+  .about-table { @apply w-full table-fixed border-collapse text-sm; }
+  .about-table td { @apply border-b border-abyss-600 py-1 pr-3 align-top break-words; }
+  .about-table td:nth-child(1) { width: 45%; }
+  .about-table td:nth-child(2) { width: 22%; }
+  .about-notes { @apply m-0 flex list-disc flex-col gap-2 pl-5; }
+}

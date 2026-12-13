@@ -1,0 +1,19 @@
+# docker compose up -d   → http://<server>:3000/admin
+services:
+  vibelife:
+    image: ghcr.io/bjoernbraeutigam/vibelife:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Required: in a container the PIN cannot be set in the console. Put ADMIN_PIN=… into a .env
+      # file next to this one (or export it); compose refuses to start without it.
+      ADMIN_PIN: ${ADMIN_PIN:?set ADMIN_PIN in .env}
+      # Address phones and the TV use, if the one in the QR code is wrong:
+      # PUBLIC_URL: "http://192.168.1.20:3000"
+    volumes:
+      - vibelife-data:/data
+
+volumes:
+  vibelife-data:

@@ -18,6 +18,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const ENV_PIN = process.env.ADMIN_PIN ? String(process.env.ADMIN_PIN) : null;
 const MIN_PIN = 4;
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
+// Set by the Dockerfile: the container's own network address is useless for phones.
+const IN_CONTAINER = /^(1|true|yes)$/i.test(process.env.VIBELIFE_CONTAINER || '');
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
 const PIN_FILE = process.env.PIN_FILE || path.join(path.dirname(STATE_FILE), 'admin.json');
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
@@ -419,7 +421,10 @@ app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsour
 // sendFile with a root: only the part below public/ is checked for dotfiles. The app may live
 // under a hidden folder (the Linux AppImage is mounted at /tmp/.mount_…), which would give 404.
 const PUBLIC_DIR = path.join(__dirname, 'public');
+// For container health checks and monitoring.
+app.get('/healthz', (_req, res) => res.json({ ok: true }));
 app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }));
+app.get('/about', (_req, res) => res.sendFile('about.html', { root: PUBLIC_DIR }));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
 app.get(['/dash', '/admin'], (_req, res) => res.sendFile('index.html', { root: PUBLIC_DIR }));
 
@@ -462,7 +467,9 @@ function baseUrl(hostHeader) {
   const m = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(String(hostHeader || ''));
   if (m) { host = m[1]; if (m[2]) port = m[2]; }
   // If the display was opened via localhost, phones can't use that — use the LAN IP instead.
-  const useHost = !host || isLocalHost(host) ? lanAddress() : host;
+  // In a container that IP is internal: keep the address the page was opened with.
+  let useHost = host;
+  if (!host || isLocalHost(host)) useHost = IN_CONTAINER ? host || 'localhost' : lanAddress();
   const portPart = port === '80' ? '' : ':' + port;
   return `http://${useHost}${portPart}`;
 }
@@ -1017,18 +1024,31 @@ server.listen(PORT, () => {
     console.log(`Saved session found (${r.players.length} player${r.players.length === 1 ? '' : 's'}, ${r.phase === 'running' ? 'game in progress' : 'lobby'}).`);
     console.log('  → Choose in the game master console: restore it or start a new session.');
   }
-  const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${lanAddress()}:${PORT}`;
+  const base = PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/, '') : `http://${IN_CONTAINER ? '<server address>' : lanAddress()}:${PORT}`;
   console.log('VibeLife is running.');
-  console.log(`  Game master (laptop):  http://localhost:${PORT}/admin`);
+  console.log(`  Game master (laptop):  ${IN_CONTAINER ? base : `http://localhost:${PORT}`}/admin`);
   console.log(`  Dashboard (display):   ${base}/dash`);
   console.log(`  All on one device:     ${base}/`);
   console.log(`  Players:               ${base}/play`);
   if (ENV_PIN) console.log('  Admin PIN:             from the environment variable ADMIN_PIN');
   else if (pinRecord) console.log(`  Admin PIN:             set (forgot it? delete ${PIN_FILE} and restart)`);
+  else if (IN_CONTAINER) console.log('  Admin PIN:             none – set the environment variable ADMIN_PIN (it cannot be set in the console here)');
   else console.log('  Admin PIN:             none yet – set it when you first open the game master console on this computer');
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
     console.log('  Opening the game master console in the browser (turn off with OPEN_BROWSER=0).');
   }
 });
+
+// Stopped as a service (docker stop, systemd, Ctrl+C): write the state, then exit. Not when the
+// desktop app loads this file; it saves on quit itself.
+if (require.main === module) {
+  for (const sig of ['SIGTERM', 'SIGINT']) {
+    process.on(sig, () => {
+      flushSave();
+      console.log('VibeLife stopped.');
+      process.exit(0);
+    });
+  }
+}
 
 module.exports = { flushSave };

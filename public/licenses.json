@@ -1,0 +1,619 @@
+{
+ "app": {
+  "name": "VibeLife",
+  "version": "0.1.1",
+  "license": "GPL-3.0",
+  "source": "https://github.com/bjoernbraeutigam/VibeLife"
+ },
+ "components": [
+  {
+   "name": "@fontsource/alegreya-sans",
+   "version": "5.3.0",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/alegreya-sans",
+   "group": "fonts"
+  },
+  {
+   "name": "@fontsource/cinzel",
+   "version": "5.3.0",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/cinzel",
+   "group": "fonts"
+  },
+  {
+   "name": "@fontsource/cinzel-decorative",
+   "version": "5.3.0",
+   "license": "OFL-1.1",
+   "url": "https://fontsource.org/fonts/cinzel-decorative",
+   "group": "fonts"
+  },
+  {
+   "name": "@socket.io/component-emitter",
+   "version": "3.1.2",
+   "license": "MIT",
+   "url": "https://github.com/socketio/emitter",
+   "group": "npm"
+  },
+  {
+   "name": "accepts",
+   "version": "1.3.8",
+   "license": "MIT",
+   "url": "jshttp/accepts",
+   "group": "npm"
+  },
+  {
+   "name": "accepts",
+   "version": "2.0.0",
+   "license": "MIT",
+   "url": "jshttp/accepts",
+   "group": "npm"
+  },
+  {
+   "name": "body-parser",
+   "version": "2.4.0",
+   "license": "MIT",
+   "url": "expressjs/body-parser",
+   "group": "npm"
+  },
+  {
+   "name": "bytes",
+   "version": "3.1.2",
+   "license": "MIT",
+   "url": "visionmedia/bytes.js",
+   "group": "npm"
+  },
+  {
+   "name": "call-bind-apply-helpers",
+   "version": "1.0.2",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/call-bind-apply-helpers#readme",
+   "group": "npm"
+  },
+  {
+   "name": "call-bound",
+   "version": "1.0.4",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/call-bound#readme",
+   "group": "npm"
+  },
+  {
+   "name": "content-disposition",
+   "version": "2.0.1",
+   "license": "MIT",
+   "url": "jshttp/content-disposition",
+   "group": "npm"
+  },
+  {
+   "name": "content-type",
+   "version": "2.1.0",
+   "license": "MIT",
+   "url": "jshttp/content-type",
+   "group": "npm"
+  },
+  {
+   "name": "cookie",
+   "version": "0.7.2",
+   "license": "MIT",
+   "url": "jshttp/cookie",
+   "group": "npm"
+  },
+  {
+   "name": "cookie-signature",
+   "version": "1.2.2",
+   "license": "MIT",
+   "url": "https://github.com/visionmedia/node-cookie-signature",
+   "group": "npm"
+  },
+  {
+   "name": "cors",
+   "version": "2.8.6",
+   "license": "MIT",
+   "url": "expressjs/cors",
+   "group": "npm"
+  },
+  {
+   "name": "debug",
+   "version": "4.4.3",
+   "license": "MIT",
+   "url": "https://github.com/debug-js/debug",
+   "group": "npm"
+  },
+  {
+   "name": "depd",
+   "version": "2.0.0",
+   "license": "MIT",
+   "url": "dougwilson/nodejs-depd",
+   "group": "npm"
+  },
+  {
+   "name": "dijkstrajs",
+   "version": "1.0.3",
+   "license": "MIT",
+   "url": "https://github.com/tcort/dijkstrajs",
+   "group": "npm"
+  },
+  {
+   "name": "dunder-proto",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "https://github.com/es-shims/dunder-proto#readme",
+   "group": "npm"
+  },
+  {
+   "name": "ee-first",
+   "version": "1.1.1",
+   "license": "MIT",
+   "url": "jonathanong/ee-first",
+   "group": "npm"
+  },
+  {
+   "name": "encodeurl",
+   "version": "2.0.3",
+   "license": "MIT",
+   "url": "pillarjs/encodeurl",
+   "group": "npm"
+  },
+  {
+   "name": "engine.io",
+   "version": "6.6.13",
+   "license": "MIT",
+   "url": "https://github.com/socketio/socket.io/tree/main/packages/engine.io#readme",
+   "group": "npm"
+  },
+  {
+   "name": "engine.io-parser",
+   "version": "5.2.3",
+   "license": "MIT",
+   "url": "https://github.com/socketio/socket.io/tree/main/packages/engine.io-parser#readme",
+   "group": "npm"
+  },
+  {
+   "name": "es-define-property",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/es-define-property#readme",
+   "group": "npm"
+  },
+  {
+   "name": "es-errors",
+   "version": "1.3.0",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/es-errors#readme",
+   "group": "npm"
+  },
+  {
+   "name": "es-object-atoms",
+   "version": "1.1.2",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/es-object-atoms#readme",
+   "group": "npm"
+  },
+  {
+   "name": "escape-html",
+   "version": "1.0.3",
+   "license": "MIT",
+   "url": "component/escape-html",
+   "group": "npm"
+  },
+  {
+   "name": "etag",
+   "version": "1.8.1",
+   "license": "MIT",
+   "url": "jshttp/etag",
+   "group": "npm"
+  },
+  {
+   "name": "express",
+   "version": "5.3.0",
+   "license": "MIT",
+   "url": "https://expressjs.com/",
+   "group": "npm"
+  },
+  {
+   "name": "finalhandler",
+   "version": "2.1.1",
+   "license": "MIT",
+   "url": "pillarjs/finalhandler",
+   "group": "npm"
+  },
+  {
+   "name": "forwarded",
+   "version": "0.2.0",
+   "license": "MIT",
+   "url": "jshttp/forwarded",
+   "group": "npm"
+  },
+  {
+   "name": "fresh",
+   "version": "2.0.0",
+   "license": "MIT",
+   "url": "jshttp/fresh",
+   "group": "npm"
+  },
+  {
+   "name": "function-bind",
+   "version": "1.1.2",
+   "license": "MIT",
+   "url": "https://github.com/Raynos/function-bind",
+   "group": "npm"
+  },
+  {
+   "name": "get-intrinsic",
+   "version": "1.3.0",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/get-intrinsic#readme",
+   "group": "npm"
+  },
+  {
+   "name": "get-proto",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/get-proto#readme",
+   "group": "npm"
+  },
+  {
+   "name": "gopd",
+   "version": "1.2.0",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/gopd#readme",
+   "group": "npm"
+  },
+  {
+   "name": "has-symbols",
+   "version": "1.1.0",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/has-symbols#readme",
+   "group": "npm"
+  },
+  {
+   "name": "hasown",
+   "version": "2.0.4",
+   "license": "MIT",
+   "url": "https://github.com/inspect-js/hasOwn#readme",
+   "group": "npm"
+  },
+  {
+   "name": "http-errors",
+   "version": "2.0.1",
+   "license": "MIT",
+   "url": "jshttp/http-errors",
+   "group": "npm"
+  },
+  {
+   "name": "iconv-lite",
+   "version": "0.7.3",
+   "license": "MIT",
+   "url": "https://github.com/pillarjs/iconv-lite",
+   "group": "npm"
+  },
+  {
+   "name": "inherits",
+   "version": "2.0.4",
+   "license": "ISC",
+   "url": "https://github.com/isaacs/inherits",
+   "group": "npm"
+  },
+  {
+   "name": "ipaddr.js",
+   "version": "1.9.1",
+   "license": "MIT",
+   "url": "https://github.com/whitequark/ipaddr.js",
+   "group": "npm"
+  },
+  {
+   "name": "is-promise",
+   "version": "4.0.0",
+   "license": "MIT",
+   "url": "https://github.com/then/is-promise",
+   "group": "npm"
+  },
+  {
+   "name": "math-intrinsics",
+   "version": "1.1.0",
+   "license": "MIT",
+   "url": "https://github.com/es-shims/math-intrinsics#readme",
+   "group": "npm"
+  },
+  {
+   "name": "media-typer",
+   "version": "1.1.1",
+   "license": "MIT",
+   "url": "jshttp/media-typer",
+   "group": "npm"
+  },
+  {
+   "name": "merge-descriptors",
+   "version": "2.0.0",
+   "license": "MIT",
+   "url": "sindresorhus/merge-descriptors",
+   "group": "npm"
+  },
+  {
+   "name": "mime-db",
+   "version": "1.52.0",
+   "license": "MIT",
+   "url": "jshttp/mime-db",
+   "group": "npm"
+  },
+  {
+   "name": "mime-db",
+   "version": "1.54.0",
+   "license": "MIT",
+   "url": "jshttp/mime-db",
+   "group": "npm"
+  },
+  {
+   "name": "mime-types",
+   "version": "2.1.35",
+   "license": "MIT",
+   "url": "jshttp/mime-types",
+   "group": "npm"
+  },
+  {
+   "name": "mime-types",
+   "version": "3.0.2",
+   "license": "MIT",
+   "url": "jshttp/mime-types",
+   "group": "npm"
+  },
+  {
+   "name": "ms",
+   "version": "2.1.3",
+   "license": "MIT",
+   "url": "vercel/ms",
+   "group": "npm"
+  },
+  {
+   "name": "negotiator",
+   "version": "0.6.3",
+   "license": "MIT",
+   "url": "jshttp/negotiator",
+   "group": "npm"
+  },
+  {
+   "name": "negotiator",
+   "version": "1.1.0",
+   "license": "MIT",
+   "url": "jshttp/negotiator",
+   "group": "npm"
+  },
+  {
+   "name": "object-assign",
+   "version": "4.1.1",
+   "license": "MIT",
+   "url": "sindresorhus/object-assign",
+   "group": "npm"
+  },
+  {
+   "name": "object-inspect",
+   "version": "1.14.0",
+   "license": "MIT",
+   "url": "https://github.com/inspect-js/object-inspect",
+   "group": "npm"
+  },
+  {
+   "name": "on-finished",
+   "version": "2.4.2",
+   "license": "MIT",
+   "url": "jshttp/on-finished",
+   "group": "npm"
+  },
+  {
+   "name": "once",
+   "version": "1.4.0",
+   "license": "ISC",
+   "url": "https://github.com/isaacs/once",
+   "group": "npm"
+  },
+  {
+   "name": "parseurl",
+   "version": "1.3.3",
+   "license": "MIT",
+   "url": "pillarjs/parseurl",
+   "group": "npm"
+  },
+  {
+   "name": "path-to-regexp",
+   "version": "8.4.2",
+   "license": "MIT",
+   "url": "https://github.com/pillarjs/path-to-regexp",
+   "group": "npm"
+  },
+  {
+   "name": "pngjs",
+   "version": "5.0.0",
+   "license": "MIT",
+   "url": "https://github.com/lukeapage/pngjs",
+   "group": "npm"
+  },
+  {
+   "name": "proxy-addr",
+   "version": "2.0.8",
+   "license": "MIT",
+   "url": "jshttp/proxy-addr",
+   "group": "npm"
+  },
+  {
+   "name": "qrcode",
+   "version": "1.5.4",
+   "license": "MIT",
+   "url": "http://github.com/soldair/node-qrcode",
+   "group": "npm"
+  },
+  {
+   "name": "qs",
+   "version": "6.17.1",
+   "license": "BSD-3-Clause",
+   "url": "https://github.com/ljharb/qs",
+   "group": "npm"
+  },
+  {
+   "name": "range-parser",
+   "version": "1.3.0",
+   "license": "MIT",
+   "url": "jshttp/range-parser",
+   "group": "npm"
+  },
+  {
+   "name": "raw-body",
+   "version": "3.0.2",
+   "license": "MIT",
+   "url": "stream-utils/raw-body",
+   "group": "npm"
+  },
+  {
+   "name": "router",
+   "version": "2.3.0",
+   "license": "MIT",
+   "url": "pillarjs/router",
+   "group": "npm"
+  },
+  {
+   "name": "safer-buffer",
+   "version": "2.1.2",
+   "license": "MIT",
+   "url": "https://github.com/ChALkeR/safer-buffer",
+   "group": "npm"
+  },
+  {
+   "name": "send",
+   "version": "1.2.1",
+   "license": "MIT",
+   "url": "pillarjs/send",
+   "group": "npm"
+  },
+  {
+   "name": "serve-static",
+   "version": "2.2.1",
+   "license": "MIT",
+   "url": "expressjs/serve-static",
+   "group": "npm"
+  },
+  {
+   "name": "setprototypeof",
+   "version": "1.2.0",
+   "license": "ISC",
+   "url": "https://github.com/wesleytodd/setprototypeof",
+   "group": "npm"
+  },
+  {
+   "name": "side-channel",
+   "version": "1.1.1",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/side-channel#readme",
+   "group": "npm"
+  },
+  {
+   "name": "side-channel-list",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/side-channel-list#readme",
+   "group": "npm"
+  },
+  {
+   "name": "side-channel-map",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/side-channel-map#readme",
+   "group": "npm"
+  },
+  {
+   "name": "side-channel-weakmap",
+   "version": "1.0.2",
+   "license": "MIT",
+   "url": "https://github.com/ljharb/side-channel-weakmap#readme",
+   "group": "npm"
+  },
+  {
+   "name": "socket.io",
+   "version": "4.8.4",
+   "license": "MIT",
+   "url": "https://github.com/socketio/socket.io/tree/main/packages/socket.io#readme",
+   "group": "npm"
+  },
+  {
+   "name": "socket.io-adapter",
+   "version": "2.5.9",
+   "license": "MIT",
+   "url": "https://github.com/socketio/socket.io/tree/main/packages/socket.io-adapter#readme",
+   "group": "npm"
+  },
+  {
+   "name": "socket.io-parser",
+   "version": "4.2.7",
+   "license": "MIT",
+   "url": "https://github.com/socketio/socket.io/tree/main/packages/socket.io-client#readme",
+   "group": "npm"
+  },
+  {
+   "name": "statuses",
+   "version": "2.0.2",
+   "license": "MIT",
+   "url": "jshttp/statuses",
+   "group": "npm"
+  },
+  {
+   "name": "toidentifier",
+   "version": "1.0.1",
+   "license": "MIT",
+   "url": "component/toidentifier",
+   "group": "npm"
+  },
+  {
+   "name": "type-is",
+   "version": "2.1.0",
+   "license": "MIT",
+   "url": "jshttp/type-is",
+   "group": "npm"
+  },
+  {
+   "name": "unpipe",
+   "version": "1.0.0",
+   "license": "MIT",
+   "url": "stream-utils/unpipe",
+   "group": "npm"
+  },
+  {
+   "name": "vary",
+   "version": "1.1.2",
+   "license": "MIT",
+   "url": "jshttp/vary",
+   "group": "npm"
+  },
+  {
+   "name": "wrappy",
+   "version": "1.0.2",
+   "license": "ISC",
+   "url": "https://github.com/npm/wrappy",
+   "group": "npm"
+  },
+  {
+   "name": "ws",
+   "version": "8.23.1",
+   "license": "MIT",
+   "url": "https://github.com/websockets/ws",
+   "group": "npm"
+  },
+  {
+   "name": "tailwindcss",
+   "version": "4.3.5",
+   "license": "MIT",
+   "url": "https://tailwindcss.com",
+   "group": "css"
+  },
+  {
+   "name": "Electrobun",
+   "version": "2.0.8",
+   "license": "MIT",
+   "url": "https://github.com/blackboardsh/electrobun",
+   "group": "desktop"
+  },
+  {
+   "name": "Bun",
+   "version": "(with Electrobun 2.0.8)",
+   "license": "MIT; includes JavaScriptCore/WebKit (LGPL-2.1) and other libraries",
+   "url": "https://bun.sh/docs/project/licensing",
+   "group": "desktop"
+  }
+ ]
+}

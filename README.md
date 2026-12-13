@@ -37,13 +37,15 @@ npm start
 | `/` | Dashboard with game master access (one device) |
 | `/play` | Phones |
 
-Without Node.js: use the [desktop app](docs/desktop.md) (macOS, Windows, Linux AppImage) from **Releases**.
+Without Node.js: use the [desktop app](docs/desktop.md) (macOS, Windows, Linux AppImage) from **Releases**,
+or run it permanently on a server as a [container](docs/container.md) (`docker compose up -d`).
 
 ## Documentation
 
 - [Setup](docs/setup.md): installation, settings, network, data, security
 - [Usage](docs/usage.md): game master console, phones, dashboard
 - [Desktop app](docs/desktop.md): download, use, build, release
+- [Container](docs/container.md): Docker / Compose on a server, update, reverse proxy
 - [Development](docs/development.md): structure, events, translations, CSS, tests (`npm test`)
 
 ## License
