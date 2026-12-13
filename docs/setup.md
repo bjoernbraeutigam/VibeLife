@@ -78,6 +78,11 @@ the result and, for life changes, the new life total. Connects and disconnects a
 After a restart with saved players, the console asks: **restore last session** (everyone back in
 their seat) or **start new session** (players join again). Settings are kept either way.
 
+**After an update** (another version in `package.json`) a new session always starts; settings and table
+shape are kept, players join again. Open pages notice the new version on their next connection, fetch
+their files again past the browser cache and reload once. Pages, scripts and styles are sent with
+`Cache-Control: no-cache`, so every load checks for a newer file.
+
 ## Security
 
 VibeLife is meant for a trusted local network. Anyone who can reach the server can join as a player

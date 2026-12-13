@@ -10,8 +10,8 @@
 [![Desktop](https://img.shields.io/badge/desktop-untested-c0392b)](docs/desktop.md)
 
 Up to 8 players join by scanning a QR code, track life and commander damage on their own phone,
-and everyone follows the game on the big screen. No app to install, no account, no internet –
-just your local network.
+and everyone follows the game on the big screen. Nothing to install (it can be added to the home
+screen as an app), no account, no internet – just your local network.
 
 <img src="docs/img/dashboard.webp" alt="Dashboard on the TV: four players with life totals and commander damage" width="820">
 
@@ -32,10 +32,12 @@ just your local network.
 - 📱 **Join in seconds:** scan the QR code, pick a name, one of 16 colours and one of 16 avatars
 - ❤️ **Life and commander damage:** ±1/±5 steps, damage per opponent (also for partner commanders), out at 0 life or 21 commander damage
 - 📺 **The table on the TV:** life totals, commander damage, starting player and winner, with animations
+- 👥 **Teams:** up to 4 teams (2 vs 2, 3 vs 3, …); team mates share a frame on the TV, the last team standing wins
 - 🎲 **Game master console:** random starting player, teams, seating, turn timer, corrections, reset – protected by a PIN
-- 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, custom
-- 🤝 **Shared phone:** up to 4 players on one screen
-- 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts
+- 📜 **Formats:** Commander 40, Pauper Commander 30, Brawl 25, 20-life formats, Two-Headed Giant 30/60, custom
+- 🤝 **Shared phone:** up to 4 players on one screen, one panel each – best installed as an app (full screen)
+- 🔌 **Robust:** reconnects by itself, device switch via one-time QR code, the game survives restarts; after an update every device loads the new version
+- 📝 **Action log:** every action with time, IP address and player, rotated (10 files × 5 MB)
 - 🖥️ **Runs anywhere:** Node.js, desktop app (macOS, Windows, Linux AppImage – untested) or container; English and German
 
 ## Game master
@@ -44,7 +46,35 @@ Run the evening from the laptop: start the game, draw the starting player, fix a
 and the turn timer. Seat everyone around the virtual table – the turn order and the dashboard layout follow it.
 
 <p align="center">
-<img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="43%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="55%">
+<img src="docs/img/console.webp" alt="Game master console: dashboard address, QR code, game controls and settings" width="42%">&nbsp;<img src="docs/img/table.webp" alt="Table and turn order: four players seated clockwise around a round table" width="56%">
+</p>
+
+## Teams
+
+Playing 2 vs 2 or 3 vs 3? Give each player a team (1–4) in the game master console. The dashboard
+groups team mates in one frame, each player keeps their own life and commander damage, a team is out
+when all its players are out, and the last team with a player left wins. Players without a team play
+for themselves.
+
+**Two-Headed Giant** (formats *Two-Headed Giant* 30 and *Two-Headed Giant Commander* 60, or the switch
+in the game settings): team mates share one life total – a hit on one player costs the whole team, the
+TV shows the team's life next to its name, and when one player loses (e.g. 21 commander damage) the
+whole team loses.
+
+<p align="center">
+<img src="docs/img/teams.webp" alt="Dashboard with two teams: Morgana and Elara in team 1, Thorin and Grimbold in team 2" width="640">
+</p>
+
+## One phone, several players
+
+Not everyone brought a phone? Tap **+ Add another player on this device**: each player joins on
+their own page, then the phone becomes a table with one panel per player – life buttons, commander
+damage and turn in each panel, **⟲** turns a panel for the player sitting opposite. Works best with
+VibeLife installed as an app (**📲 Install as app**, on iPhone *Share → Add to Home Screen*), as it
+then runs in full screen.
+
+<p align="center">
+<img src="docs/img/shared.webp" alt="One phone, four players: a panel per player, the top two turned around" width="260">
 </p>
 
 ## Quick start

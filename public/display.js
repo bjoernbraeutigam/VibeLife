@@ -1,3 +1,6 @@
+// Dashboard (/dash, the TV) and game master console (/admin); / shows both on one screen.
+// Renders the state the server pushes over Socket.IO; console actions are 'admin:*' messages,
+// answered only after the PIN login.
 (() => {
   const $ = (id) => document.getElementById(id);
   // /dash = dashboard (display only), /admin = game master console (laptop), / = both on one screen
@@ -17,18 +20,27 @@
   const openCmd = new Set(); // admin rows with commander damage expanded
 
   // ---------------------------------------------------------------- QR
+  // Addresses are links: a click opens the page in a new tab (e.g. to test it on this computer).
+  function link(el, url) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = url;
+    el.replaceChildren(a);
+  }
   async function loadQr() {
     try {
       const r = await fetch('/api/join-info');
       const info = await r.json();
       $('qr').innerHTML = info.svg;
-      $('joinUrl').textContent = info.url;
+      link($('joinUrl'), info.url);
       $('consoleQr').innerHTML = info.svg;
-      $('consoleJoinUrl').textContent = info.url;
+      link($('consoleJoinUrl'), info.url);
       // Firewall hint with the port the phones actually use.
       $('fwHint').dataset.i18nParams = JSON.stringify({ port: new URL(info.url).port || '80' });
       I18N.apply($('fwHint').parentElement);
-      $('dashUrl').textContent = info.dashUrl;
+      link($('dashUrl'), info.dashUrl);
     } catch (e) {
       $('joinUrl').textContent = t('qr.failed');
     }
@@ -45,6 +57,7 @@
   socket.on('disconnect', () => { $('status').textContent = t('status.disconnected'); });
 
   socket.on('state', (s) => {
+    if (VL.checkVersion(s.version)) return; // server updated: reloading with fresh files
     const prevRound = lastRound;
     state = s;
     clockOffset = s.serverNow - Date.now();
@@ -246,7 +259,7 @@
         const out = sd.players.every((p) => VL.isDead(p, state));
         const won = win && sd.players.includes(win.players[0]);
         return `<div class="side ${sd.team ? 'team' : 'solo'} ${out ? 'out' : ''} ${won ? 'won' : ''}" style="--cols:${c};--rows:${r};--fs:${fallbackFs(cw, ih, c, r)}">
-          ${sd.team ? `<div class="side-label">${t('team', { n: sd.team })}${out ? t('side.out') : ''}</div>` : ''}
+          ${sd.team ? `<div class="side-label">${t('team', { n: sd.team })}${state.settings.sharedLife ? t('side.shared', { life: sd.players[0].life }) : ''}${out ? t('side.out') : ''}</div>` : ''}
           <div class="side-tiles">${sd.players.map(tile).join('')}</div>
         </div>`;
       }).join('');
@@ -562,6 +575,12 @@
     $('setFormat').onchange = (e) => send('admin:settings', { format: e.target.value });
     $('setLife').value = state.settings.startingLife;
     $('setLife').onchange = (e) => send('admin:settings', { startingLife: e.target.value });
+    $('setShared').checked = !!state.settings.sharedLife;
+    $('setShared').onchange = (e) => send('admin:settings', { sharedLife: e.target.checked });
+    // Two-Headed Giant needs teams: say who has none yet.
+    const solo = state.settings.sharedLife ? state.players.filter((p) => !p.team) : [];
+    $('sharedHint').classList.toggle('hidden', !solo.length);
+    $('sharedHint').textContent = solo.length ? t('set.sharedHint', { names: solo.map((p) => p.name).join(', ') }) : '';
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setAnim').checked = state.settings.animations !== false;

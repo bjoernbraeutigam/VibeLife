@@ -15,14 +15,22 @@ At the top: dashboard address and connection status, the player QR code, the gam
 
 **Reset everything** (bottom) removes all players; settings and PIN are kept.
 
-**Settings**
+**Game settings**
 
 - **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
-  Constructed · Limited 20. Typing another **starting life** switches to a custom format.
+  Constructed · Limited 20, Two-Headed Giant 30, Two-Headed Giant Commander 60. Typing another
+  **starting life** switches to a custom format.
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
 - **Commander damage also reduces life** (default on).
-- **Animations** on the dashboard (default on).
+- **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
+  hand (a preset then becomes custom). Every life change of a player, including commander damage,
+  applies to the whole team. Assign teams under **Players**; the console names players without a team
+  (they keep their own life).
+
+**System settings**
+
 - **Language**: English or German, for all devices at once.
+- **Animations** on the dashboard (default on).
 
 **Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
 per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring
@@ -42,7 +50,8 @@ With the turn timer:
    **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
 
 **Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
-separately). The last player, or the last team with a member left, wins.
+separately). The last player, or the last team with a member left, wins. In Two-Headed Giant a team
+is out as soon as one of its players is out.
 
 ## Phones (`/play`)
 
@@ -56,9 +65,19 @@ The login is stored on the device and survives reloads and lost connections. New
 join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,
 which can pause music).
 
-**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby) splits
-the screen, up to 4 players. All seats start upright; **⟲** turns a seat for a player sitting opposite. **Remove this seat from
-the device** removes one; with one left the phone returns to the normal view.
+**Sharing a phone**: **+ Add another player on this device** (before joining or in the lobby), up to
+4 players. Each new player joins on their own page in full size; afterwards `/play` shows the
+**table**: one panel per player (2 halves, 3–4 quarters), each with its own login, life buttons and
+**⚔ Commander** (opens the commander damage inside the panel). All panels start upright; **⟲** turns
+one for a player sitting opposite. **Leave** in a panel, or **Remove this seat from the device**,
+removes it; with one player left the phone returns to the normal view. The bar in the middle (lobby
+only) adds a player, installs the app and switches to full screen.
+
+**Install as app**: works best for a shared phone, since the app runs in full screen.
+- iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
+- Android (Chrome): **📲 Install as app**, or browser menu ⋮ → **Install app**. Over a plain http
+  address Chrome only adds a shortcut that opens in the browser; a full-screen app needs https (see
+  `PUBLIC_URL` and reverse proxy in [setup.md](setup.md)). Until then **⛶ Full screen** helps.
 
 ## Dashboard (`/dash`)
 

@@ -1,6 +1,7 @@
 // In-page confirmation dialog in the VibeLife look. Replaces window.confirm(),
 // which embedded web views (e.g. the desktop app) may not show at all.
 //   vlConfirm('Wirklich entfernen?', { ok: 'Entfernen' }).then((yes) => …)
+//   vlConfirm('Nur zur Info', { alert: true, danger: false })   one button
 (function () {
   function vlConfirm(message, opts) {
     opts = opts || {};
@@ -19,6 +20,8 @@
       const no = wrap.querySelector('[data-answer="no"]');
       const yes = wrap.querySelector('[data-answer="yes"]');
       text.textContent = message;
+      text.style.whiteSpace = 'pre-line';
+      if (opts.alert) no.remove(); // information only: one button
       const tr = (key, fallback) => (window.I18N ? I18N.t(key) : fallback);
       no.textContent = opts.cancel || tr('dlg.cancel', 'Cancel');
       yes.textContent = opts.ok || tr('dlg.ok', 'OK');
@@ -37,7 +40,7 @@
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); }
         else if (e.key === 'Tab') { // keep focus inside the dialog
           e.preventDefault();
-          (document.activeElement === yes ? no : yes).focus();
+          (document.activeElement === yes && no.isConnected ? no : yes).focus();
         }
       }
       no.onclick = () => close(false);

@@ -1,3 +1,13 @@
+// VibeLife server: one Express + Socket.IO process holds the whole game.
+//
+//   /play        player phones (public/play.html, table.js for several players per phone)
+//   /dash        dashboard for the TV, /admin game master console (public/index.html, display.js)
+//   /about       components and licenses;  /api/join-info  QR code and addresses;  /healthz
+//
+// The state (players, life, commander damage, turns, settings) lives in memory, is sent to every
+// client after each change (publicState) and saved to STATE_FILE. Players identify by a secret
+// token kept on their device; the console needs the admin PIN. Every socket action is written to
+// the action log (LOG_DIR). Environment variables: see docs/setup.md.
 'use strict';
 
 const path = require('path');
@@ -28,6 +38,10 @@ const LOG_MAX_BYTES = Number(process.env.LOG_MAX_BYTES) || 5 * 1024 * 1024; // p
 const LOG_FILES = 10; // vibelife.log + vibelife.1.log … vibelife.9.log
 // Open the console in the default browser on start (OPEN_BROWSER=0 turns it off).
 const OPEN_BROWSER = !/^(0|false|no|off)$/i.test(process.env.OPEN_BROWSER || '');
+
+// Version of this server (package.json). Pages reload when it changes; a saved session from another
+// version is not offered for restore.
+const VERSION = require('./package.json').version;
 
 const MAX_PLAYERS = 8;
 const MAX_TEAMS = 4;
@@ -60,6 +74,9 @@ const FORMATS = [
   { id: 'brawl', name: 'Brawl', life: 25 },
   // All 20-life formats share one entry.
   { id: 'life20', name: 'Duel Commander · Oathbreaker · Constructed · Limited', life: 20 },
+  // Two-Headed Giant: team mates share one life total (settings.sharedLife).
+  { id: 'thg', name: 'Two-Headed Giant', life: 30, shared: true },
+  { id: 'thgcmd', name: 'Two-Headed Giant Commander', life: 60, shared: true },
   { id: 'custom', name: 'Custom life total', life: null },
 ];
 const formatById = (id) => FORMATS.find((f) => f.id === id);
@@ -69,9 +86,10 @@ const TABLE_SHAPES = ['round', 'rect', 'square'];
 
 function freshState() {
   return {
+    version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -97,6 +115,12 @@ let state = initialState();
 function initialState() {
   const saved = loadState();
   if (!saved) return freshState();
+  // After an update a new session always starts (settings and table shape are kept): old logins and
+  // game data may not fit the new version.
+  if (saved.state.version !== VERSION) {
+    console.log(`Saved session is from version ${saved.state.version || 'unknown'}, this is ${VERSION}: starting a new session.`);
+    return newSession(saved.state);
+  }
   if (!saved.state.players.length) return saved.state; // nothing worth asking about, keep the settings
   pendingRestore = saved;
   return newSession(saved.state);
@@ -161,6 +185,7 @@ function loadState() {
     // Unknown values (e.g. a format that no longer exists) fall back to working ones.
     if (!formatById(settings.format)) settings.format = settings.startingLife === 20 ? 'life20' : 'custom';
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
+    settings.sharedLife = !!settings.sharedLife;
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
@@ -275,6 +300,7 @@ function flushSave() {
 
 function publicState() {
   return {
+    version: VERSION,
     pinSetup: pinMissing(),
     phase: state.phase,
     settings: state.settings,
@@ -339,6 +365,28 @@ function clampInt(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
 
+// ---------- life (Two-Headed Giant: a team shares one life total)
+// The players whose life changes together with p's: the whole team in Two-Headed Giant, else p alone.
+function lifeGroup(p) {
+  if (!state.settings.sharedLife || !p.team) return [p];
+  return state.players.filter((q) => q.team === p.team);
+}
+function addLife(p, delta) {
+  for (const q of lifeGroup(p)) q.life += delta;
+}
+function setLife(p, value) {
+  for (const q of lifeGroup(p)) q.life = value;
+}
+// Team mates take the team's life total (lowest current value), e.g. after a team change.
+function syncSharedLife() {
+  if (!state.settings.sharedLife) return;
+  for (const p of state.players) {
+    const group = lifeGroup(p);
+    const v = Math.min(...group.map((q) => q.life));
+    for (const q of group) q.life = v;
+  }
+}
+
 function resetScores() {
   for (const p of state.players) {
     p.life = state.settings.startingLife;
@@ -368,7 +416,7 @@ function changeCmd(target, fromId, delta, slot = 1) {
   if (after === before) return;
   if (after === 0) delete target.cmd[key];
   else target.cmd[key] = after;
-  if (state.settings.cmdAffectsLife) target.life -= after - before;
+  if (state.settings.cmdAffectsLife) addLife(target, -(after - before));
 }
 
 // Switch between one and two commanders. Switching back to one drops the damage counted for the
@@ -380,7 +428,7 @@ function setPartner(p, on) {
     const v = q.cmd[`${p.id}:2`];
     if (!v) continue;
     delete q.cmd[`${p.id}:2`];
-    if (state.settings.cmdAffectsLife) q.life += v;
+    if (state.settings.cmdAffectsLife) addLife(q, v);
   }
 }
 
@@ -411,14 +459,20 @@ const io = new Server(server, {
 // per element). Frames only from the app (the shared-phone mode frames /play).
 app.use((_req, res, next) => {
   res.set({
-    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' ws: wss:; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' ws: wss:; frame-src 'none'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
     'X-Content-Type-Options': 'nosniff',
-    'X-Frame-Options': 'SAMEORIGIN',
+    'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
   });
   next();
 });
 
+// Pages, scripts and styles are revalidated on every load (ETag), so an update reaches every device
+// at once. Fonts never change and may be cached.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/fonts/')) res.set('Cache-Control', 'no-cache');
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 // Fonts are served locally from the @fontsource packages, so the game works without internet.
 app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsource'), { maxAge: '30d', immutable: true }));
@@ -762,7 +816,7 @@ io.on('connection', (socket) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    p.life += delta;
+    addLife(p, delta);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -937,6 +991,7 @@ io.on('connection', (socket) => {
       if (t === null) return 'err.teamInvalid';
       p.team = t;
     }
+    if (state.phase === 'running') syncSharedLife();
   });
 
   adminOn('admin:life', ({ id, delta, value }) => {
@@ -945,11 +1000,11 @@ io.on('connection', (socket) => {
     if (value !== undefined) {
       const v = clampInt(value, -999, 9999);
       if (v === null) return 'err.valueInvalid';
-      p.life = v;
+      setLife(p, v);
     } else {
       const d = clampInt(delta, -100, 100);
       if (d === null) return 'err.valueInvalid';
-      p.life += d;
+      addLife(p, d);
     }
   });
 
@@ -1037,7 +1092,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, cmdAffectsLife, animations, turnTimer, language }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language }) => {
     if (language !== undefined) {
       if (!I18N.ids.includes(language)) return 'err.languageUnknown';
       state.settings.language = language;
@@ -1056,6 +1111,7 @@ io.on('connection', (socket) => {
       const f = formatById(format);
       if (!f) return 'err.formatUnknown';
       state.settings.format = f.id;
+      if (f.life) state.settings.sharedLife = !!f.shared; // a preset decides; a custom life keeps the mode
       if (f.life) {
         state.settings.startingLife = f.life;
         if (state.phase === 'lobby') resetScores();
@@ -1070,6 +1126,13 @@ io.on('connection', (socket) => {
       if (!f || f.life !== v) state.settings.format = 'custom';
       if (state.phase === 'lobby') resetScores();
     }
+    if (sharedLife !== undefined) {
+      state.settings.sharedLife = !!sharedLife;
+      // Switching the mode by hand: a preset that no longer fits becomes a custom setting.
+      const f = formatById(state.settings.format);
+      if (f && f.life && !!f.shared !== state.settings.sharedLife) state.settings.format = 'custom';
+    }
+    if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
     if (animations !== undefined) state.settings.animations = !!animations;
   });

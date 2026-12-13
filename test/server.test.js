@@ -194,6 +194,48 @@ test('game master: edit, set life, kick, back to lobby, reset all', async () => 
   assert.equal((await nextState(gm, (st) => st.players.length === 0)).players.length, 0);
 });
 
+test('Two-Headed Giant: team mates share one life total, one loss loses the team', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b, c, d] = await joinPlayers(srv, 4);
+  for (const [p, team] of [[a, 1], [b, 1], [c, 2], [d, 2]]) await call(gm, 'admin:team', { id: p.id, team });
+  await call(gm, 'admin:settings', { format: 'thg' });
+  let st = await nextState(gm, (st) => st.settings.format === 'thg');
+  assert.equal(st.settings.sharedLife, true);
+  assert.equal(st.settings.startingLife, 30);
+  await call(gm, 'admin:start');
+  await call(a.socket, 'player:life', { delta: -5 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).life === 25);
+  assert.equal(playerIn(st, b.id).life, 25, 'team mate loses the same life');
+  assert.equal(playerIn(st, c.id).life, 30, 'other team unchanged');
+
+  await call(c.socket, 'player:cmd', { fromId: a.id, delta: 1 });
+  st = await nextState(gm, (st) => playerIn(st, c.id).cmd[a.id] === 1);
+  assert.deepEqual([playerIn(st, c.id).life, playerIn(st, d.id).life], [29, 29], 'commander damage costs the team life');
+
+  await call(gm, 'admin:life', { id: d.id, value: 12 });
+  st = await nextState(gm, (st) => playerIn(st, d.id).life === 12);
+  assert.equal(playerIn(st, c.id).life, 12, 'setting life sets the team');
+
+  // 21 commander damage to one player: the whole team is out, the other team wins.
+  await call(gm, 'admin:cmd', { id: c.id, fromId: a.id, delta: 20 });
+  st = await nextState(gm, (st) => playerIn(st, c.id).cmd[a.id] === 21);
+  const { isDead, winner } = require('../public/common.js');
+  assert.ok(isDead(playerIn(st, d.id), st), 'team mate is out too');
+  assert.deepEqual(winner(st).players.map((p) => p.id).sort(), [a.id, b.id].sort());
+
+  // Switching the mode by hand makes the preset custom; a normal preset turns it off.
+  await call(gm, 'admin:settings', { sharedLife: false });
+  st = await nextState(gm, (st) => st.settings.sharedLife === false);
+  assert.equal(st.settings.format, 'custom');
+  await call(gm, 'admin:settings', { format: 'thgcmd' });
+  st = await nextState(gm, (st) => st.settings.format === 'thgcmd');
+  assert.deepEqual([st.settings.sharedLife, st.settings.startingLife], [true, 60]);
+  await call(gm, 'admin:settings', { format: 'commander' });
+  st = await nextState(gm, (st) => st.settings.format === 'commander');
+  assert.equal(st.settings.sharedLife, false);
+});
+
 test('settings: formats set the life total, a different total makes it custom', async () => {
   const gm = await admin(srv);
   await reset(gm);
@@ -253,6 +295,34 @@ test('restart: the saved session can be continued', async () => {
     assert.equal(st.phase, 'running');
     assert.equal(playerIn(st, a.id).life, 35);
     assert.deepEqual(await call(phone, 'player:hello', { token: a.token }), { ok: true, id: a.id });
+  } finally {
+    await s2.stop();
+  }
+});
+
+test('update: a session saved by another version is not restored, settings are kept', async () => {
+  const s1 = await startServer();
+  const gm = await admin(s1);
+  await call(gm, 'admin:settings', { format: 'brawl' });
+  await joinPlayers(s1, 2);
+  await call(gm, 'admin:start');
+  await s1.stop();
+  const file = require('path').join(s1.dir, 'state.json');
+  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  assert.equal(saved.version, require('../package.json').version, 'the state records its version');
+  saved.version = '0.0.1';
+  require('fs').writeFileSync(file, JSON.stringify(saved));
+
+  const s2 = await startServer({ dir: s1.dir });
+  try {
+    const gm2 = await admin(s2);
+    const st = gm2.last;
+    assert.equal(st.restore, null, 'no restore offered');
+    assert.equal(st.players.length, 0);
+    assert.equal(st.phase, 'lobby');
+    assert.equal(st.settings.format, 'brawl', 'settings kept');
+    assert.equal(st.version, require('../package.json').version);
+    assert.match(s2.log(), /from version 0\.0\.1.*starting a new session/);
   } finally {
     await s2.stop();
   }

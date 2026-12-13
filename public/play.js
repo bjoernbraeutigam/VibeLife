@@ -1,16 +1,27 @@
+// Player page (/play) for one player per phone: join, wait in the lobby, life and commander damage,
+// turns. With several players on one device /play shows the table (table.js) instead, and this page
+// only joins or edits one seat (/play?seat=<id>). Messages to the server are 'player:*'.
 (() => {
   const $ = (id) => document.getElementById(id);
-  // Several players on this device: this page becomes the split screen, the seats run in frames.
-  if (VLShared.split) { VLShared.startSplit(); return; }
+  // Several players on this device: /play is the table (table.js).
+  if (VLShared.table) return;
   const socket = io();
   const t = I18N.t;
   const TOKEN_KEY = VLShared.tokenKey; // each seat on a shared device has its own sign-in
-  const IN_FRAME = VLShared.inFrame;
-  if (IN_FRAME) document.body.classList.add('in-frame');
+  // Seat page (/play?seat=<id>): joining or editing one seat of a shared device in full size;
+  // everything else happens at the table.
+  const SEAT = VLShared.seat;
+  const params = new URLSearchParams(location.search);
+  const toTable = () => location.replace('/play');
+  if (SEAT) {
+    document.body.classList.add('seat-page');
+    $('seatBar').classList.remove('hidden');
+    $('seatBarText').textContent = t('seat.banner', { n: VLShared.seatNo });
+  }
   let state = null;
   let myId = null;
   let helloDone = false;
-  let editing = false;
+  let editing = !!SEAT && params.get('edit') === '1';
   let selectedColor = null;
   let selectedAvatar = null;
   let lastLife = null;
@@ -20,7 +31,7 @@
 
   // A QR code from the game master (?claim=…) lets this device take over an existing seat.
   let claimCode = new URLSearchParams(location.search).get('claim');
-  if (claimCode) history.replaceState(null, '', location.pathname);
+  if (claimCode) history.replaceState(null, '', location.pathname + (SEAT ? `?seat=${encodeURIComponent(SEAT)}` : ''));
 
   const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen', 'noticeScreen', 'restoreScreen'];
   function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
@@ -47,27 +58,29 @@
     el.onchange = () => setKeepAwake(el.checked);
   });
   if (!keepAwakeOn) VLKeepAwake.setEnabled(false);
-  if (!IN_FRAME) VLKeepAwake.start(); // on a shared device the split screen keeps it on
+  VLKeepAwake.start();
 
-  // Shared device: add another player here, remove this seat, turn this seat around.
+  // Shared device: add another player here, or remove this seat.
   function syncSeatButtons() {
-    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !VLShared.canAdd()));
+    document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd()));
   }
-  document.querySelectorAll('.seat-add').forEach((el) => { el.onclick = () => { buzz(); VLShared.add(); }; });
+  document.querySelectorAll('.seat-add').forEach((el) => {
+    // The new player joins on their own seat page; afterwards the table shows everyone.
+    el.onclick = () => { buzz(); const id = VLShared.add(); if (id) location.href = `/play?seat=${encodeURIComponent(id)}`; };
+  });
   document.querySelectorAll('.seat-remove').forEach((el) => {
     el.onclick = async () => {
-      if (!me()) return VLShared.remove();
-      // Signed in (only possible in the lobby here): leave the game, then free the seat.
-      if (!(await vlConfirm(t('seat.removeQ'), { ok: t('seat.removeOk') }))) return;
-      socket.emit('player:leave', {}, () => { forget(); VLShared.remove(); });
+      if (me()) {
+        // Signed in (only possible in the lobby here): leave the game, then free the seat.
+        if (!(await vlConfirm(t('seat.removeQ'), { ok: t('seat.removeOk') }))) return;
+        await new Promise((res) => socket.emit('player:leave', {}, res));
+        forget();
+      }
+      VLShared.remove(SEAT);
+      toTable();
     };
   });
-  $('flipBtn').onclick = () => VLShared.flip();
-  window.addEventListener('storage', syncSeatButtons); // seats changed in another frame
   syncSeatButtons();
-
-  // Compact view on a shared device: the commander damage folds up.
-  $('gCmdTitle').onclick = () => { if (IN_FRAME) $('gCmdTitle').parentElement.classList.toggle('open'); };
 
   // ---------------------------------------------------------------- connection
   socket.on('connect', () => {
@@ -104,6 +117,7 @@
   }
   socket.on('disconnect', () => show('connecting'));
   socket.on('state', (s) => {
+    if (VL.checkVersion(s.version)) return; // server updated: reloading with fresh files
     // Session just restored or replaced: show "connecting" until the phone has logged in again.
     if (state && state.restore && !s.restore) helloDone = false;
     state = s;
@@ -152,6 +166,8 @@
       }
       return renderForm(null);
     }
+    // A seat page is only for joining and editing: the rest happens at the table.
+    if (SEAT && !(state.phase === 'lobby' && editing)) return toTable();
     syncPartnerToggles();
     syncSeatButtons();
     if (state.phase === 'lobby') return editing ? renderForm(p) : renderWait(p);
@@ -226,6 +242,7 @@
       socket.emit('player:update', { name, color: selectedColor, avatar: selectedAvatar }, (r) => {
         if (r.error) return ($('joinError').textContent = I18N.err(r));
         editing = false;
+        if (SEAT) return toTable();
         render();
       });
     } else {
@@ -234,12 +251,13 @@
         myId = r.id;
         localStorage.setItem(TOKEN_KEY, r.token);
         buzz(30);
+        if (SEAT) return toTable();
         render();
       });
     }
   };
   $('noticeOk').onclick = () => { notice = null; render(); };
-  $('cancelEdit').onclick = () => { editing = false; $('joinError').textContent = ''; render(); };
+  $('cancelEdit').onclick = () => { editing = false; $('joinError').textContent = ''; if (SEAT) return toTable(); render(); };
 
   // ---------- lobby wait
   function renderWait(p) {
@@ -252,7 +270,8 @@
   $('editBtn').onclick = () => { editing = true; render(); };
   $('leaveBtn').onclick = async () => {
     if (!(await vlConfirm(t('wait.leaveQ'), { ok: t('wait.leave') }))) return;
-    socket.emit('player:leave', {}, (r) => { if (r.ok) { forget(); render(); } });
+    // Back to a fresh /play: the sign-up form, as on a newly scanned phone.
+    socket.emit('player:leave', {}, (r) => { if (r.ok) { forget(); toTable(); } });
   };
 
   // ---------- game
