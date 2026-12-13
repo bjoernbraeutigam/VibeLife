@@ -29,7 +29,8 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 | `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
 | `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
 
-Game state and PIN data are stored in the volume at `/data`. The container runs as user `node`
+The image contains only the dependency files the server uses (see development.md). Game state and
+PIN data are stored in the volume at `/data`. The container runs as user `node`
 (uid 1000), saves the state immediately on `docker stop` and offers a health check at `/healthz`.
 
 ## Update and backup

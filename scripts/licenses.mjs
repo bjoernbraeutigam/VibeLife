@@ -1,17 +1,18 @@
 // Writes the license notices that the about page (/about) shows and links to:
 //   public/licenses.json  components with version, license and link (for the page)
 //   public/licenses.txt   VibeLife's own license and the full license text of every component
-// Sources: the production dependencies in package-lock.json (what server, desktop app and container
-// ship), the compiled Tailwind CSS, and licenses/*.txt for the desktop runtime (Electrobun, Bun).
+// Sources: the dependency packages VibeLife uses at runtime (runtime-files.mjs; exactly what server,
+// desktop app and container ship), the compiled Tailwind CSS, and licenses/*.txt for the desktop
+// runtime (Electrobun, Bun).
 // Run after changing dependencies: npm run licenses (a test checks that the files are up to date).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runtimeFiles } from './runtime-files.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (...p) => readFileSync(join(root, ...p), 'utf8');
 const pkg = JSON.parse(read('package.json'));
-const lock = JSON.parse(read('package-lock.json'));
 
 function licenseText(dir) {
   const file = readdirSync(dir).find((f) => /^(licen[sc]e|copying|ofl)(\.|$|-)/i.test(f));
@@ -24,14 +25,12 @@ function repoUrl(p) {
   return url.replace(/^git\+/, '').replace(/\.git$/, '').replace(/^git:\/\//, 'https://').replace(/^github:/, 'https://github.com/');
 }
 
+// Only the packages VibeLife really uses at runtime (the ones the builds ship, see prune-deps.mjs).
 const npm = [];
-for (const [path, info] of Object.entries(lock.packages)) {
-  if (!path || info.dev) continue; // root package, or only needed for development
-  const dir = join(root, path);
-  const p = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+for (const { dir, pj: p } of runtimeFiles(root).packages) {
   const text = licenseText(dir);
-  if (!text) throw new Error(`No license file in ${path}`);
-  npm.push({ name: p.name, version: p.version, license: p.license || info.license, url: repoUrl(p), text, group: p.name.startsWith('@fontsource/') ? 'fonts' : 'npm' });
+  if (!text) throw new Error(`No license file in ${dir}`);
+  npm.push({ name: p.name, version: p.version, license: p.license, url: repoUrl(p), text, group: p.name.startsWith('@fontsource/') ? 'fonts' : 'npm' });
 }
 npm.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 // The same package version can be installed in several places: list it once.

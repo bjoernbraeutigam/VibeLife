@@ -21,6 +21,9 @@ test('pages answer with security headers', async () => {
     assert.equal(r.headers.get('x-frame-options'), 'SAMEORIGIN');
     assert.equal(r.headers.get('x-powered-by'), null);
   }
+  for (const p of ['/socket.io/socket.io.js', '/fonts/cinzel/files/cinzel-latin-700-normal.woff2', '/css/play.css', '/licenses.json']) {
+    assert.equal((await fetch(srv.url + p)).status, 200, p);
+  }
   assert.equal((await fetch(srv.url + '/nope')).status, 404);
   assert.equal((await fetch(srv.url + '/%2e%2e/server.js')).status, 404);
   assert.equal((await fetch(srv.url + '/fonts/../../server.js')).status, 404);

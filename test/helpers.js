@@ -9,7 +9,8 @@ const net = require('net');
 const { io } = require('socket.io-client');
 const AVATARS = require('../public/avatars.js');
 
-const ROOT = path.join(__dirname, '..');
+// VIBELIFE_ROOT runs the tests against another copy of the app (e.g. the pruned one, runtime.test.js).
+const ROOT = process.env.VIBELIFE_ROOT || path.join(__dirname, '..');
 const PIN = '4711';
 
 function freePort() {
