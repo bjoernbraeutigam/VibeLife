@@ -65,7 +65,7 @@
     document.querySelectorAll('.seat-add').forEach((el) => el.classList.toggle('hidden', !!SEAT || !VLShared.canAdd()));
     // The hint "several players work best as an app" only once a phone has several players.
     document.body.classList.toggle('one-seat', VLShared.count() <= 1);
-    // The version next to "About & licenses" at the bottom.
+    // The version at the end of the page.
     if (state) document.querySelectorAll('.app-ver').forEach((el) => { el.textContent = `v${state.version}`; });
   }
   document.querySelectorAll('.seat-add').forEach((el) => {

@@ -54,7 +54,7 @@
   .big-btn { @apply rounded-xl py-4 text-[1.15rem]; }
   .link-btn { @apply border-0 bg-transparent p-2 text-base text-mist-500 underline decoration-gold-700 underline-offset-4; }
   .about-link { @apply text-center; }
-  .app-ver { @apply text-[0.8em] opacity-70; }
+  .app-ver { @apply m-0 text-center text-[0.8rem] text-mist-500 opacity-70; }
 
   /* ================================================================ waiting */
   .me-card { @apply p-6; }
