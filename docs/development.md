@@ -36,8 +36,8 @@ QR SVG, dashboard URL); `/fonts/…` from `node_modules/@fontsource`; everything
 
 ## Security design
 
-- Socket handlers are wrapped: exceptions are logged, the server keeps running. Rate limit 20 events/s
-  per socket, `maxHttpBufferSize` 64 KB.
+- Socket handlers are wrapped: exceptions are logged and answered with `err.invalid`, the server keeps
+  running. Rate limit 20 events/s per socket, `maxHttpBufferSize` 64 KB.
 - `allowRequest` accepts sockets only without `Origin` or with the request's own host / `PUBLIC_URL`.
 - `admin:setupPin` requires a loopback address, a `localhost` Host header and no `X-Forwarded-For`.
 - PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address.
@@ -60,8 +60,27 @@ npm run build:css   # writes public/css/*.css, commit the result
 
 ## Testing
 
+Needs Node.js 22+ (the app itself runs on 18+).
+
+```bash
+npm test                         # unit, server and security tests (Node test runner, ~15 s)
+npx playwright install chromium  # once, for the browser tests
+npm run test:e2e                 # browser tests: console, dashboard, phones (~1 min)
+npm run test:all                 # both
+```
+
+| File | Covers |
+|------|--------|
+| `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer), translations complete in EN and DE |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore |
+| `test/security.test.js` | Headers, foreign origin, PIN lockout, first PIN only locally, hostile payloads, flood limit, oversized messages, file rights |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone, console PIN and firewall hint; fails on script errors or CSP violations |
+
+Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
+`CHROMIUM_PATH` points the browser tests at another Chromium binary.
+
+Manual run:
+
 ```bash
 PORT=3917 STATE_FILE=/tmp/vl/state.json ADMIN_PIN=1234 OPEN_BROWSER=0 npm start
 ```
-
-Use separate browser profiles or private windows for several players.

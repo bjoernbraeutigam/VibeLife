@@ -511,15 +511,21 @@ function broadcast() {
 const EVENTS_PER_SECOND = 20;
 
 io.on('connection', (socket) => {
-  // A faulty or hostile message must not stop the server: errors in handlers are logged only.
+  // A faulty or hostile message must not stop the server: errors in handlers are logged and
+  // answered with a generic error, so the sender doesn't wait for an answer that never comes.
   const on = socket.on.bind(socket);
   socket.on = (event, handler) =>
     on(event, (...args) => {
+      const cb = args[args.length - 1];
+      const fail = (e) => {
+        console.error(`Error in ${event}:`, e);
+        if (typeof cb === 'function') cb({ error: 'err.invalid' });
+      };
       try {
         const r = handler(...args);
-        if (r && typeof r.catch === 'function') r.catch((e) => console.error(`Error in ${event}:`, e));
+        if (r && typeof r.catch === 'function') r.catch(fail);
       } catch (e) {
-        console.error(`Error in ${event}:`, e);
+        fail(e);
       }
     });
   let windowStart = 0, events = 0;
@@ -696,7 +702,7 @@ io.on('connection', (socket) => {
     const addr = socket.handshake.address;
     const wait = pinLockSeconds(addr);
     if (wait) return ack(cb, { ok: false, error: 'err.pinLocked', params: { s: wait } });
-    const ok = String(pin).length <= 64 && checkPin(pin);
+    const ok = typeof pin === 'string' && pin.length <= 64 && checkPin(pin);
     if (ok) pinFails.delete(addr);
     else pinFailed(addr);
     socket.data.isAdmin = ok;

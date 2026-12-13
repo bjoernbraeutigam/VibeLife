@@ -1,0 +1,259 @@
+// Game rules and protocol, against a real server (Socket.IO like the phones and the console).
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { startServer, call, nextState, admin, joinPlayers, COLORS, AVATARS } = require('./helpers');
+
+let srv;
+before(async () => { srv = await startServer(); });
+after(() => srv.stop());
+
+// Fresh lobby with the default settings before each test that needs one.
+async function reset(gm) {
+  await call(gm, 'admin:resetAll');
+  await call(gm, 'admin:toLobby');
+  await call(gm, 'admin:settings', { format: 'commander', cmdAffectsLife: true, turnTimer: null });
+}
+const playerIn = (st, id) => st.players.find((p) => p.id === id);
+
+test('join: validates name, colour and avatar; colours and avatars are unique', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const s = await srv.connect();
+  assert.deepEqual(await call(s, 'player:join', { name: '  ', color: 'red', avatar: AVATARS.ids[0] }), { error: 'err.name' });
+  assert.deepEqual(await call(s, 'player:join', { name: 'A', color: 'nope', avatar: AVATARS.ids[0] }), { error: 'err.color' });
+  assert.deepEqual(await call(s, 'player:join', { name: 'A', color: 'red', avatar: 'nope' }), { error: 'err.avatar' });
+  const long = 'x'.repeat(40);
+  const r = await call(s, 'player:join', { name: long, color: 'red', avatar: AVATARS.ids[0] });
+  assert.ok(r.ok && r.token);
+  const st = await nextState(gm, (st) => st.players.length === 1);
+  assert.equal(st.players[0].name.length, 28, 'name is cut to 28 characters');
+  assert.equal(st.players[0].life, 40);
+  assert.equal(st.players[0].token, undefined, 'tokens are never broadcast');
+
+  const t = await srv.connect();
+  assert.deepEqual(await call(t, 'player:join', { name: 'B', color: 'red', avatar: AVATARS.ids[1] }), { error: 'err.colorTaken' });
+  assert.deepEqual(await call(t, 'player:join', { name: 'B', color: 'blue', avatar: AVATARS.ids[0] }), { error: 'err.avatarTaken' });
+
+  assert.deepEqual(await call(s, 'player:update', { name: 'Anna', color: 'blue' }), { ok: true });
+  assert.equal((await nextState(gm, (st) => st.players[0].name === 'Anna')).players[0].color, 'blue');
+  assert.deepEqual(await call(s, 'player:leave'), { ok: true });
+  await nextState(gm, (st) => st.players.length === 0);
+});
+
+test('at most 8 players; no joining once the game runs', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  await joinPlayers(srv, 8);
+  const ninth = await srv.connect();
+  const r = await call(ninth, 'player:join', { name: 'P9', color: COLORS[8], avatar: AVATARS.ids[8] });
+  assert.equal(r.error, 'err.maxPlayers');
+  await call(gm, 'admin:kick', { id: (await nextState(gm, (st) => st.players.length === 8)).players[7].id });
+  assert.deepEqual(await call(gm, 'admin:start'), { ok: true });
+  const late = await call(ninth, 'player:join', { name: 'P9', color: COLORS[8], avatar: AVATARS.ids[8] });
+  assert.equal(late.error, 'err.running');
+});
+
+test('start: random start player, life set to the format', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const ps = await joinPlayers(srv, 3);
+  const notAdmin = await call(ps[0].socket, 'admin:start');
+  assert.equal(notAdmin.error, 'err.noAdmin');
+  await call(gm, 'admin:settings', { format: 'brawl' });
+  await call(gm, 'admin:start');
+  const st = await nextState(gm, (st) => st.phase === 'running');
+  assert.ok(ps.some((p) => p.id === st.startPlayerId));
+  assert.ok(st.players.every((p) => p.life === 25));
+  const starts = new Set();
+  for (let i = 0; i < 30; i++) {
+    await call(gm, 'admin:rerollStart');
+    starts.add(gm.last.startPlayerId);
+  }
+  assert.ok(starts.size > 1, 'start player is drawn at random');
+});
+
+test('life: only ±1 and ±5, only while the game runs', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  assert.equal((await call(a.socket, 'player:life', { delta: -1 })).error, 'err.notPossible', 'not in the lobby');
+  await call(gm, 'admin:start');
+  for (const delta of [-5, -1, 1, 5, -5, -5]) assert.deepEqual(await call(a.socket, 'player:life', { delta }), { ok: true });
+  for (const delta of [2, -10, 'x', null, 1e9]) assert.equal((await call(a.socket, 'player:life', { delta })).error, 'err.notPossible');
+  assert.equal(playerIn(await nextState(gm, (st) => playerIn(st, a.id).life === 30), a.id).life, 30);
+});
+
+test('commander damage: per opponent, costs life, 21 eliminates', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  await call(a.socket, 'player:cmd', { fromId: a.id, delta: 1 }); // own commander: ignored
+  let st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  assert.equal(playerIn(st, a.id).life, 37);
+  assert.equal(playerIn(st, a.id).cmd[a.id], undefined);
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 2);
+  assert.equal(playerIn(st, a.id).life, 38, 'counting down gives life back');
+  for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: -1 });
+  st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
+  assert.equal(playerIn(st, a.id).life, 40, 'not below 0');
+
+  await call(gm, 'admin:cmd', { id: a.id, fromId: b.id, delta: 21 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 21);
+  const { isDead, winner } = require('../public/common.js');
+  assert.ok(isDead(playerIn(st, a.id), st));
+  assert.equal(winner(st).players[0].id, b.id);
+
+  await call(gm, 'admin:settings', { cmdAffectsLife: false });
+  await call(gm, 'admin:cmd', { id: b.id, fromId: a.id, delta: 4 });
+  st = await nextState(gm, (st) => playerIn(st, b.id).cmd[a.id] === 4);
+  assert.equal(playerIn(st, b.id).life, 40, 'switched off: life stays');
+});
+
+test('two commanders: second slot only with partner, switching off returns its damage', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
+  let st = await nextState(gm, (st) => st.phase === 'running');
+  assert.equal(playerIn(st, a.id).cmd[`${b.id}:2`], undefined, 'no second commander yet');
+  await call(b.socket, 'player:partner', { on: true });
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1, slot: 2 });
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[`${b.id}:2`] === 2 && playerIn(st, a.id).cmd[b.id] === 1);
+  assert.equal(playerIn(st, a.id).life, 37);
+  await call(b.socket, 'player:partner', { on: false });
+  st = await nextState(gm, (st) => !playerIn(st, b.id).partner);
+  assert.equal(playerIn(st, a.id).cmd[`${b.id}:2`], undefined);
+  assert.equal(playerIn(st, a.id).life, 39);
+});
+
+test('reconnect with the token; online flag follows the connection', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 1);
+  a.socket.close();
+  await nextState(gm, (st) => playerIn(st, a.id) && !playerIn(st, a.id).connected);
+  const again = await srv.connect();
+  assert.deepEqual(await call(again, 'player:hello', { token: a.token }), { ok: true, id: a.id });
+  await nextState(gm, (st) => playerIn(st, a.id).connected);
+  assert.deepEqual(await call(again, 'player:hello', { token: 'wrong' }), { ok: false });
+});
+
+test('claim QR: new device takes the seat once, old device is logged out', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  const outsider = await srv.connect();
+  assert.equal((await call(outsider, 'admin:claimCode', { id: a.id })).error, 'err.noAdmin');
+  const r = await call(gm, 'admin:claimCode', { id: a.id });
+  assert.ok(r.ok && r.svg.startsWith('<svg'));
+  const code = new URL(r.url).searchParams.get('claim');
+  const replaced = new Promise((res) => a.socket.once('replaced', res));
+  const phone = await srv.connect();
+  const c = await call(phone, 'player:claim', { code });
+  assert.equal(c.id, a.id);
+  assert.notEqual(c.token, a.token);
+  await replaced;
+  assert.deepEqual(await call(await srv.connect(), 'player:hello', { token: a.token }), { ok: false }, 'old token invalid');
+  assert.equal((await call(await srv.connect(), 'player:claim', { code })).error, 'err.claimInvalid', 'single use');
+  assert.deepEqual(await call(phone, 'player:life', { delta: -1 }), { ok: true });
+});
+
+test('game master: edit, set life, kick, back to lobby, reset all', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b, c] = await joinPlayers(srv, 3);
+  assert.deepEqual(await call(gm, 'admin:edit', { id: a.id, name: 'Anna', color: 'lime' }), { ok: true });
+  assert.equal((await call(gm, 'admin:edit', { id: a.id, color: COLORS[1] })).error, 'err.colorTaken');
+  await call(gm, 'admin:start');
+  await call(gm, 'admin:life', { id: a.id, value: 12 });
+  await call(gm, 'admin:life', { id: b.id, delta: -7 });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).life === 12 && playerIn(st, b.id).life === 33);
+  assert.equal(playerIn(st, a.id).name, 'Anna');
+  assert.equal(playerIn(st, b.id).life, 33);
+  assert.equal((await call(gm, 'admin:life', { id: a.id, value: 'x' })).error, 'err.valueInvalid');
+
+  const kicked = new Promise((res) => c.socket.once('kicked', res));
+  await call(gm, 'admin:kick', { id: c.id });
+  await kicked;
+  await call(gm, 'admin:toLobby');
+  st = await nextState(gm, (st) => st.phase === 'lobby');
+  assert.deepEqual(st.players.map((p) => p.life), [40, 40]);
+
+  const out = new Promise((res) => a.socket.once('kicked', res));
+  await call(gm, 'admin:resetAll');
+  await out;
+  assert.equal((await nextState(gm, (st) => st.players.length === 0)).players.length, 0);
+});
+
+test('settings: formats set the life total, a different total makes it custom', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  await call(gm, 'admin:settings', { format: 'life20' });
+  let st = await nextState(gm, (st) => st.settings.format === 'life20');
+  assert.equal(st.settings.startingLife, 20);
+  await call(gm, 'admin:settings', { startingLife: 33 });
+  st = await nextState(gm, (st) => st.settings.startingLife === 33);
+  assert.equal(st.settings.format, 'custom');
+  assert.equal((await call(gm, 'admin:settings', { format: 'standard' })).error, 'err.formatUnknown');
+  assert.equal((await call(gm, 'admin:settings', { startingLife: 'abc' })).error, 'err.lifeInvalid');
+  assert.equal((await call(gm, 'admin:settings', { language: 'xx' })).error, 'err.languageUnknown');
+  assert.deepEqual(await call(gm, 'admin:settings', { language: 'de' }), { ok: true });
+  await call(gm, 'admin:settings', { language: 'en' });
+});
+
+test('turns: seat everyone, confirm the order, end turns in order', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const ps = await joinPlayers(srv, 3);
+  await call(gm, 'admin:settings', { turnTimer: 0 });
+  await call(gm, 'admin:start');
+  await call(gm, 'admin:table', { action: 'autofill' });
+  assert.deepEqual(await call(gm, 'admin:turn', { action: 'fixOrder' }), { ok: true });
+  let st = await nextState(gm, (st) => st.turn.status === 'confirm');
+  assert.equal(st.turn.order[0], st.startPlayerId);
+  const byId = Object.fromEntries(ps.map((p) => [p.id, p.socket]));
+  for (const id of st.turn.order) assert.deepEqual(await call(byId[id], 'player:confirmOrder', { ok: true }), { ok: true });
+  st = await nextState(gm, (st) => st.turn.status === 'running');
+  const order = st.turn.order;
+  assert.equal((await call(byId[order[1]], 'player:endTurn')).error, 'err.notYourTurn');
+  assert.deepEqual(await call(byId[order[0]], 'player:endTurn'), { ok: true });
+  await nextState(gm, (st) => st.turn.active === 1);
+  assert.deepEqual(await call(byId[order[1]], 'player:endTurn'), { ok: true });
+  assert.deepEqual(await call(byId[order[2]], 'player:endTurn'), { ok: true });
+  st = await nextState(gm, (st) => st.turn.active === 0);
+  assert.equal(st.turn.number, 2, 'a full round counts as one');
+});
+
+test('restart: the saved session can be continued', async () => {
+  const s1 = await startServer();
+  const gm = await admin(s1);
+  const [a] = await joinPlayers(s1, 2);
+  await call(gm, 'admin:start');
+  await call(a.socket, 'player:life', { delta: -5 });
+  await nextState(gm, (st) => playerIn(st, a.id).life === 35);
+  await s1.stop();
+
+  const s2 = await startServer({ dir: s1.dir });
+  try {
+    const gm2 = await admin(s2);
+    assert.deepEqual(gm2.last.restore.players, ['P1', 'P2']);
+    const phone = await s2.connect();
+    assert.deepEqual(await call(phone, 'player:hello', { token: a.token }), { ok: false, pending: true });
+    assert.deepEqual(await call(gm2, 'admin:restore', { restore: true }), { ok: true });
+    const st = await nextState(gm2, (st) => !st.restore && st.players.length === 2);
+    assert.equal(st.phase, 'running');
+    assert.equal(playerIn(st, a.id).life, 35);
+    assert.deepEqual(await call(phone, 'player:hello', { token: a.token }), { ok: true, id: a.id });
+  } finally {
+    await s2.stop();
+  }
+});

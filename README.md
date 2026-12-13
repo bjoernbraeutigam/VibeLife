@@ -44,7 +44,7 @@ Without Node.js: use the [desktop app](docs/desktop.md) (macOS, Windows, Linux A
 - [Setup](docs/setup.md): installation, settings, network, data, security
 - [Usage](docs/usage.md): game master console, phones, dashboard
 - [Desktop app](docs/desktop.md): download, use, build, release
-- [Development](docs/development.md): structure, events, translations, CSS, tests
+- [Development](docs/development.md): structure, events, translations, CSS, tests (`npm test`)
 
 ## License
 

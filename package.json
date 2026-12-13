@@ -5,6 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "test:e2e": "node --test --test-concurrency=1 \"test/e2e/*.test.js\"",
+    "test:all": "npm test && npm run test:e2e",
     "build:css": "tailwindcss -i styles/display.css -o public/css/display.css --minify && tailwindcss -i styles/play.css -o public/css/play.css --minify",
     "watch:css": "tailwindcss -i styles/display.css -o public/css/display.css --watch",
     "desktop:dev": "node desktop/scripts/stage.mjs && cd desktop && hutch install --frozen-lockfile && hutch electrobun build",
@@ -29,6 +32,8 @@
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
+    "playwright": "^1.63.0",
+    "socket.io-client": "^4.8.4",
     "tailwindcss": "^4.3.5"
   },
   "allowScripts": {
