@@ -182,6 +182,17 @@ test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(
   assert.equal(await p.$$eval('.vl-dialog button', (b) => b.length), 1);
 }));
 
+test('phone in portrait: the game master button on / is visible, nothing sticks out', { skip }, () => run(async () => {
+  const p = await phone('main');
+  await p.goto(srv.url + '/');
+  await p.waitForSelector('#adminBtn');
+  const box = await p.locator('#adminBtn').boundingBox();
+  // The phone's screen width (innerWidth grows with content that sticks out).
+  const { width } = p.viewportSize();
+  assert.ok(box && box.x >= 0 && box.x + box.width <= width, `button inside the screen (${JSON.stringify(box)}, ${width})`);
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth) <= width, 'no horizontal scrolling');
+}));
+
 test('desktop browser: no "install as app"', { skip }, () => run(async () => {
   const p = await page('desktop', { viewport: { width: 1300, height: 900 } });
   await p.goto(srv.url + '/play');
