@@ -1,0 +1,79 @@
+# Setup
+
+## Install and start
+
+Requires Node.js 18+ (20+ to rebuild the CSS). Internet is only needed for `npm install`.
+
+```bash
+npm install
+npm start          # Ctrl+C stops the server
+```
+
+The server prints its addresses and opens the game master console in the default browser.
+
+Update: `git pull && npm install`, then restart.
+
+## Admin PIN
+
+- On first start the console asks for a PIN (min. 4 characters). It can only be set on the server
+  computer itself (`http://localhost:…`).
+- Stored as a salted scrypt hash in `admin.json` next to the game state.
+- Forgot it: delete `admin.json` and restart.
+- `ADMIN_PIN` sets a fixed PIN; setup and `admin.json` are then ignored.
+- After 5 wrong PINs from one address, logins from it are blocked for 30 s, doubling up to 15 min.
+
+## Settings
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `PORT` | `3000` | Server port |
+| `ADMIN_PIN` | – | Fixed admin PIN |
+| `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong, or behind a reverse proxy) |
+| `STATE_FILE` | `data/state.json` | Game state |
+| `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
+| `OPEN_BROWSER` | on | `0` = don't open the console on start |
+
+## Network
+
+Server, TV and phones must be on the same network (not a guest Wi-Fi). The QR code uses the address
+of the network interface with the default route; VM bridges, Docker and VPN interfaces are skipped.
+
+If phones cannot load the page while the computer can:
+
+1. Check the address in the QR code; set `PUBLIC_URL` if it is wrong.
+2. Allow incoming connections on the port:
+   - Ubuntu/Mint/Debian (ufw): `sudo ufw allow 3000/tcp`
+   - Fedora (firewalld): `sudo firewall-cmd --add-port=3000/tcp --permanent && sudo firewall-cmd --reload`
+   - macOS/Windows: allow Node.js or VibeLife when asked.
+
+The console shows the same help under **Phones can't connect?**.
+
+## Data and restart
+
+| File | Contents |
+|------|----------|
+| `data/state.json` | Players, points, settings, table, turns (also the players' login tokens) |
+| `data/admin.json` | PIN hash |
+
+Both files are written with owner-only permissions. Back up by copying `data/`.
+
+After a restart with saved players, the console asks: **restore last session** (everyone back in
+their seat) or **start new session** (players join again). Settings are kept either way.
+
+## Security
+
+VibeLife is meant for a trusted local network. Anyone who can reach the server can join as a player
+before the start; game master actions need the PIN. Built-in protection:
+
+- PIN attempts are rate-limited per address (see above).
+- Sockets are only accepted from the app's own origin (or `PUBLIC_URL`), so other web pages cannot
+  connect through a visitor's browser.
+- The first PIN can only be set with a local address and a `localhost` Host header, never through a
+  reverse proxy.
+- Content Security Policy (scripts only from the app), `nosniff`, framing only by the app itself.
+- Max. 20 socket events per second per connection, messages up to 64 KB; invalid input is rejected
+  without stopping the server.
+
+There is no HTTPS. Do not expose the server to the internet without a reverse proxy with TLS, and set
+`ADMIN_PIN` there (the PIN setup is not possible through a proxy). The proxy must pass the `Host`
+header unchanged or `PUBLIC_URL` must be set, otherwise sockets are refused.
