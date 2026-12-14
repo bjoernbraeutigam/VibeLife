@@ -18,6 +18,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -25,7 +26,8 @@ import android.widget.Toast;
 /**
  * The dashboard of the chosen server (http://host:port/dash) in full screen. The screen stays on.
  * If the server is gone (restart, update), the page is loaded again every few seconds.
- * Back returns to the server choice.
+ * Back returns to the server choice. A reload button sits top right; it keeps the focus (the
+ * dashboard has nothing to select on the TV), so OK on the remote reloads.
  */
 public class DashActivity extends Activity {
     static final String EXTRA_URL = "url";
@@ -95,6 +97,27 @@ public class DashActivity extends Activity {
         notice.setBackgroundColor(0xCC05060A);
         notice.setVisibility(View.GONE);
         root.addView(notice, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        // Reload: only a symbol, top right over the dashboard's top bar.
+        web.setFocusable(false);
+        web.setFocusableInTouchMode(false);
+        Button reload = new Button(this, null, 0, R.style.TvButton);
+        reload.setText("↻");
+        reload.setTextSize(26);
+        reload.setPadding(0, 0, 0, 0);
+        reload.setGravity(Gravity.CENTER);
+        reload.setAlpha(0.85f);
+        reload.setContentDescription(getString(R.string.reload));
+        reload.setOnClickListener(v -> {
+            main.removeCallbacksAndMessages(null);
+            load();
+        });
+        int size = Math.round(52 * getResources().getDisplayMetrics().density);
+        int margin = Math.round(14 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
+        lp.setMargins(margin, margin, margin, margin);
+        root.addView(reload, lp);
+        reload.requestFocus();
 
         setContentView(root);
         fullScreen();
