@@ -2,7 +2,7 @@
 
 Release notes are taken from the section of the version being released.
 
-## Unreleased
+## 0.2.8
 
 - **Android TV app:** release APKs are signed with a private release key. Coming from 0.2.7, uninstall the app once before installing.
 
