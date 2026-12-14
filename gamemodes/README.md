@@ -22,4 +22,5 @@ game state refers to: keep it when you change a mode. The server reads this fold
 Id: lowercase letters, digits and `-` only. A file that is not valid is skipped with a warning
 in the server output. "Custom life total" is always offered and needs no file.
 
-Another folder can be used with the environment variable `GAMEMODES_DIR`.
+To keep your own modes across updates, put them in a folder of your own and set `GAMEMODES_DIR`
+(in a container: mount it, see [container.md](../docs/container.md#settings)).

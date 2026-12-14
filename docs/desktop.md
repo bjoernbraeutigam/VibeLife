@@ -82,4 +82,6 @@ The workflow `.github/workflows/desktop.yml` only runs when started by hand.
 It stops early if release `v<version>` already exists, creates it as a draft, lets each build upload
 its package into the draft and publishes it when all three succeeded (creating the tag). A draft left
 by a failed run is replaced on the next run. Release files don't count against the Actions artifact
-storage. Without the tick it only builds; the packages are kept as run artifacts for 7 days.
+storage. The release text is the version's section in `CHANGELOG.md`; the release also gets the
+Android TV APK ([android-tv.md](android-tv.md#build)). **Pre-release** publishes it without marking
+it as latest. Without the tick it only builds; the packages are kept as run artifacts for 7 days.

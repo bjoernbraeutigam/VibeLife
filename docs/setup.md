@@ -39,26 +39,11 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 
 ## Game modes
 
-The formats offered in the console (life total, shared life) are JSON files in `gamemodes/`,
-one per mode, read at start. Change or add a file and restart the server:
-
-```json
-{ "name": "Archenemy", "life": 40, "sharedLife": false, "order": 70 }
-```
-
-- The **file name** is the id (`archenemy.json` → `archenemy`): lowercase letters, digits, `-`.
-  A saved game refers to it, so keep it when you change a mode.
-- `name` and `life` (1–999) are required; `sharedLife` (team mates share one life total) and
-  `order` (position in the list) are optional.
-- A file that is not valid is skipped; the server output says why. "Custom life total" is
-  always offered and needs no file.
-
-To keep your own modes across updates, put them in a folder of your own and set `GAMEMODES_DIR`
-(in a container: mount it, see [container.md](container.md#settings)). Details: `gamemodes/README.md`.
+The formats offered in the console are JSON files in `gamemodes/`, one per mode, read at start.
+Change or add a file and restart the server; fields and rules: [gamemodes/README.md](../gamemodes/README.md).
 
 ## Network
 
-VibeLife should only run in a local network; see [Security](#security).
 Server, TV and phones must be on the same network (not a guest Wi-Fi). The QR code uses the address
 of the network interface with the default route; VM bridges, Docker and VPN interfaces are skipped.
 
