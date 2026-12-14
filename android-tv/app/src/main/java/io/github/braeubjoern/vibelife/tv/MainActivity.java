@@ -1,7 +1,6 @@
 package io.github.braeubjoern.vibelife.tv;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
@@ -14,12 +13,10 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -31,6 +28,9 @@ import java.util.concurrent.Executors;
  * Server choice: lists the VibeLife servers found in the network, takes an address typed in by
  * hand and opens the dashboard of the chosen one. The last server is remembered and opened
  * directly at the next start, as long as it still answers.
+ *
+ * The address is typed with an own keypad, or the number keys of the remote (or a keyboard):
+ * the system keyboard covers the field on many TVs and is hard to use with a remote.
  */
 public class MainActivity extends Activity {
     private static final String PREFS = "vibelife";
@@ -43,7 +43,9 @@ public class MainActivity extends Activity {
     private LinearLayout list;
     private TextView status;
     private TextView error;
-    private EditText address;
+    private TextView address;
+    private View manual;
+    private final StringBuilder typed = new StringBuilder();
     private int count;
     private boolean leaving; // the dashboard is being opened
 
@@ -55,21 +57,20 @@ public class MainActivity extends Activity {
         status = findViewById(R.id.status);
         error = findViewById(R.id.error);
         address = findViewById(R.id.address);
+        manual = findViewById(R.id.manual);
         discovery = new Discovery(this, this::addServer);
 
         findViewById(R.id.searchAgain).setOnClickListener(v -> search());
         findViewById(R.id.enterAddress).setOnClickListener(v -> showAddressEntry());
         findViewById(R.id.connect).setOnClickListener(v -> connectTyped());
-        address.setOnEditorActionListener((v, action, event) -> {
-            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
-            if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE || enter) {
-                connectTyped();
-                return true;
-            }
-            return false;
-        });
+        buildKeypad();
         String last = last();
-        if (last != null) address.setText(last.replaceFirst("^https?://", ""));
+        if (last != null) typed.append(last.replaceFirst("^https?://", "").replaceFirst(":3000$", ""));
+        else {
+            String prefix = Discovery.ownPrefix(this); // "192.168.178.": only the last number is left to type
+            if (prefix != null) typed.append(prefix);
+        }
+        showTyped();
 
         // First start of the app (not a return from the dashboard): open the last server directly.
         if (saved == null && last != null) {
@@ -144,22 +145,113 @@ public class MainActivity extends Activity {
         // The last used server goes to the top and gets the focus.
         if (isLast) list.addView(b, 0);
         else list.addView(b);
-        View focused = getCurrentFocus();
-        boolean typing = focused == address;
+        boolean typing = manual.getVisibility() == View.VISIBLE;
         if (!typing && (isLast || count == 1)) b.requestFocus();
     }
 
+    // ------------------------------------------------------------ address entry
+
+    /** 1 2 3 ⌫ / 4 5 6 : / 7 8 9 . / 0 — buttons the remote can reach with the arrow keys. */
+    private void buildKeypad() {
+        LinearLayout pad = findViewById(R.id.keypad);
+        String[][] rows = {{"1", "2", "3", "⌫"}, {"4", "5", "6", ":"}, {"7", "8", "9", "."}, {"0"}};
+        for (String[] row : rows) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            pad.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            for (String key : row) {
+                Button b = new Button(this, null, 0, R.style.TvButton);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), 1);
+                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                b.setLayoutParams(lp);
+                b.setPadding(0, 0, 0, 0);
+                b.setGravity(Gravity.CENTER);
+                b.setText(key);
+                b.setTextSize(20);
+                if (key.equals("⌫")) {
+                    b.setContentDescription(getString(R.string.key_delete));
+                    b.setOnClickListener(v -> backspace());
+                    b.setOnLongClickListener(v -> { // hold: clear everything
+                        typed.setLength(0);
+                        showTyped();
+                        return true;
+                    });
+                } else {
+                    b.setOnClickListener(v -> type(key.charAt(0)));
+                }
+                if (key.equals("1")) b.setId(R.id.key_first);
+                line.addView(b);
+            }
+        }
+    }
+
     private void showAddressEntry() {
-        View manual = findViewById(R.id.manual);
         manual.setVisibility(View.VISIBLE);
-        address.requestFocus();
-        address.setSelection(address.getText().length());
-        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (imm != null) imm.showSoftInput(address, InputMethodManager.SHOW_IMPLICIT);
+        error.setText("");
+        // An address that is already complete (the last server): straight to "show dashboard".
+        boolean complete = typed.length() > 0 && typed.charAt(typed.length() - 1) != '.';
+        findViewById(complete ? R.id.connect : R.id.key_first).requestFocus();
+    }
+
+    private void hideAddressEntry() {
+        manual.setVisibility(View.GONE);
+        error.setText("");
+        findViewById(R.id.enterAddress).requestFocus();
+    }
+
+    private void type(char c) {
+        if (typed.length() >= 60) return;
+        typed.append(c);
+        error.setText("");
+        showTyped();
+    }
+
+    private void backspace() {
+        if (typed.length() > 0) typed.setLength(typed.length() - 1);
+        showTyped();
+    }
+
+    private void showTyped() {
+        address.setText(typed);
+    }
+
+    /**
+     * Number keys of the remote and keyboards type into the address from anywhere on the screen;
+     * Back closes the address entry before it leaves the app.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean entry = manual.getVisibility() == View.VISIBLE;
+        if (code == KeyEvent.KEYCODE_BACK && entry) {
+            if (e.getAction() == KeyEvent.ACTION_UP) hideAddressEntry();
+            return true;
+        }
+        char c = typedChar(e);
+        if (c != 0 || (code == KeyEvent.KEYCODE_DEL && entry)) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (!entry) showAddressEntry();
+                if (c != 0) type(c);
+                else backspace();
+            }
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
+    /** The character a key types into an address, or 0. */
+    private static char typedChar(KeyEvent e) {
+        int code = e.getKeyCode();
+        if (code >= KeyEvent.KEYCODE_0 && code <= KeyEvent.KEYCODE_9) return (char) ('0' + code - KeyEvent.KEYCODE_0);
+        if (code >= KeyEvent.KEYCODE_NUMPAD_0 && code <= KeyEvent.KEYCODE_NUMPAD_9) return (char) ('0' + code - KeyEvent.KEYCODE_NUMPAD_0);
+        if (code == KeyEvent.KEYCODE_PERIOD || code == KeyEvent.KEYCODE_NUMPAD_DOT) return '.';
+        int u = e.getUnicodeChar();
+        if (u > 0 && u < 128 && (Character.isLetterOrDigit(u) || u == '.' || u == ':' || u == '-')) return (char) u;
+        return 0;
     }
 
     private void connectTyped() {
-        String url = normalize(address.getText().toString());
+        String url = normalize(typed.toString());
         if (url == null) {
             error.setText(R.string.address_invalid);
             return;

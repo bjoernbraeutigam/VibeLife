@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Server choice: found servers on the left, search and address entry on the right. -->
+<!-- Server choice: found servers on the left, search and address entry on the right.
+     The address is typed with an own keypad (or the remote's number keys): the system keyboard
+     covers the field on many TVs and is hard to use with a remote. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -66,11 +68,17 @@
             </ScrollView>
         </LinearLayout>
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_marginStart="40dp"
             android:layout_weight="2"
+            android:clipToPadding="false"
+            android:padding="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical">
 
             <Button
@@ -92,26 +100,39 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <EditText
+                <TextView
                     android:id="@+id/address"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:autofillHints="url"
-                    android:background="@drawable/item_bg"
+                    android:background="@drawable/field_bg"
+                    android:ellipsize="start"
                     android:hint="@string/address_hint"
-                    android:imeOptions="actionGo"
-                    android:inputType="textUri"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     android:singleLine="true"
                     android:textColor="@color/text"
                     android:textColorHint="@color/muted"
-                    android:textSize="18sp" />
+                    android:textSize="22sp" />
+
+                <LinearLayout
+                    android:id="@+id/keypad"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
 
                 <Button
                     android:id="@+id/connect"
                     style="@style/TvButton"
-                    android:layout_marginTop="12dp"
+                    android:layout_marginTop="8dp"
                     android:text="@string/connect" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/keypad_hint"
+                    android:textColor="@color/muted"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <TextView
@@ -122,5 +143,6 @@
                 android:textColor="@color/error"
                 android:textSize="16sp" />
         </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 </LinearLayout>

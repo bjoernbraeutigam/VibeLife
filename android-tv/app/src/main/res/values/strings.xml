@@ -10,7 +10,7 @@
     <string name="none_found">No server found yet. Is VibeLife running on a computer in the same network?</string>
     <string name="search_again">Search again</string>
     <string name="enter_address">Enter address</string>
-    <string name="address_hint">e.g. 192.168.178.20:3000 or vibelife.local:3000</string>
+    <string name="address_hint">e.g. 192.168.178.20 or vibelife.local:3000</string>
     <string name="connect">Show dashboard</string>
     <string name="address_invalid">Not a valid address.</string>
     <string name="checking">Checking %s …</string>
@@ -19,4 +19,6 @@
     <string name="unknown_version">version unknown</string>
     <string name="connection_lost">Connection to the server lost – trying again …</string>
     <string name="back_hint">Back: choose another server</string>
+    <string name="keypad_hint">Arrow keys and OK, or the number keys of the remote. Port 3000 is used if none is given.</string>
+    <string name="key_delete">Delete</string>
 </resources>

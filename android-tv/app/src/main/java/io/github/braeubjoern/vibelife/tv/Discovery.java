@@ -229,8 +229,9 @@ final class Discovery {
     }
 
     /**
-     * Asks url/healthz whether a VibeLife server answers there. strict: only servers that say
-     * "app": "vibelife" (used for the scan; older servers only answer {"ok": true}).
+     * Asks url/healthz whether a VibeLife server answers there. Servers up to 0.2.6 only answer
+     * {"ok": true}; strict (used for the scan) then also asks for the web manifest and wants
+     * "VibeLife" in it, so other services that happen to answer /healthz do not show up.
      * Blocking: call off the main thread. Returns null if there is none.
      */
     static Server probe(String url, boolean strict, int connectTimeout) {
@@ -244,7 +245,8 @@ final class Discovery {
             JSONObject j = new JSONObject(read(c.getInputStream()));
             if (!j.optBoolean("ok")) return null;
             String app = j.optString("app", "");
-            if (strict ? !"vibelife".equals(app) : !(app.isEmpty() || "vibelife".equals(app))) return null;
+            if (!app.isEmpty() && !"vibelife".equals(app)) return null;
+            if (strict && app.isEmpty() && !isVibeLife(url)) return null;
             String name = j.isNull("name") ? null : j.optString("name", null);
             String version = j.isNull("version") ? null : j.optString("version", null);
             return new Server(url, name, version);
@@ -253,6 +255,38 @@ final class Discovery {
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /** Older servers: the web manifest names the app. */
+    private static boolean isVibeLife(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url + "/manifest.webmanifest").openConnection();
+            c.setConnectTimeout(1500);
+            c.setReadTimeout(2000);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return false;
+            return "VibeLife".equals(new JSONObject(read(c.getInputStream())).optString("name"));
+        } catch (Exception e) {
+            return false;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** "192.168.178." for the TV's own IPv4 network, or null. */
+    static String ownPrefix(Context context) {
+        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+        Network network = cm == null ? null : cm.getActiveNetwork();
+        LinkProperties lp = network == null ? null : cm.getLinkProperties(network);
+        if (lp == null) return null;
+        for (LinkAddress la : lp.getLinkAddresses()) {
+            InetAddress a = la.getAddress();
+            if (!(a instanceof Inet4Address) || a.isLoopbackAddress()) continue;
+            byte[] b = a.getAddress();
+            return (b[0] & 0xff) + "." + (b[1] & 0xff) + "." + (b[2] & 0xff) + ".";
+        }
+        return null;
     }
 
     private static String read(InputStream in) throws java.io.IOException {

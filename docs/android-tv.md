@@ -40,7 +40,10 @@ Updating works the same way; `-r` keeps the app's settings.
 - On start the app searches the network and lists every VibeLife server it finds
   (name, address, version). Choose one with the remote.
 - **Enter address** connects by hand, e.g. `192.168.178.20` or `vibelife.local:3000`
-  (port 3000 if left out).
+  (port 3000 if left out). The address is typed with the keypad on screen (arrow keys and OK)
+  or the number keys of the remote; it starts with the TV's own network, e.g. `192.168.178.`,
+  so usually only the last number is missing. Names like `vibelife.local` need a keyboard
+  connected to the TV. Hold ⌫ to clear the address, **Back** closes the entry.
 - The last server is remembered and opened directly next time, as long as it answers.
 - **Back** on the remote returns from the dashboard to the server list.
 - If the connection drops the app keeps retrying every few seconds.
@@ -51,7 +54,8 @@ Updating works the same way; `-r` keeps the app's settings.
    This needs the local name to be on (see [Setup](setup.md#local-name-vibelifelocal));
    in a container only with host networking.
 2. **Fallback scan:** if routers block multicast, the app also checks the addresses of its own
-   network on ports 3000–3002 for `/healthz`.
+   network on ports 3000–3002 for `/healthz`. This also finds servers before 0.2.7, which do not
+   announce the service yet.
 
 A server on another port or in another subnet can always be entered by hand.
 
