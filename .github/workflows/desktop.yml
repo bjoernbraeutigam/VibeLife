@@ -186,17 +186,33 @@ jobs:
 
       - name: Build the APK
         env:
-          # Optional own signing key (repository secrets); without it the fixed debug key is used.
+          # Release signing key (repository secrets). A release needs it: the debug key in the
+          # repository is public, so an APK signed with it proves nothing about who built it.
+          # Runs without a release (tests) fall back to the debug key.
           VIBELIFE_KEYSTORE_BASE64: ${{ secrets.VIBELIFE_KEYSTORE_BASE64 }}
           VIBELIFE_KEYSTORE_PASSWORD: ${{ secrets.VIBELIFE_KEYSTORE_PASSWORD }}
           VIBELIFE_KEY_ALIAS: ${{ secrets.VIBELIFE_KEY_ALIAS }}
+          TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          if [ -n "$VIBELIFE_KEYSTORE_BASE64" ]; then
+          if [ -n "$VIBELIFE_KEYSTORE_BASE64" ] && [ -n "$VIBELIFE_KEYSTORE_PASSWORD" ] && [ -n "$VIBELIFE_KEY_ALIAS" ]; then
             echo "$VIBELIFE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             export VIBELIFE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          elif [ -n "$TAG" ]; then
+            echo "::error::Releases need the signing key: set the repository secrets VIBELIFE_KEYSTORE_BASE64, VIBELIFE_KEYSTORE_PASSWORD and VIBELIFE_KEY_ALIAS (see docs/android-tv.md)."
+            exit 1
+          else
+            echo "::warning::No signing key in the secrets: this test build is signed with the public debug key."
           fi
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew --no-daemon lintRelease assembleRelease
+          apk=app/build/outputs/apk/release/app-release.apk
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          certs=$("$apksigner" verify --print-certs "$apk")
+          echo "$certs" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          if [ -n "$TAG" ] && echo "$certs" | grep -q "VibeLife Android TV Debug"; then
+            echo "::error::The release APK is signed with the public debug key."
+            exit 1
+          fi
           version=$(node -p "require('../package.json').version")
           mkdir -p portable
           cp app/build/outputs/apk/release/app-release.apk "portable/VibeLife-$version-android-tv.apk"

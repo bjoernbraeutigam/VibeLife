@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- **Android TV app:** release APKs are signed with a private release key. Coming from 0.2.7, uninstall the app once before installing.
+
 ## 0.2.7
 
 - **Android TV app (new, pre-release):** finds VibeLife servers in the network, lets you enter an address with the TV keyboard and shows the dashboard full screen. Install the APK by sideloading, see [docs/android-tv.md](https://github.com/braeubjoern/VibeLife/blob/main/docs/android-tv.md).
