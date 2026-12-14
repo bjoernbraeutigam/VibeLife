@@ -513,7 +513,9 @@ app.use('/fonts', express.static(path.join(__dirname, 'node_modules', '@fontsour
 // under a hidden folder (the Linux AppImage is mounted at /tmp/.mount_…), which would give 404.
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // For container health checks and monitoring.
-app.get('/healthz', (_req, res) => res.json({ ok: true }));
+// Also tells apps that scan the network (Android TV) that this is VibeLife, which version, and its
+// local name.
+app.get('/healthz', (_req, res) => res.json({ ok: true, app: 'vibelife', version: VERSION, name: mdnsHost }));
 app.get('/play', (_req, res) => res.sendFile('play.html', { root: PUBLIC_DIR }));
 app.get('/about', (_req, res) => res.sendFile('about.html', { root: PUBLIC_DIR }));
 // Same page, different mode: /dash = dashboard (display only, e.g. on the TV), /admin = game master console (laptop).
@@ -554,6 +556,10 @@ function lanAddress() {
 // Answers multicast DNS queries for <name>.local with this computer's network address, so phones
 // and the TV can open http://vibelife.local:3000 instead of the IP. If another device already uses
 // the name, the next free one is taken (vibelife-2.local …). Needs UDP port 5353.
+// Also announces the service _vibelife._tcp (DNS-SD), so apps (Android TV) find every VibeLife
+// server in the network with its port and version.
+const SERVICE = '_vibelife._tcp.local';
+const SERVICES = '_services._dns-sd._udp.local';
 let mdnsHost = null; // e.g. 'vibelife.local' once the name is ours
 let mdns = null; // the running responder
 let mdnsRun = 0; // counts restarts: timers of an old run do nothing
@@ -581,12 +587,28 @@ function lanAddresses() {
   return out;
 }
 
+// Records with TTL 0 ("goodbye"): devices forget the name and the service at once.
+function goodbye(host) {
+  const label = host.replace(/\.local$/, '');
+  return [
+    ...lanAddresses().map((a) => ({ name: host, type: 'A', ttl: 0, data: a.address })),
+    { name: SERVICE, type: 'PTR', ttl: 0, data: `VibeLife (${label}).${SERVICE}` },
+  ];
+}
+
+// Before the process ends: say goodbye, so Android TV removes this server from its list.
+function mdnsGoodbye(done) {
+  if (!mdns || !mdnsHost) return done();
+  const t = setTimeout(done, 300);
+  mdns.respond({ answers: goodbye(mdnsHost) }, () => { clearTimeout(t); done(); });
+}
+
 // Stops the responder (saying goodbye for the claimed name) and starts it with the configured name.
 function restartMdns() {
   const run = ++mdnsRun;
   if (mdns) {
     const old = mdns;
-    if (mdnsHost) old.respond({ answers: lanAddresses().map((a) => ({ name: mdnsHost, type: 'A', ttl: 0, data: a.address })) }, () => old.destroy());
+    if (mdnsHost) old.respond({ answers: goodbye(mdnsHost) }, () => old.destroy());
     else old.destroy();
     mdns = null;
   }
@@ -613,6 +635,13 @@ function restartMdns() {
     const near = list.filter((a) => a.netmask && from && (ipv4ToInt(a.address) & ipv4ToInt(a.netmask)) === (ipv4ToInt(from) & ipv4ToInt(a.netmask)));
     return (near.length ? near : list).map((a) => ({ name: host, type: 'A', ttl: 120, flush: true, data: a.address }));
   };
+  // DNS-SD: the instance "VibeLife (vibelife)._vibelife._tcp.local" points to host and port.
+  const instance = () => `VibeLife (${host.replace(/\.local$/, '')}).${SERVICE}`;
+  const ptr = (ttl = 4500) => ({ name: SERVICE, type: 'PTR', ttl, data: instance() });
+  const srvTxt = (ttl = 120) => [
+    { name: instance(), type: 'SRV', ttl, flush: true, data: { port: PORT, target: host, priority: 0, weight: 0 } },
+    { name: instance(), type: 'TXT', ttl: ttl * 37, flush: true, data: [`version=${VERSION}`, 'path=/dash'] },
+  ];
   own.on('error', (e) => {
     console.log(`  Local name (mDNS):     not available (${e.code || e.message})`);
     try { own.destroy(); } catch {}
@@ -632,6 +661,7 @@ function restartMdns() {
     if (!other) return;
     if (Date.now() - claimedAt < MDNS_YIELD_MS) {
       console.log(`  Local name (mDNS):     ${host} is also used by ${other.data}, trying the next name`);
+      own.respond({ answers: goodbye(host).filter((r) => r.type === 'PTR') }); // our service entry only
       mdnsHost = null;
       broadcast();
       n++;
@@ -644,13 +674,22 @@ function restartMdns() {
   const warned = new Set();
   own.on('query', (q, rinfo) => {
     if (run !== mdnsRun || !mdnsHost) return;
-    const asked = (q.questions || []).some((x) => String(x.name).toLowerCase() === mdnsHost && (x.type === 'A' || x.type === 'ANY'));
-    if (!asked) return;
-    const answers = answersFor(rinfo.address);
+    const addr = answersFor(rinfo.address);
+    if (!addr.length) return;
+    const answers = [];
+    const additionals = [];
+    const lc = (x) => String(x.name).toLowerCase();
+    const is = (x, ...types) => types.includes(x.type) || x.type === 'ANY';
+    for (const x of q.questions || []) {
+      if (lc(x) === mdnsHost && is(x, 'A')) answers.push(...addr);
+      else if (lc(x) === SERVICE.toLowerCase() && is(x, 'PTR')) { answers.push(ptr()); additionals.push(...srvTxt(), ...addr); }
+      else if (lc(x) === instance().toLowerCase() && is(x, 'SRV', 'TXT')) { answers.push(...srvTxt()); additionals.push(...addr); }
+      else if (lc(x) === SERVICES && is(x, 'PTR')) answers.push({ name: SERVICES, type: 'PTR', ttl: 4500, data: SERVICE });
+    }
     if (!answers.length) return;
     // Port 5353: answer to everyone (multicast); other ports are simple resolvers that want a direct reply.
-    if (rinfo.port === 5353) own.respond({ answers });
-    else own.respond({ id: q.id, questions: q.questions, answers }, { port: rinfo.port, address: rinfo.address });
+    if (rinfo.port === 5353) own.respond({ answers, additionals });
+    else own.respond({ id: q.id, questions: q.questions, answers, additionals }, { port: rinfo.port, address: rinfo.address });
   });
   // Ask for the name three times, 250 ms apart (one lost packet must not hide another server); if
   // nobody else answers, it is ours.
@@ -679,7 +718,7 @@ function restartMdns() {
         }, ms).unref();
       }
       const answers = answersFor(null);
-      if (answers.length) own.respond({ answers }); // announce
+      if (answers.length) own.respond({ answers: [...answers, ptr(), ...srvTxt()] }); // announce
       console.log(`  Local name (mDNS):     http://${mdnsHost}${PORT === 80 ? '' : ':' + PORT}/`);
       broadcast(); // consoles show the new address
     }, 1000).unref();
@@ -1456,9 +1495,9 @@ if (require.main === module) {
     process.on(sig, () => {
       flushSave();
       console.log('VibeLife stopped.');
-      process.exit(0);
+      mdnsGoodbye(() => process.exit(0));
     });
   }
 }
 
-module.exports = { flushSave };
+module.exports = { flushSave, mdnsGoodbye };

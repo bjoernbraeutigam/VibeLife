@@ -127,3 +127,38 @@ test('the other device\'s answers to the probe get lost: the server notices late
     await srv.stop();
   }
 });
+
+// Like Android's NsdManager: browse for _vibelife._tcp and collect what comes back.
+function browse(service = '_vibelife._tcp.local') {
+  const mdns = require('multicast-dns')();
+  const records = [];
+  mdns.on('response', (r) => records.push(...(r.answers || []), ...(r.additionals || [])));
+  const ask = () => mdns.query({ questions: [{ name: service, type: 'PTR' }] });
+  ask();
+  const again = setInterval(ask, 500);
+  return { records, stop: () => { clearInterval(again); mdns.destroy(); } };
+}
+
+test('the server announces the service _vibelife._tcp with port, version and its address', async () => {
+  const name = 'vltest-' + crypto.randomBytes(3).toString('hex');
+  const srv = await startServer({ env: { MDNS_NAME: name } });
+  const b = browse();
+  try {
+    await waitFor(() => srv.log().includes(`${name}.local`), 5000);
+    const instance = `VibeLife (${name})._vibelife._tcp.local`;
+    await waitFor(() => b.records.some((r) => r.type === 'SRV' && r.name === instance), 5000);
+    const srvRec = b.records.find((r) => r.type === 'SRV' && r.name === instance);
+    assert.equal(srvRec.data.port, srv.port);
+    assert.equal(srvRec.data.target, `${name}.local`);
+    const txt = b.records.find((r) => r.type === 'TXT' && r.name === instance);
+    assert.ok(txt.data.map(String).includes(`version=${require('../package.json').version}`));
+    assert.ok(b.records.some((r) => r.type === 'PTR' && r.data === instance));
+    assert.ok(b.records.some((r) => r.type === 'A' && r.name === `${name}.local`));
+
+    const health = await (await fetch(srv.url + '/healthz')).json();
+    assert.deepEqual(health, { ok: true, app: 'vibelife', version: require('../package.json').version, name: `${name}.local` });
+  } finally {
+    b.stop();
+    await srv.stop();
+  }
+});
