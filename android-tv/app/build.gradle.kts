@@ -12,6 +12,9 @@ val (major, minor, patch) = appVersion.split(".").map { it.takeWhile(Char::isDig
 android {
     namespace = "io.github.braeubjoern.vibelife.tv"
     compileSdk = 36
+    buildFeatures {
+        buildConfig = true // VERSION_NAME for the user agent
+    }
 
     defaultConfig {
         applicationId = "io.github.braeubjoern.vibelife.tv"

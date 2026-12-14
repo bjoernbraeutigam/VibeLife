@@ -206,7 +206,7 @@ final class Discovery {
                     String url = "http://" + prefix + i + ":" + port;
                     ExecutorService p = pool;
                     if (p == null || p.isShutdown()) return;
-                    p.execute(() -> check(url, true, 400));
+                    p.execute(() -> check(url, true, 800));
                 }
             }
         }

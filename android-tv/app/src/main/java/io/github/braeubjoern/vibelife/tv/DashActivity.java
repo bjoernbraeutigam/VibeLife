@@ -56,6 +56,8 @@ public class DashActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // Tells the dashboard it runs in the TV app, which is full screen already: it hides its fullscreen button.
+        s.setUserAgentString(s.getUserAgentString() + " VibeLifeTV/" + BuildConfig.VERSION_NAME);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -67,6 +69,8 @@ public class DashActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 notice.setVisibility(View.GONE);
+                // Servers before 0.2.7 do not look at the user agent yet: hide their fullscreen button here.
+                view.evaluateJavascript("(function(){var b=document.getElementById('fsBtn');if(b)b.style.display='none';})()", null);
             }
 
             @Override

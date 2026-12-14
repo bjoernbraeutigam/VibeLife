@@ -462,6 +462,8 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
   };
+  // The Android TV app shows the dashboard full screen anyway (it adds VibeLifeTV/<version> to its user agent).
+  if (/\bVibeLifeTV\//.test(navigator.userAgent)) $('fsBtn').style.display = 'none';
   if (MODE === 'dash') {
     // Hide the mouse pointer and the fullscreen button when nobody is touching the dashboard.
     let idleTimer;

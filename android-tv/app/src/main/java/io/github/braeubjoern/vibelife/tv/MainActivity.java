@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
 
         // Name in large letters, address and version below.
-        String title = s.name != null ? s.name.replaceFirst("\\.local$", "") : s.address();
+        String title = s.name != null ? s.name.replaceFirst("\\.local$", "") : getString(R.string.app_name);
         SpannableStringBuilder text = new SpannableStringBuilder(title);
         text.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new RelativeSizeSpan(1.25f), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

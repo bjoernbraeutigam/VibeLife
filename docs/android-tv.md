@@ -46,6 +46,7 @@ Updating works the same way; `-r` keeps the app's settings.
   connected to the TV. Hold ⌫ to clear the address, **Back** closes the entry.
 - The last server is remembered and opened directly next time, as long as it answers.
 - **Back** on the remote returns from the dashboard to the server list.
+- The dashboard has no fullscreen button in the app: it is full screen already.
 - If the connection drops the app keeps retrying every few seconds.
 
 ## How servers are found
