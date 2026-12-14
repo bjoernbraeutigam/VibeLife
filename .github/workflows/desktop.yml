@@ -184,6 +184,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # The APK contains the server (server on this TV): staged with npm, like the desktop app.
+      # Gradle downloads nodejs-mobile and installs the NDK and CMake by itself.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
       - name: Build the APK
         env:
           # Release signing key (repository secrets). A release needs it: the debug key in the

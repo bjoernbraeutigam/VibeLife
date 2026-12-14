@@ -1,7 +1,8 @@
 # Android TV app
 
-A small app for Android TV boxes and TVs (Android 7 and later) that finds VibeLife servers
-in the network and shows the **dashboard** full screen. Players keep using their phones as usual.
+An app for Android TV boxes and TVs (Android 7 and later, ARM) that finds VibeLife servers in the
+network and shows the **dashboard** full screen. It can also **run the server itself**, so no
+computer is needed. Players keep using their phones as usual.
 
 > [!WARNING]
 > **Only tested locally on my own TV & Network**
@@ -51,6 +52,21 @@ Updating works the same way; `-r` keeps the app's settings.
   addresses and links are plain text: the TV only shows the dashboard.
 - If the connection drops the app keeps retrying every few seconds.
 
+## Server on this TV
+
+**Start server on this TV** runs VibeLife on the TV itself (the same server as on a computer, in an
+embedded Node.js) and opens its dashboard. Phones join via the QR code as usual.
+
+- **First PIN:** it can only be set on the server's own device. Open **Game master console on this
+  TV**, set the PIN with the TV keyboard; after that the console works from any phone (`/admin`).
+- The server is remembered like any other: the next start of the app starts it again.
+  **Stop server on this TV** stops it (the game is saved).
+- It runs as a foreground service with a notification and keeps Wi-Fi awake while it runs. Some TVs
+  still cut the network in standby: then the server is away until the TV is on again.
+- Port 3000; `vibelife.local` works as on a computer ([Setup](setup.md#local-name-vibelifelocal)).
+- Game state, PIN and log are in the app's own storage. Uninstalling the app deletes them.
+- The first start after installing or updating unpacks the server and takes a little longer.
+
 ## How servers are found
 
 1. **Service announcement:** servers announce themselves as `_vibelife._tcp` (DNS-SD over mDNS).
@@ -64,7 +80,8 @@ A server on another port or in another subnet can always be entered by hand.
 
 ## Build
 
-Needs JDK 17+ and the Android SDK (`ANDROID_HOME`), with platform 36 and build tools.
+Needs JDK 17+, Node.js 20+ with npm, and the Android SDK (`ANDROID_HOME`) with platform 36 and build
+tools; Gradle installs the NDK and CMake.
 
 ```bash
 cd android-tv
@@ -72,6 +89,12 @@ cd android-tv
 ```
 
 The APK is in `app/build/outputs/apk/release/`. Version name and code come from `package.json`.
+
+The build also packs the server: it downloads [nodejs-mobile](https://github.com/nodejs-mobile/nodejs-mobile)
+(Node.js for Android, checked against a SHA-256 in `app/build.gradle.kts`), builds the bridge in
+`app/src/main/cpp/`, and stages `server.js`, `public/`, `gamemodes/` and the used dependency files
+(`scripts/stage-server.mjs`) into `assets/server.zip`. The APK holds Node.js for 64- and 32-bit ARM
+(about 33 MB); `-Pvibelife.emulator` adds x86_64 for the emulator.
 
 **Signing:** released APKs are signed with a private release key from the repository secrets.
 Android only installs an update signed with the same key as the installed app.

@@ -274,19 +274,23 @@ final class Discovery {
         }
     }
 
-    /** "192.168.178." for the TV's own IPv4 network, or null. */
-    static String ownPrefix(Context context) {
+    /** The TV's own IPv4 address in the network, e.g. "192.168.178.31", or null. */
+    static String ownAddress(Context context) {
         ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         Network network = cm == null ? null : cm.getActiveNetwork();
         LinkProperties lp = network == null ? null : cm.getLinkProperties(network);
         if (lp == null) return null;
         for (LinkAddress la : lp.getLinkAddresses()) {
             InetAddress a = la.getAddress();
-            if (!(a instanceof Inet4Address) || a.isLoopbackAddress()) continue;
-            byte[] b = a.getAddress();
-            return (b[0] & 0xff) + "." + (b[1] & 0xff) + "." + (b[2] & 0xff) + ".";
+            if (a instanceof Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();
         }
         return null;
+    }
+
+    /** "192.168.178." for the TV's own IPv4 network, or null. */
+    static String ownPrefix(Context context) {
+        String own = ownAddress(context);
+        return own == null ? null : own.substring(0, own.lastIndexOf('.') + 1);
     }
 
     private static String read(InputStream in) throws java.io.IOException {

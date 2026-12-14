@@ -7,6 +7,7 @@
     ['fonts', 'about.groupFonts'],
     ['css', 'about.groupCss'],
     ['desktop', 'about.groupDesktop'],
+    ['android', 'about.groupAndroid'],
   ];
 
   // Only same-site pages may be the target of "Back" (no open redirect).

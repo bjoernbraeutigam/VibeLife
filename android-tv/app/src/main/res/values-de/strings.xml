@@ -20,4 +20,13 @@
     <string name="back_hint">Zurück: anderen Server wählen</string>
     <string name="entry_hint">OK öffnet die Tastatur. Ohne Port wird 3000 verwendet, z. B. 192.168.178.20 oder vibelife.local:3000. Zurück: schließen.</string>
     <string name="reload">Neu laden</string>
+    <string name="server_start">Server auf diesem Fernseher starten</string>
+    <string name="server_stop">Server auf diesem Fernseher beenden</string>
+    <string name="server_console">Spielleitung auf diesem Fernseher</string>
+    <string name="server_starting">Server auf diesem Fernseher startet …</string>
+    <string name="server_failed">Der Server auf diesem Fernseher ist nicht gestartet. Fernseher oder App neu starten und erneut versuchen.</string>
+    <string name="server_channel">VibeLife-Server</string>
+    <string name="server_running">VibeLife-Server läuft</string>
+    <string name="server_running_text">Handys im Netzwerk können beitreten. Zum Beenden VibeLife öffnen.</string>
+    <string name="server_hint">Startet VibeLife auf diesem Fernseher: Handys treten über den QR-Code bei. Die PIN einmal in der Spielleitung auf diesem Fernseher festlegen.</string>
 </resources>

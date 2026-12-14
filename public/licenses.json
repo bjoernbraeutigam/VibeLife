@@ -642,6 +642,13 @@
    "license": "MIT; includes JavaScriptCore/WebKit (LGPL-2.1) and other libraries",
    "url": "https://bun.sh/docs/project/licensing",
    "group": "desktop"
+  },
+  {
+   "name": "nodejs-mobile (Node.js)",
+   "version": "18.20.4",
+   "license": "MIT; includes V8, OpenSSL, ICU and other libraries (see text)",
+   "url": "https://github.com/nodejs-mobile/nodejs-mobile",
+   "group": "android"
   }
  ]
 }

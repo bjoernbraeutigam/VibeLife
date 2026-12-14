@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- VibeLife for Android TV: finds VibeLife servers in the home network and shows the dashboard. -->
+<!-- VibeLife for Android TV: finds VibeLife servers in the home network and shows the dashboard.
+     It can also run the server itself (ServerService). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -7,6 +8,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Server on this TV: runs as a foreground service, keeps Wi-Fi and CPU awake while it runs. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- A TV app, but it also runs on tablets and phones. -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -41,5 +46,17 @@
             android:name=".DashActivity"
             android:exported="false"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize" />
+
+        <!-- The VibeLife server in the embedded Node.js, in a process of its own (Node.js starts
+             once per process). -->
+        <service
+            android:name=".ServerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":server">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local game server: phones in the home network connect to it while a game runs" />
+        </service>
     </application>
 </manifest>

@@ -3,7 +3,7 @@
 //   public/licenses.txt   VibeLife's own license and the full license text of every component
 // Sources: the dependency packages VibeLife uses at runtime (runtime-files.mjs; exactly what server,
 // desktop app and container ship), the compiled Tailwind CSS, and licenses/*.txt for the desktop
-// runtime (Electrobun, Bun).
+// runtime (Electrobun, Bun) and the Node.js runtime of the Android TV app (nodejs-mobile).
 // Run after changing dependencies: npm run licenses (a test checks that the files are up to date).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -47,7 +47,13 @@ const desktop = [
   { name: 'Bun', version: `(with Electrobun ${electrobun})`, license: 'MIT; includes JavaScriptCore/WebKit (LGPL-2.1) and other libraries', url: 'https://bun.sh/docs/project/licensing', text: read('licenses/bun.txt').trim(), group: 'desktop' },
 ];
 
-const all = [...npm, tailwind, ...desktop];
+// Android TV app only (server on the TV): the embedded Node.js, version from app/build.gradle.kts.
+const nodeMobile = /nodeMobileVersion = "([^"]+)"/.exec(read('android-tv/app/build.gradle.kts'))[1];
+const android = [
+  { name: 'nodejs-mobile (Node.js)', version: nodeMobile, license: 'MIT; includes V8, OpenSSL, ICU and other libraries (see text)', url: 'https://github.com/nodejs-mobile/nodejs-mobile', text: read('licenses/nodejs-mobile.txt').trim(), group: 'android' },
+];
+
+const all = [...npm, tailwind, ...desktop, ...android];
 const json = {
   app: { name: 'VibeLife', version: pkg.version, license: pkg.license, source: repoUrl(pkg).replace(/#readme$/, '') },
   components: all.map(({ text, ...c }) => c),
