@@ -19,9 +19,13 @@
     <!-- Also for TVs on a network cable only. -->
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
-    <!-- usesCleartextTraffic: VibeLife servers in the home network speak plain http. -->
+    <!-- usesCleartextTraffic: VibeLife servers in the home network speak plain http.
+         allowNativeHeapPointerTagging off: the embedded Node.js (V8) does not cope with tagged heap
+         pointers on 64-bit ARM (Android 11+), as nodejs-mobile recommends. -->
     <application
         android:allowBackup="false"
+        android:allowNativeHeapPointerTagging="false"
+        tools:targetApi="30"
         tools:ignore="DataExtractionRules"
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
