@@ -59,6 +59,10 @@ public class DashActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        // The page comes from the network only: no access to files or content providers of the TV
+        // (allowed by default before Android 11).
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
         // Tells the dashboard it runs in the TV app, which is full screen already: it hides its fullscreen button.
         s.setUserAgentString(s.getUserAgentString() + " VibeLifeTV/" + BuildConfig.VERSION_NAME);
         web.setWebViewClient(new WebViewClient() {

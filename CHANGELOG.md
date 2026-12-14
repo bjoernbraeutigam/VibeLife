@@ -2,6 +2,11 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- **Security:** the server only answers to addresses of the local network (IP addresses, `.local`, router names …), so web pages on the internet cannot reach it through a visitor's browser (DNS rebinding). Own names: `ALLOWED_HOSTS`.
+- **Android TV app:** the dashboard view has no access to files on the TV.
+
 ## 0.2.8
 
 - **Android TV app:** release APKs are signed with a private release key. Coming from 0.2.7, uninstall the app once before installing.

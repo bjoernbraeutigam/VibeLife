@@ -29,6 +29,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `PORT` | `3000` | Server port |
 | `ADMIN_PIN` | – | Fixed admin PIN |
 | `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong, or behind a reverse proxy) |
+| `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
@@ -127,6 +128,12 @@ their files again past the browser cache and reload once. Pages, scripts and sty
 VibeLife is meant for a trusted local network. Anyone who can reach the server can join as a player
 before the start; game master actions need the PIN. Built-in protection:
 
+- Only addresses of the local network are answered: IP addresses, `localhost`, names without a dot
+  (e.g. `vibelife` from the router), names ending in `.local`, `.lan`, `.home`, `.home.arpa`,
+  `.internal`, `.localdomain` or `.fritz.box`, the computer's own name, `PUBLIC_URL` and
+  `ALLOWED_HOSTS`. Other names get `403`: a web page on the internet that points its own domain at
+  the server (DNS rebinding) cannot reach it through a visitor's browser. The server output names
+  each refused address once.
 - PIN attempts are rate-limited per address (see above).
 - Sockets are only accepted from the app's own origin (or `PUBLIC_URL`), so other web pages cannot
   connect through a visitor's browser.
