@@ -45,7 +45,8 @@ Updating works the same way; `-r` keeps the app's settings.
   **Back** closes the keyboard, a second **Back** the entry.
 - The last server is remembered and opened directly next time, as long as it answers.
 - **Back** on the remote returns from the dashboard to the server list.
-- **↻** top right reloads the dashboard; it is always selected, so **OK** on the remote is enough.
+- **↻** in the dashboard's top bar reloads it; it is always selected, so **OK** on the remote is enough.
+  (Servers before 0.2.7 do not have it; the app then shows its own one top right.)
 - The dashboard has no fullscreen button in the app (it is full screen already), and its
   addresses and links are plain text: the TV only shows the dashboard.
 - If the connection drops the app keeps retrying every few seconds.

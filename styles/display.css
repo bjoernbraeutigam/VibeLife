@@ -45,6 +45,8 @@
   [data-turn-timer].over { color: var(--color-blood-400) !important; animation: blink 1s steps(2) infinite; }
   .status { @apply flex-1 text-blood-300; }
   .icon-btn { @apply px-3 py-1.5 text-[0.82rem]; }
+  .reload-btn { @apply px-2.5 text-[1.05rem] leading-none; }
+  .reload-btn:focus { outline: 2px solid var(--color-gold-300); outline-offset: 2px; }
 
   main { @apply flex min-h-0 flex-1; }
 

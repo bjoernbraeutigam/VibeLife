@@ -465,8 +465,15 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
   };
-  // The Android TV app shows the dashboard full screen anyway.
-  if (TV_APP) $('fsBtn').style.display = 'none';
+  // The Android TV app shows the dashboard full screen anyway; instead it gets a reload button,
+  // which keeps the focus (nothing else to select on the TV), so OK on the remote reloads.
+  if (TV_APP) {
+    $('fsBtn').style.display = 'none';
+    const reload = $('reloadBtn');
+    reload.classList.remove('hidden');
+    reload.onclick = () => location.reload();
+    reload.focus();
+  }
   if (MODE === 'dash') {
     // Hide the mouse pointer and the fullscreen button when nobody is touching the dashboard.
     let idleTimer;
