@@ -28,7 +28,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 |----------|---------|---------|
 | `PORT` | `3000` | Server port |
 | `ADMIN_PIN` | – | Fixed admin PIN |
-| `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong, or behind a reverse proxy) |
+| `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong) |
 | `STATE_FILE` | `data/state.json` | Game state |
 | `PIN_FILE` | `admin.json` next to `STATE_FILE` | PIN hash |
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
@@ -37,6 +37,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 
 ## Network
 
+VibeLife should only run in a local network; see [Security](#security).
 Server, TV and phones must be on the same network (not a guest Wi-Fi). The QR code uses the address
 of the network interface with the default route; VM bridges, Docker and VPN interfaces are skipped.
 
@@ -112,7 +113,6 @@ the bottom) shows the last 200 KB of the current file.
 - At 5 MB the file is renamed to `vibelife.1.log` (older ones move up); at most 10 files
   (`vibelife.log` … `vibelife.9.log`), so the log never takes more than 50 MB. The oldest file is deleted.
 - Files are owner-only. They contain IP addresses and player names: personal data, keep them local.
-- Behind a reverse proxy the peer is the proxy; the `X-Forwarded-For` header is shown as `(fwd …)`.
 
 After a restart with saved players, the console asks: **restore last session** (everyone back in
 their seat) or **start new session** (players join again). Settings are kept either way.
@@ -124,18 +124,19 @@ their files again past the browser cache and reload once. Pages, scripts and sty
 
 ## Security
 
-VibeLife is meant for a trusted local network. Anyone who can reach the server can join as a player
-before the start; game master actions need the PIN. Built-in protection:
+**VibeLife should only run in a local network** that you trust (at home, at the club). Do not make it
+reachable from the internet: no port forwarding on the router, no reverse proxy, no public server.
+It has no HTTPS, and anyone who can reach the server can join as a player before the start; game
+master actions need the PIN. Built-in protection against mistakes and misbehaving devices in the
+local network:
 
 - PIN attempts are rate-limited per address (see above).
 - Sockets are only accepted from the app's own origin (or `PUBLIC_URL`), so other web pages cannot
   connect through a visitor's browser.
-- The first PIN can only be set with a local address and a `localhost` Host header, never through a
-  reverse proxy.
+- The first PIN can only be set on the server itself (local address and `localhost` Host header).
 - Content Security Policy (scripts only from the app), `nosniff`, framing only by the app itself.
 - Max. 20 socket events per second per connection, messages up to 64 KB; invalid input is rejected
   without stopping the server.
 
-There is no HTTPS. Do not expose the server to the internet without a reverse proxy with TLS, and set
-`ADMIN_PIN` there (the PIN setup is not possible through a proxy). The proxy must pass the `Host`
-header unchanged or `PUBLIC_URL` must be set, otherwise sockets are refused.
+Keep the network itself trusted, too: no guest Wi-Fi shared with strangers, and a PIN that is not
+easy to guess.

@@ -20,7 +20,7 @@ services:
       # Pflicht: Im Container lässt sich die PIN nicht in der Konsole festlegen.
       ADMIN_PIN: ${ADMIN_PIN:?ADMIN_PIN fehlt – in .env eintragen}
       # Adresse für QR-Codes und Links, falls die automatisch erkannte nicht passt
-      # (z. B. hinter einem Reverse-Proxy oder mit anderem Port):
+      # (z. B. mit anderem Port):
       # PUBLIC_URL: "http://192.168.178.10:3000"
       # Lokaler Name http://vibelife.local:3000: nur mit Host-Netzwerk (Linux) – ports: durch
       # network_mode: host ersetzen und MDNS_NAME: vibelife setzen (siehe docs/container.md).

@@ -84,8 +84,8 @@ only) adds a player, installs the app and switches to full screen.
 **Install as app**: works best for a shared phone, since the app runs in full screen.
 - iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
 - Android (Chrome): **📲 Install as app**, or browser menu ⋮ → **Install app**. Over a plain http
-  address Chrome only adds a shortcut that opens in the browser; a full-screen app needs https (see
-  `PUBLIC_URL` and reverse proxy in [setup.md](setup.md)). Until then **⛶ Full screen** helps.
+  address Chrome only adds a shortcut that opens in the browser; a full-screen app would need https,
+  which VibeLife does not have in the local network. **⛶ Full screen** helps instead.
 
 ## Dashboard (`/dash`)
 
