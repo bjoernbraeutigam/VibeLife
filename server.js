@@ -28,6 +28,9 @@ const PORT = Number(process.env.PORT) || 3000;
 const ENV_PIN = process.env.ADMIN_PIN ? String(process.env.ADMIN_PIN) : null;
 const MIN_PIN = 4;
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
+// Extra names the server may be reached by (besides IP addresses, localhost, names without a dot
+// and the local network endings, see hostAllowed): "game.example.net,.myhome" (".x" = any name ending in .x).
+const ALLOWED_HOSTS = String(process.env.ALLOWED_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 // Set by the Dockerfile: the container's own network address is useless for phones.
 const IN_CONTAINER = /^(1|true|yes)$/i.test(process.env.VIBELIFE_CONTAINER || '');
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'data', 'state.json');
@@ -496,6 +499,38 @@ const app = express();
 app.disable('x-powered-by');
 const server = http.createServer(app);
 
+// Only names of the local network: a web page on the internet that points its own domain at the
+// server's address (DNS rebinding) sends that domain in Host and is refused. Allowed are IP
+// addresses, localhost, names without a dot (router DNS), names ending in a local network domain,
+// this computer's name, PUBLIC_URL and ALLOWED_HOSTS. No Host header (old non-browser clients): allowed.
+const LOCAL_SUFFIXES = ['.local', '.lan', '.home', '.home.arpa', '.internal', '.localdomain', '.fritz.box'];
+function hostAllowed(hostHeader) {
+  if (!hostHeader) return true;
+  let host;
+  try {
+    host = new URL(`http://${hostHeader}`).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return false;
+  }
+  if (host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return true; // IPv6 / IPv4 address
+  if (host === 'localhost' || !host.includes('.')) return true;
+  if (LOCAL_SUFFIXES.some((s) => host.endsWith(s))) return true;
+  if (host === os.hostname().toLowerCase()) return true;
+  if (PUBLIC_URL) {
+    try {
+      if (host === new URL(PUBLIC_URL).hostname.toLowerCase()) return true;
+    } catch {}
+  }
+  return ALLOWED_HOSTS.some((a) => (a.startsWith('.') ? host.endsWith(a) : host === a));
+}
+const refusedHosts = new Set(); // log each refused name once
+function refuseHost(host) {
+  if (refusedHosts.size < 100 && !refusedHosts.has(host)) {
+    refusedHosts.add(host);
+    console.warn(`Refused a request for the address "${String(host).slice(0, 100)}": not a name of the local network. Own names: ALLOWED_HOSTS (docs/setup.md).`);
+  }
+}
+
 // Same origin only: other web pages must not open a socket to the game (cross-site WebSocket).
 // Requests without Origin (non-browser clients) are allowed; they cannot act for a user's browser.
 function sameOrigin(req) {
@@ -510,7 +545,19 @@ function sameOrigin(req) {
 }
 const io = new Server(server, {
   maxHttpBufferSize: 64 * 1024, // the largest message is a few hundred bytes
-  allowRequest: (req, cb) => cb(null, sameOrigin(req)),
+  allowRequest: (req, cb) => {
+    if (!hostAllowed(req.headers.host)) {
+      refuseHost(req.headers.host);
+      return cb(null, false);
+    }
+    cb(null, sameOrigin(req));
+  },
+});
+
+app.use((req, res, next) => {
+  if (hostAllowed(req.headers.host)) return next();
+  refuseHost(req.headers.host);
+  res.status(403).type('text/plain').send('VibeLife only answers to addresses of the local network (see ALLOWED_HOSTS in docs/setup.md).');
 });
 
 // Security headers. Scripts only from the app itself; inline styles are needed (colours are set

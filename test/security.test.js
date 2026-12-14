@@ -37,20 +37,55 @@ test('pages answer with security headers', async () => {
   assert.equal((await fetch(srv.url + '/fonts/../../server.js')).status, 404);
 });
 
+// fetch() does not allow setting Host, so plain http.
+const getWithHost = (host, p = '/api/join-info') => new Promise((resolve, reject) => {
+  require('http').get({ port: srv.port, path: p, headers: { host } }, (res) => {
+    let body = '';
+    res.on('data', (d) => { body += d; });
+    res.on('end', () => resolve({ status: res.statusCode, body }));
+  }).on('error', reject);
+});
+
 test('join info: QR code for /play, a forged Host header is not used', async () => {
-  // fetch() does not allow setting Host, so plain http.
-  const get = (host) => new Promise((resolve, reject) => {
-    require('http').get({ port: srv.port, path: '/api/join-info', headers: { host } }, (res) => {
-      let body = '';
-      res.on('data', (d) => { body += d; });
-      res.on('end', () => resolve(JSON.parse(body)));
-    }).on('error', reject);
-  });
-  const j = await get('192.0.2.7:8080');
+  const r = await getWithHost('192.0.2.7:8080');
+  const j = JSON.parse(r.body);
   assert.equal(j.url, 'http://192.0.2.7:8080/play');
   assert.match(j.svg, /^<svg/);
-  const bad = await get('evil.example"><script>');
-  assert.doesNotMatch(bad.url, /evil|script/);
+  const bad = await getWithHost('evil.example"><script>');
+  assert.equal(bad.status, 403);
+  assert.doesNotMatch(bad.body, /evil|script/);
+});
+
+test('DNS rebinding: only names of the local network are answered', async () => {
+  for (const host of ['localhost:1', '127.0.0.1:1', '[::1]:1', '192.168.178.20:3000', 'vibelife.local:3000',
+    'vibelife.fritz.box', 'vibelife:3000', 'nas.lan', 'pi.home.arpa']) {
+    assert.equal((await getWithHost(host, '/healthz')).status, 200, host);
+  }
+  for (const host of ['evil.example:3000', 'vibelife.local.evil.com', '192.168.1.5.nip.io', 'localhost.evil.com']) {
+    assert.equal((await getWithHost(host, '/healthz')).status, 403, host);
+  }
+  // A page whose own domain points at the server: Origin and Host match, the socket is still refused.
+  const rebound = io(srv.url, { transports: ['websocket'], forceNew: true, reconnection: false,
+    extraHeaders: { host: `evil.example:${srv.port}`, origin: `http://evil.example:${srv.port}` } });
+  await new Promise((resolve, reject) => {
+    rebound.once('connect', () => reject(new Error('rebound page connected')));
+    rebound.once('connect_error', resolve);
+  });
+  rebound.close();
+});
+
+test('ALLOWED_HOSTS adds own names', async () => {
+  const own = await startServer({ env: { ALLOWED_HOSTS: 'game.example.net, .myhome' } });
+  try {
+    const get = (host) => new Promise((resolve, reject) => {
+      require('http').get({ port: own.port, path: '/healthz', headers: { host } }, (res) => { res.resume(); resolve(res.statusCode); }).on('error', reject);
+    });
+    assert.equal(await get('game.example.net'), 200);
+    assert.equal(await get('tv.myhome:3000'), 200);
+    assert.equal(await get('other.example.net'), 403);
+  } finally {
+    await own.stop();
+  }
 });
 
 test('other web pages cannot open a socket', async () => {
@@ -89,9 +124,17 @@ test('PIN guessing is locked out after 5 attempts', async () => {
 test('first PIN: only from this computer, stored hashed with private file rights', async () => {
   const own = await startServer({ env: { ADMIN_PIN: '' } });
   try {
-    const remote = await own.connect({ extraHeaders: { host: 'evil.example' } });
+    // A foreign domain (DNS rebinding) cannot even connect; a local name other than localhost may
+    // connect, but is not "this computer".
+    const rebound = io(own.url, { transports: ['websocket'], forceNew: true, reconnection: false, extraHeaders: { host: 'evil.example' } });
+    await new Promise((resolve, reject) => {
+      rebound.once('connect', () => reject(new Error('foreign Host connected')));
+      rebound.once('connect_error', resolve);
+    });
+    rebound.close();
+    const remote = await own.connect({ extraHeaders: { host: 'vibelife.local' } });
     assert.equal(remote.last.pinSetup, true);
-    assert.equal((await call(remote, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'foreign Host (DNS rebinding)');
+    assert.equal((await call(remote, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'not localhost in Host');
     const proxied = await own.connect({ extraHeaders: { 'x-forwarded-for': '192.0.2.1' } });
     assert.equal((await call(proxied, 'admin:setupPin', { pin: '9999' })).error, 'err.pinLocal', 'through a reverse proxy');
     const local = await own.connect();

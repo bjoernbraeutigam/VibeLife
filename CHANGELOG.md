@@ -5,6 +5,8 @@ Release notes are taken from the section of the version being released.
 ## Unreleased
 
 - **Game modes** are JSON files in `gamemodes/`, one per mode (name, starting life, shared life, order). Own modes can be added there or in a folder set with `GAMEMODES_DIR`.
+- **Security:** the server only answers to addresses of the local network (IP addresses, `.local`, router names …), so web pages on the internet cannot reach it through a visitor's browser (DNS rebinding). Own names: `ALLOWED_HOSTS`.
+- **Android TV app:** the dashboard view has no access to files on the TV.
 
 ## 0.2.8
 
