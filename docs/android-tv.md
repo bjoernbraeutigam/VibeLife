@@ -86,18 +86,3 @@ Android only installs an update signed with the same key as the installed app.
 
 Create the key once, on your own computer (`keytool` comes with Java), and keep the file and the
 password safe: without them no update can be shipped any more.
-
-```bash
-keytool -genkeypair -v -keystore vibelife-release.keystore -alias vibelife -keyalg RSA -keysize 4096 -validity 10000
-```
-
-```bash
-base64 -i vibelife-release.keystore | gh secret set VIBELIFE_KEYSTORE_BASE64 --repo braeubjoern/VibeLife
-gh secret set VIBELIFE_KEYSTORE_PASSWORD --repo braeubjoern/VibeLife
-gh secret set VIBELIFE_KEY_ALIAS --repo braeubjoern/VibeLife --body vibelife
-```
-
-Version 0.2.7 was still signed with the debug key. Going from it to a version signed with the
-release key means uninstalling the app on the TV once (`adb uninstall io.github.braeubjoern.vibelife.tv`).
-
-The release workflow (`desktop.yml`) builds the APK together with the desktop packages.
