@@ -34,6 +34,26 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 | `LOG_DIR` | `logs/` next to `STATE_FILE` | Action log |
 | `OPEN_BROWSER` | on | `0` = don't open the console on start |
 | `MDNS_NAME` | `vibelife` (off in a container) | Local name in the network: `http://<name>.local:<port>`; `0` = off. A name set in the console wins. See [Local name](#local-name-vibelifelocal) |
+| `GAMEMODES_DIR` | `gamemodes/` | Folder with the game modes, see [Game modes](#game-modes) |
+
+## Game modes
+
+The formats offered in the console (life total, shared life) are JSON files in `gamemodes/`,
+one per mode, read at start. Change or add a file and restart the server:
+
+```json
+{ "name": "Archenemy", "life": 40, "sharedLife": false, "order": 70 }
+```
+
+- The **file name** is the id (`archenemy.json` → `archenemy`): lowercase letters, digits, `-`.
+  A saved game refers to it, so keep it when you change a mode.
+- `name` and `life` (1–999) are required; `sharedLife` (team mates share one life total) and
+  `order` (position in the list) are optional.
+- A file that is not valid is skipped; the server output says why. "Custom life total" is
+  always offered and needs no file.
+
+To keep your own modes across updates, put them in a folder of your own and set `GAMEMODES_DIR`
+(in a container: mount it, see [container.md](container.md#settings)). Details: `gamemodes/README.md`.
 
 ## Network
 

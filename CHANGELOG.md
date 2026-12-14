@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- **Game modes** are JSON files in `gamemodes/`, one per mode (name, starting life, shared life, order). Own modes can be added there or in a folder set with `GAMEMODES_DIR`.
+
 ## 0.2.8
 
 - **Android TV app:** release APKs are signed with a private release key. Coming from 0.2.7, uninstall the app once before installing.

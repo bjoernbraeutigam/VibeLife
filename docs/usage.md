@@ -20,7 +20,8 @@ the game status and **Phones can't connect?** (network help). Below:
 
 - **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
   Constructed · Limited 20, Two-Headed Giant 30, Two-Headed Giant Commander 60. Typing another
-  **starting life** switches to a custom format.
+  **starting life** switches to a custom format. The list comes from the files in `gamemodes/`
+  ([setup.md](setup.md#game-modes)).
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
 - **Commander damage also reduces life** (default on).
 - **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
