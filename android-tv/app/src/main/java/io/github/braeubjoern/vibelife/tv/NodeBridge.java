@@ -3,6 +3,7 @@ package io.github.braeubjoern.vibelife.tv;
 /** The embedded Node.js runtime (nodejs-mobile) via cpp/node_bridge.cpp. Only in the ":server" process. */
 final class NodeBridge {
     static {
+        System.loadLibrary("c++_shared"); // needed by libnode.so
         System.loadLibrary("node");
         System.loadLibrary("vibelife-node");
     }

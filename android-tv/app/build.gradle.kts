@@ -110,6 +110,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments += "-DLIBNODE_DIR=${libnodeDir.path}"
+                arguments += "-DANDROID_STL=c++_shared" // libnode.so needs libc++_shared.so in the APK
             }
         }
     }
