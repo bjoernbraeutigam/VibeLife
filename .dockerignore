@@ -3,5 +3,6 @@
 !package-lock.json
 !server.js
 !public
+!gamemodes
 !scripts/runtime-files.mjs
 !scripts/prune-deps.mjs

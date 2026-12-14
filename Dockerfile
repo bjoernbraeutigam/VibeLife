@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY server.js ./
 COPY public ./public
+COPY gamemodes ./gamemodes
 COPY scripts/runtime-files.mjs scripts/prune-deps.mjs /tmp/scripts/
 RUN node /tmp/scripts/prune-deps.mjs /app
 
@@ -25,6 +26,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build /app/package.json /app/server.js ./
 COPY --from=build /app/public ./public
+# Game modes: one JSON file each; your own folder can be mounted and set with GAMEMODES_DIR.
+COPY --from=build /app/gamemodes ./gamemodes
 COPY --from=build /app/node_modules ./node_modules
 
 # Game state and PIN hash live in /data (mount a volume there). Runs as the unprivileged node user.
