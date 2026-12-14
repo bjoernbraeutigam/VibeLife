@@ -88,7 +88,7 @@ Without Node.js: the [desktop app](docs/desktop.md) from **Releases**, or a [con
 on a server. For the TV there is an [Android TV app](docs/android-tv.md) that finds the server by itself.
 
 > [!WARNING]
-> **The desktop builds and the Android TV app are untested** on real devices.
+> **The desktop builds are untested** on real devices.
 
 > [!IMPORTANT]
 > **Local network only.** Run VibeLife only in a local network (at home, at the club). Do not make it reachable from the internet: no port forwarding, no reverse proxy, no public server. It has no HTTPS, and players join without an account.
