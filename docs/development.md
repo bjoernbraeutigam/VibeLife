@@ -44,6 +44,7 @@ QR SVG, dashboard URL); `/fonts/…` from `node_modules/@fontsource`; everything
 
 - Socket handlers are wrapped: exceptions are logged and answered with `err.invalid`, the server keeps
   running. Rate limit 20 events/s per socket, `maxHttpBufferSize` 64 KB.
+- Requests and sockets are answered only for local host names (`hostAllowed()`, see [setup.md](setup.md#security)).
 - `allowRequest` accepts sockets only without `Origin` or with the request's own host / `PUBLIC_URL`.
 - `admin:setupPin` requires a loopback address, a `localhost` Host header and no `X-Forwarded-For`.
 - PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address.
@@ -113,9 +114,3 @@ Manual run:
 ```bash
 PORT=3917 STATE_FILE=/tmp/vl/state.json ADMIN_PIN=1234 OPEN_BROWSER=0 npm start
 ```
-
-## Pull requests
-
-The release notes are generated from the titles of the merged pull requests. Give each pull request a
-precise, factual title that names the change, e.g. "Turn timer: pause during the combat phase" – no
-colloquial or vague wording such as "fixes" or "spice up README".
