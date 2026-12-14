@@ -558,6 +558,8 @@ let mdnsHost = null; // e.g. 'vibelife.local' once the name is ours
 let mdns = null; // the running responder
 let mdnsRun = 0; // counts restarts: timers of an old run do nothing
 let mdnsError = null; // why the name is not available (e.g. the port is blocked)
+// A server that finds its new name also answered by another device within this time gives it up.
+const MDNS_YIELD_MS = 15000;
 
 // The configured name: from the console (settings.mdnsName, '' = off) or else MDNS_NAME.
 function localName() {
@@ -602,7 +604,9 @@ function restartMdns() {
   }
   const own = mdns;
   let host = null; // name being probed, then claimed
-  let conflict = false;
+  let n = 1; // vibelife.local, vibelife-2.local …
+  let conflict = null; // address of another device that answers for the name being probed
+  let claimedAt = 0;
   // The address in the asker's own network first; all of them if none matches.
   const answersFor = (from) => {
     const list = lanAddresses();
@@ -616,10 +620,28 @@ function restartMdns() {
   });
   own.on('warning', () => {});
   own.on('response', (res) => {
-    // Someone answers for the name being probed (this server does not answer yet): it is taken.
-    if (run !== mdnsRun || !host || mdnsHost) return;
-    if ((res.answers || []).some((a) => a.type === 'A' && String(a.name).toLowerCase() === host)) conflict = true;
+    if (run !== mdnsRun || !host) return;
+    const theirs = (res.answers || []).filter((a) => a.type === 'A' && String(a.name).toLowerCase() === host);
+    if (!theirs.length) return;
+    // While probing this server does not answer yet: any answer means the name is taken.
+    if (!mdnsHost) { conflict = conflict || theirs[0].data; return; }
+    // Claimed: an answer with another device's address means two servers use the name. The one that
+    // came last (claimed it within the last few seconds, a probe answer was lost) moves on.
+    const mine = new Set(lanAddresses().map((a) => a.address));
+    const other = theirs.find((a) => !mine.has(a.data));
+    if (!other) return;
+    if (Date.now() - claimedAt < MDNS_YIELD_MS) {
+      console.log(`  Local name (mDNS):     ${host} is also used by ${other.data}, trying the next name`);
+      mdnsHost = null;
+      broadcast();
+      n++;
+      probe();
+    } else if (!warned.has(other.data)) {
+      warned.add(other.data);
+      console.log(`  Local name (mDNS):     ${host} is also answered by ${other.data} (that server should use another name)`);
+    }
   });
+  const warned = new Set();
   own.on('query', (q, rinfo) => {
     if (run !== mdnsRun || !mdnsHost) return;
     const asked = (q.questions || []).some((x) => String(x.name).toLowerCase() === mdnsHost && (x.type === 'A' || x.type === 'ANY'));
@@ -630,23 +652,39 @@ function restartMdns() {
     if (rinfo.port === 5353) own.respond({ answers });
     else own.respond({ id: q.id, questions: q.questions, answers }, { port: rinfo.port, address: rinfo.address });
   });
-  // Ask for the name; if nobody else answers within a second, it is ours.
-  const probe = (n) => {
+  // Ask for the name three times, 250 ms apart (one lost packet must not hide another server); if
+  // nobody else answers, it is ours.
+  const probe = () => {
     host = `${base}${n > 1 ? '-' + n : ''}.local`;
-    conflict = false;
-    own.query({ questions: [{ name: host, type: 'A' }] });
+    conflict = null;
+    const probing = host;
+    const ask = (i) => {
+      if (run !== mdnsRun || host !== probing || mdnsHost) return;
+      own.query({ questions: [{ name: host, type: 'A' }] });
+      if (i < 2) setTimeout(() => ask(i + 1), 250).unref();
+    };
+    ask(0);
     setTimeout(() => {
-      if (run !== mdnsRun) return;
-      if (conflict && n < 9) return probe(n + 1);
+      if (run !== mdnsRun || host !== probing) return;
+      if (conflict) console.log(`  Local name (mDNS):     ${host} is used by ${conflict}`);
+      if (conflict && n < 9) { n++; return probe(); }
       if (conflict) { console.log('  Local name (mDNS):     all names taken'); mdnsError = 'taken'; broadcast(); return; }
       mdnsHost = host;
+      claimedAt = Date.now();
+      // Ask once more after 1 and 4 s: another server whose answer to the probe got lost answers
+      // now, and this one moves on (see 'response').
+      for (const ms of [1000, 4000]) {
+        setTimeout(() => {
+          if (run === mdnsRun && mdnsHost === probing) own.query({ questions: [{ name: probing, type: 'A' }] });
+        }, ms).unref();
+      }
       const answers = answersFor(null);
       if (answers.length) own.respond({ answers }); // announce
       console.log(`  Local name (mDNS):     http://${mdnsHost}${PORT === 80 ? '' : ':' + PORT}/`);
       broadcast(); // consoles show the new address
     }, 1000).unref();
   };
-  probe(1);
+  probe();
 }
 
 // Address other devices (phones, dashboard) can reach this server at.
