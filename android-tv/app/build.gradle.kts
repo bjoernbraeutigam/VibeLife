@@ -25,7 +25,7 @@ android {
     }
 
     // Release signing: your own key from the environment (VIBELIFE_KEYSTORE, …_PASSWORD, …_ALIAS);
-    // without it the fixed debug key, which is fine for installing on your own TV.
+    // without it the public debug key, only for test builds (the release workflow refuses it).
     val keystore = System.getenv("VIBELIFE_KEYSTORE")?.takeIf { it.isNotBlank() }
     signingConfigs {
         // Fixed debug key in the repository (not secret): every build has the same signature, so

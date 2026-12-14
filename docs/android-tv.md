@@ -73,11 +73,31 @@ cd android-tv
 
 The APK is in `app/build/outputs/apk/release/`. Version name and code come from `package.json`.
 
-**Signing:** without anything set, the APK is signed with the debug key in `android-tv/debug.keystore`.
-That key is public, so the APK proves nothing about who built it; it only keeps updates installable.
-For an own key set `VIBELIFE_KEYSTORE` (path), `VIBELIFE_KEYSTORE_PASSWORD` and `VIBELIFE_KEY_ALIAS`.
-In GitHub Actions the same comes from the repository secrets `VIBELIFE_KEYSTORE_BASE64`,
-`VIBELIFE_KEYSTORE_PASSWORD` and `VIBELIFE_KEY_ALIAS`. Changing the key later means
-uninstalling the old app once.
+**Signing:** released APKs are signed with a private release key from the repository secrets.
+Android only installs an update signed with the same key as the installed app.
+
+- **Releases** need the secrets `VIBELIFE_KEYSTORE_BASE64` (the keystore, base64),
+  `VIBELIFE_KEYSTORE_PASSWORD` and `VIBELIFE_KEY_ALIAS`. Without them the release workflow stops,
+  and it also checks that the APK is not signed with the debug key.
+- **Local and test builds** without a key use the debug key in `android-tv/debug.keystore`.
+  That key is public: anyone can sign an APK with it, so it is only for your own testing.
+- For a local build with the release key set `VIBELIFE_KEYSTORE` (path),
+  `VIBELIFE_KEYSTORE_PASSWORD` and `VIBELIFE_KEY_ALIAS`.
+
+Create the key once, on your own computer (`keytool` comes with Java), and keep the file and the
+password safe: without them no update can be shipped any more.
+
+```bash
+keytool -genkeypair -v -keystore vibelife-release.keystore -alias vibelife -keyalg RSA -keysize 4096 -validity 10000
+```
+
+```bash
+base64 -i vibelife-release.keystore | gh secret set VIBELIFE_KEYSTORE_BASE64 --repo braeubjoern/VibeLife
+gh secret set VIBELIFE_KEYSTORE_PASSWORD --repo braeubjoern/VibeLife
+gh secret set VIBELIFE_KEY_ALIAS --repo braeubjoern/VibeLife --body vibelife
+```
+
+Version 0.2.7 was still signed with the debug key. Going from it to a version signed with the
+release key means uninstalling the app on the TV once (`adb uninstall io.github.braeubjoern.vibelife.tv`).
 
 The release workflow (`desktop.yml`) builds the APK together with the desktop packages.
