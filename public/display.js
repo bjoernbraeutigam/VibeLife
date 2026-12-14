@@ -21,7 +21,10 @@
 
   // ---------------------------------------------------------------- QR
   // Addresses are links: a click opens the page in a new tab (e.g. to test it on this computer).
+  // Not in the Android TV app, which adds VibeLifeTV/<version> to its user agent: there they are plain text.
+  const TV_APP = /\bVibeLifeTV\//.test(navigator.userAgent);
   function link(el, url) {
+    if (TV_APP) { el.textContent = url; return; }
     const a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
@@ -462,8 +465,8 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
   };
-  // The Android TV app shows the dashboard full screen anyway (it adds VibeLifeTV/<version> to its user agent).
-  if (/\bVibeLifeTV\//.test(navigator.userAgent)) $('fsBtn').style.display = 'none';
+  // The Android TV app shows the dashboard full screen anyway.
+  if (TV_APP) $('fsBtn').style.display = 'none';
   if (MODE === 'dash') {
     // Hide the mouse pointer and the fullscreen button when nobody is touching the dashboard.
     let idleTimer;

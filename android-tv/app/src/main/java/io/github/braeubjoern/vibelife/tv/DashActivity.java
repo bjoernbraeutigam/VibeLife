@@ -61,16 +61,20 @@ public class DashActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Stay on the server; links elsewhere (e.g. the source code) are not opened on the TV.
+                // The TV only shows the dashboard: links (addresses, About, …) open nothing.
                 Uri u = request.getUrl();
-                return !Uri.parse(base).getAuthority().equals(u.getAuthority());
+                boolean dash = Uri.parse(base).getAuthority().equals(u.getAuthority()) && "/dash".equals(u.getPath());
+                return !dash;
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 notice.setVisibility(View.GONE);
-                // Servers before 0.2.7 do not look at the user agent yet: hide their fullscreen button here.
-                view.evaluateJavascript("(function(){var b=document.getElementById('fsBtn');if(b)b.style.display='none';})()", null);
+                // Servers before 0.2.7 do not look at the user agent yet: hide their fullscreen button
+                // and make their links look like plain text here.
+                view.evaluateJavascript("(function(){var b=document.getElementById('fsBtn');if(b)b.style.display='none';"
+                        + "var s=document.createElement('style');s.textContent='a{pointer-events:none;color:inherit!important;text-decoration:none!important}';"
+                        + "document.head.appendChild(s);})()", null);
             }
 
             @Override
