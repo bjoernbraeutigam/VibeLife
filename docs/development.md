@@ -15,6 +15,7 @@ public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
 public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
+android-tv/           Android TV app (Java, Gradle), see android-tv.md
 Dockerfile, compose.yaml  container image, see container.md
 test/                 automated tests (below)
 scripts/              runtime-files.mjs, prune-deps.mjs, licenses.mjs (below); licenses/: desktop runtime texts

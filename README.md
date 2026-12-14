@@ -85,16 +85,17 @@ npm start
 3. Players scan the QR code (same network) or open `http://vibelife.local:3000/play` – then **Start game**.
 
 Without Node.js: the [desktop app](docs/desktop.md) from **Releases**, or a [container](docs/container.md)
-on a server.
+on a server. For the TV there is an [Android TV app](docs/android-tv.md) that finds the server by itself.
 
 > [!WARNING]
-> **The desktop builds are untested** on real machines.
+> **The desktop builds and the Android TV app are untested** on real devices.
 
 ## Documentation
 
 - [Setup](docs/setup.md): installation, settings, network, data, security
 - [Usage](docs/usage.md): game master console, phones, dashboard
 - [Desktop app](docs/desktop.md): download, use, build, release
+- [Android TV app](docs/android-tv.md): install, find servers, build
 - [Container](docs/container.md): Docker / Compose on a server, update, reverse proxy
 - [Development](docs/development.md): structure, events, translations, CSS, tests (`npm test`)
 

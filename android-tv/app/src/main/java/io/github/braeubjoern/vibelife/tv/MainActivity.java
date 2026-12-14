@@ -1,0 +1,207 @@
+package io.github.braeubjoern.vibelife.tv;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Server choice: lists the VibeLife servers found in the network, takes an address typed in by
+ * hand and opens the dashboard of the chosen one. The last server is remembered and opened
+ * directly at the next start, as long as it still answers.
+ */
+public class MainActivity extends Activity {
+    private static final String PREFS = "vibelife";
+    private static final String LAST = "last";
+    private static final long NONE_FOUND_AFTER_MS = 6000;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private Discovery discovery;
+    private LinearLayout list;
+    private TextView status;
+    private TextView error;
+    private EditText address;
+    private int count;
+    private boolean leaving; // the dashboard is being opened
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        setContentView(R.layout.activity_main);
+        list = findViewById(R.id.servers);
+        status = findViewById(R.id.status);
+        error = findViewById(R.id.error);
+        address = findViewById(R.id.address);
+        discovery = new Discovery(this, this::addServer);
+
+        findViewById(R.id.searchAgain).setOnClickListener(v -> search());
+        findViewById(R.id.enterAddress).setOnClickListener(v -> showAddressEntry());
+        findViewById(R.id.connect).setOnClickListener(v -> connectTyped());
+        address.setOnEditorActionListener((v, action, event) -> {
+            boolean enter = event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN;
+            if (action == EditorInfo.IME_ACTION_GO || action == EditorInfo.IME_ACTION_DONE || enter) {
+                connectTyped();
+                return true;
+            }
+            return false;
+        });
+        String last = last();
+        if (last != null) address.setText(last.replaceFirst("^https?://", ""));
+
+        // First start of the app (not a return from the dashboard): open the last server directly.
+        if (saved == null && last != null) {
+            status.setText(getString(R.string.checking, last.replaceFirst("^https?://", "")));
+            worker.execute(() -> {
+                Server s = Discovery.probe(last, false, 2500);
+                main.post(() -> {
+                    if (s != null && !isFinishing()) open(s.url);
+                });
+            });
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        leaving = false;
+        search();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        discovery.stop();
+        main.removeCallbacksAndMessages(null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        worker.shutdownNow();
+    }
+
+    private void search() {
+        discovery.stop();
+        list.removeAllViews();
+        count = 0;
+        error.setText("");
+        status.setText(R.string.searching);
+        main.removeCallbacksAndMessages(null);
+        main.postDelayed(() -> {
+            if (count == 0) status.setText(R.string.none_found);
+        }, NONE_FOUND_AFTER_MS);
+        discovery.start();
+        findViewById(R.id.searchAgain).requestFocus();
+    }
+
+    private void addServer(Server s) {
+        count++;
+        status.setText(getResources().getQuantityString(R.plurals.found, count, count));
+        boolean isLast = s.url.equals(last());
+
+        Button b = new Button(this, null, 0, R.style.TvButton);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(12);
+        b.setLayoutParams(lp);
+        b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+
+        // Name in large letters, address and version below.
+        String title = s.name != null ? s.name.replaceFirst("\\.local$", "") : s.address();
+        SpannableStringBuilder text = new SpannableStringBuilder(title);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new RelativeSizeSpan(1.25f), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        String sub = "\n" + s.address() + "  ·  " + (s.version != null ? "v" + s.version : getString(R.string.unknown_version))
+                + (isLast ? "  ·  " + getString(R.string.last_used) : "");
+        int start = text.length();
+        text.append(sub);
+        text.setSpan(new ForegroundColorSpan(getColor(R.color.muted)), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        b.setText(text);
+        b.setOnClickListener(v -> open(s.url));
+
+        // The last used server goes to the top and gets the focus.
+        if (isLast) list.addView(b, 0);
+        else list.addView(b);
+        View focused = getCurrentFocus();
+        boolean typing = focused == address;
+        if (!typing && (isLast || count == 1)) b.requestFocus();
+    }
+
+    private void showAddressEntry() {
+        View manual = findViewById(R.id.manual);
+        manual.setVisibility(View.VISIBLE);
+        address.requestFocus();
+        address.setSelection(address.getText().length());
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(address, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    private void connectTyped() {
+        String url = normalize(address.getText().toString());
+        if (url == null) {
+            error.setText(R.string.address_invalid);
+            return;
+        }
+        error.setText("");
+        String shown = url.replaceFirst("^https?://", "");
+        status.setText(getString(R.string.checking, shown));
+        worker.execute(() -> {
+            Server s = Discovery.probe(url, false, 3000);
+            main.post(() -> {
+                if (s != null) open(s.url);
+                else error.setText(getString(R.string.not_vibelife, shown));
+            });
+        });
+    }
+
+    /** "192.168.1.20", "vibelife.local:3000/dash", "http://…" → "http://host:port" (port 3000 if none). */
+    static String normalize(String input) {
+        String s = input.trim();
+        if (s.isEmpty()) return null;
+        if (!s.matches("(?i)^https?://.*")) s = "http://" + s;
+        Uri u = Uri.parse(s);
+        String host = u.getHost();
+        if (host == null || host.isEmpty() || !host.matches("[A-Za-z0-9.:\\[\\]-]+")) return null;
+        int port = u.getPort() > 0 ? u.getPort() : ("https".equalsIgnoreCase(u.getScheme()) ? 443 : 3000);
+        String h = host.contains(":") && !host.startsWith("[") ? "[" + host + "]" : host;
+        return u.getScheme().toLowerCase(Locale.ROOT) + "://" + h + ":" + port;
+    }
+
+    private void open(String url) {
+        if (leaving) return;
+        leaving = true;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(LAST, url).apply();
+        startActivity(new Intent(this, DashActivity.class).putExtra(DashActivity.EXTRA_URL, url));
+    }
+
+    private String last() {
+        SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
+        return p.getString(LAST, null);
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

@@ -1,0 +1,137 @@
+package io.github.braeubjoern.vibelife.tv;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/**
+ * The dashboard of the chosen server (http://host:port/dash) in full screen. The screen stays on.
+ * If the server is gone (restart, update), the page is loaded again every few seconds.
+ * Back returns to the server choice.
+ */
+public class DashActivity extends Activity {
+    static final String EXTRA_URL = "url";
+    private static final long RETRY_MS = 3000;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private WebView web;
+    private TextView notice;
+    private String base;
+
+    @SuppressLint("SetJavaScriptEnabled") // the dashboard is a JavaScript page of the chosen server
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        base = getIntent().getStringExtra(EXTRA_URL);
+        if (base == null) {
+            finish();
+            return;
+        }
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(getColor(R.color.bg));
+        web = new WebView(this);
+        web.setBackgroundColor(getColor(R.color.bg));
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // Stay on the server; links elsewhere (e.g. the source code) are not opened on the TV.
+                Uri u = request.getUrl();
+                return !Uri.parse(base).getAuthority().equals(u.getAuthority());
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                notice.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError err) {
+                if (!request.isForMainFrame()) return;
+                notice.setVisibility(View.VISIBLE);
+                main.removeCallbacksAndMessages(null);
+                main.postDelayed(DashActivity.this::load, RETRY_MS);
+            }
+        });
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        notice = new TextView(this);
+        notice.setText(R.string.connection_lost);
+        notice.setTextColor(Color.WHITE);
+        notice.setTextSize(22);
+        notice.setGravity(Gravity.CENTER);
+        notice.setBackgroundColor(0xCC05060A);
+        notice.setVisibility(View.GONE);
+        root.addView(notice, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        setContentView(root);
+        fullScreen();
+        load();
+        Toast.makeText(this, R.string.back_hint, Toast.LENGTH_LONG).show();
+    }
+
+    private void load() {
+        if (web != null) web.loadUrl(base + "/dash");
+    }
+
+    @SuppressWarnings("deprecation") // the system UI flags: the way before Android 11
+    private void fullScreen() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        if (web != null) {
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
+    }
+}
