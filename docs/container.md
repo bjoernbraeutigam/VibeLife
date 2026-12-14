@@ -69,9 +69,3 @@ docker compose logs -f                            # action log live (also in /da
 ```
 
 After an update or restart the console offers to continue the saved session.
-
-## Publishing the image
-
-**Actions → Container image → Run workflow** builds `ghcr.io/<owner>/vibelife:<version>` (and
-`:latest`) for amd64 and arm64. New packages on GitHub are private: set the package to public under
-**Packages → vibelife → Package settings** so servers can pull it without logging in.
