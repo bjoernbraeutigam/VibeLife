@@ -206,9 +206,15 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           ./gradlew --no-daemon lintRelease assembleRelease
           apk=app/build/outputs/apk/release/app-release.apk
+          ls -l app/build/outputs/apk/release/
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          certs=$("$apksigner" verify --print-certs "$apk")
-          echo "$certs" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          echo "Checking the signature with $apksigner"
+          if ! certs=$("$apksigner" verify --print-certs "$apk" 2>&1); then
+            echo "$certs"
+            echo "::error::The APK signature does not verify."
+            exit 1
+          fi
+          echo "$certs" | grep -E "Signer #1 certificate (DN|SHA-256)" || echo "$certs"
           if [ -n "$TAG" ] && echo "$certs" | grep -q "VibeLife Android TV Debug"; then
             echo "::error::The release APK is signed with the public debug key."
             exit 1
