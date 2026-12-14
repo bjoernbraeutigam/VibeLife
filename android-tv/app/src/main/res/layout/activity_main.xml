@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Server choice: found servers on the left, search and address entry on the right.
-     The address is typed with an own keypad (or the remote's number keys): the system keyboard
-     covers the field on many TVs and is hard to use with a remote. -->
+     While the address is typed, the buttons above the field are hidden so the TV keyboard,
+     which opens at the bottom, does not cover it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -96,41 +96,35 @@
                 android:id="@+id/manual"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView
+                <EditText
                     android:id="@+id/address"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/field_bg"
-                    android:ellipsize="start"
+                    android:autofillHints="url"
+                    android:background="@drawable/item_bg"
                     android:hint="@string/address_hint"
-                    android:padding="14dp"
+                    android:imeOptions="actionGo|flagNoExtractUi"
+                    android:inputType="textUri"
+                    android:padding="16dp"
                     android:singleLine="true"
                     android:textColor="@color/text"
                     android:textColorHint="@color/muted"
-                    android:textSize="22sp" />
-
-                <LinearLayout
-                    android:id="@+id/keypad"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="vertical" />
+                    android:textSize="20sp" />
 
                 <Button
                     android:id="@+id/connect"
                     style="@style/TvButton"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="12dp"
                     android:text="@string/connect" />
 
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="@string/keypad_hint"
+                    android:text="@string/entry_hint"
                     android:textColor="@color/muted"
                     android:textSize="14sp" />
             </LinearLayout>

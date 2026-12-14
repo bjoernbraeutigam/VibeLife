@@ -40,10 +40,9 @@ Updating works the same way; `-r` keeps the app's settings.
 - On start the app searches the network and lists every VibeLife server it finds
   (name, address, version). Choose one with the remote.
 - **Enter address** connects by hand, e.g. `192.168.178.20` or `vibelife.local:3000`
-  (port 3000 if left out). The address is typed with the keypad on screen (arrow keys and OK)
-  or the number keys of the remote; it starts with the TV's own network, e.g. `192.168.178.`,
-  so usually only the last number is missing. Names like `vibelife.local` need a keyboard
-  connected to the TV. Hold ⌫ to clear the address, **Back** closes the entry.
+  (port 3000 if left out). The TV's own keyboard opens for it; the field starts with the TV's
+  own network, e.g. `192.168.178.`, so usually only the last number is missing.
+  **Back** closes the keyboard, a second **Back** the entry.
 - The last server is remembered and opened directly next time, as long as it answers.
 - **Back** on the remote returns from the dashboard to the server list.
 - The dashboard has no fullscreen button in the app: it is full screen already.

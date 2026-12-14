@@ -9,7 +9,7 @@
     <string name="none_found">Noch kein Server gefunden. Läuft VibeLife auf einem Computer im selben Netzwerk?</string>
     <string name="search_again">Erneut suchen</string>
     <string name="enter_address">Adresse eingeben</string>
-    <string name="address_hint">z. B. 192.168.178.20 oder vibelife.local:3000</string>
+    <string name="address_hint">Adresse, z. B. 192.168.178.20</string>
     <string name="connect">Dashboard anzeigen</string>
     <string name="address_invalid">Keine gültige Adresse.</string>
     <string name="checking">Prüfe %s …</string>
@@ -18,6 +18,5 @@
     <string name="unknown_version">Version unbekannt</string>
     <string name="connection_lost">Verbindung zum Server verloren – neuer Versuch …</string>
     <string name="back_hint">Zurück: anderen Server wählen</string>
-    <string name="keypad_hint">Pfeiltasten und OK oder die Zifferntasten der Fernbedienung. Ohne Port wird 3000 verwendet.</string>
-    <string name="key_delete">Löschen</string>
+    <string name="entry_hint">OK öffnet die Tastatur. Ohne Port wird 3000 verwendet, z. B. 192.168.178.20 oder vibelife.local:3000. Zurück: schließen.</string>
 </resources>
