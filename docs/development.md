@@ -5,6 +5,7 @@ server holds the game state in memory, sends it to all clients after every chang
 
 ```
 server.js             routes, socket events, game logic, save/load
+gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
 public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js
 public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
 public/i18n.js        texts EN/DE        ┐

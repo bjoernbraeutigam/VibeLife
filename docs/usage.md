@@ -20,7 +20,8 @@ the game status and **Phones can't connect?** (network help). Below:
 
 - **Format**: Commander (EDH) 40, Pauper Commander 30, Brawl 25, Duel Commander · Oathbreaker ·
   Constructed · Limited 20, Two-Headed Giant 30, Two-Headed Giant Commander 60. Typing another
-  **starting life** switches to a custom format.
+  **starting life** switches to a custom format. The list comes from the files in `gamemodes/`
+  ([setup.md](setup.md#game-modes)).
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
 - **Commander damage also reduces life** (default on).
 - **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
@@ -84,8 +85,8 @@ only) adds a player, installs the app and switches to full screen.
 **Install as app**: works best for a shared phone, since the app runs in full screen.
 - iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
 - Android (Chrome): **📲 Install as app**, or browser menu ⋮ → **Install app**. Over a plain http
-  address Chrome only adds a shortcut that opens in the browser; a full-screen app needs https (see
-  `PUBLIC_URL` and reverse proxy in [setup.md](setup.md)). Until then **⛶ Full screen** helps.
+  address Chrome only adds a shortcut that opens in the browser; a full-screen app would need https,
+  which VibeLife does not have in the local network. **⛶ Full screen** helps instead.
 
 ## Dashboard (`/dash`)
 

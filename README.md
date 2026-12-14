@@ -90,13 +90,16 @@ on a server. For the TV there is an [Android TV app](docs/android-tv.md) that fi
 > [!WARNING]
 > **The desktop builds and the Android TV app are untested** on real devices.
 
+> [!IMPORTANT]
+> **Local network only.** Run VibeLife only in a local network (at home, at the club). Do not make it reachable from the internet: no port forwarding, no reverse proxy, no public server. It has no HTTPS, and players join without an account.
+
 ## Documentation
 
 - [Setup](docs/setup.md): installation, settings, network, data, security
 - [Usage](docs/usage.md): game master console, phones, dashboard
 - [Desktop app](docs/desktop.md): download, use, build, release
 - [Android TV app](docs/android-tv.md): install, find servers, build
-- [Container](docs/container.md): Docker / Compose on a server, update, reverse proxy
+- [Container](docs/container.md): Docker / Compose on a server in your network, update
 - [Development](docs/development.md): structure, events, translations, CSS, tests (`npm test`)
 
 ## License

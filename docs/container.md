@@ -1,6 +1,9 @@
 # Container
 
-Runs VibeLife permanently on a server, NAS or Raspberry Pi (amd64 and arm64).
+Runs VibeLife permanently on a server, NAS or Raspberry Pi in your local network (amd64 and arm64).
+
+> [!IMPORTANT]
+> VibeLife should only run in a local network (at home, at the club). Do not make it reachable from the internet: no port forwarding, no reverse proxy, no public server. It has no HTTPS, and players join without an account.
 
 ## Start
 
@@ -33,6 +36,7 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 | `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
 | `ALLOWED_HOSTS` | More names the server may be reached by, see [setup.md](setup.md#security). Only for names outside the local network endings (IP addresses, `.local`, `.lan`, `.fritz.box` … work without it). |
 | `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
+| `GAMEMODES_DIR` | Own game modes: mount a folder (e.g. `./gamemodes:/gamemodes:ro`) and set `GAMEMODES_DIR=/gamemodes`. Without it the modes in the image are used. See [setup.md](setup.md#game-modes). |
 | `MDNS_NAME` | Local name `http://<name>.local:3000` (see [setup.md](setup.md#local-name-vibelifelocal)). Off in a container by default (`0` in the Dockerfile): it only works with host networking, see below. A name set in the console wins. |
 
 The image contains only the dependency files the server uses (see development.md). Game state and
@@ -72,20 +76,6 @@ docker compose logs -f                            # action log live (also in /da
 ```
 
 After an update or restart the console offers to continue the saved session.
-
-## Reverse proxy
-
-Socket.IO needs WebSocket upgrades. Set `PUBLIC_URL` to the public address, e.g. for nginx:
-
-```nginx
-location / {
-  proxy_pass http://127.0.0.1:3000;
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection "upgrade";
-  proxy_set_header Host $host;
-}
-```
 
 ## Publishing the image
 

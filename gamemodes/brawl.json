@@ -1,0 +1,6 @@
+{
+  "name": "Brawl",
+  "life": 25,
+  "sharedLife": false,
+  "order": 30
+}

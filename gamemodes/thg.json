@@ -1,0 +1,6 @@
+{
+  "name": "Two-Headed Giant",
+  "life": 30,
+  "sharedLife": true,
+  "order": 50
+}

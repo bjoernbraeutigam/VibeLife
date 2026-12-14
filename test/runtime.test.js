@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, '..');
 test('the pruned app passes the server and security tests', { timeout: 180000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibelife-pruned-'));
   try {
-    for (const f of ['server.js', 'package.json', 'public', 'node_modules']) {
+    for (const f of ['server.js', 'package.json', 'public', 'gamemodes', 'node_modules']) {
       fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
     }
     const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/prune-deps.mjs'), dir], { encoding: 'utf8' });
@@ -24,7 +24,7 @@ test('the pruned app passes the server and security tests', { timeout: 180000 },
     assert.ok(!fs.existsSync(path.join(dir, 'node_modules/yargs')), 'qrcode command line tool removed');
     assert.ok(fs.existsSync(path.join(dir, 'node_modules/express/LICENSE')), 'license files kept');
 
-    const r = spawnSync(process.execPath, ['--test', 'test/server.test.js', 'test/security.test.js'], {
+    const r = spawnSync(process.execPath, ['--test', 'test/server.test.js', 'test/security.test.js', 'test/gamemodes.test.js'], {
       cwd: ROOT,
       // NODE_TEST_CONTEXT would make the inner run report to this one instead of running on its own.
       env: { ...process.env, NODE_TEST_CONTEXT: undefined, VIBELIFE_ROOT: dir },
