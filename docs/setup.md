@@ -66,6 +66,9 @@ address below the QR code; the QR code keeps the IP, which works on every device
   the next free one (`vibelife-2.local`, …) and shows it in the console and the server output. It asks
   three times before using a name and checks again a few seconds later, so a lost Wi-Fi packet does
   not lead to two servers with the same name. The server that had the name first keeps it.
+- The server also announces itself as the service `_vibelife._tcp` (DNS-SD, with port and version),
+  so apps find every VibeLife server in the network without typing an address. `/healthz` answers
+  with the version and the local name as well.
 - On macOS the server only sees the other devices' answers with the permission *Privacy & Security →
   Local Network* (for the VibeLife app, or for Terminal when started with `npm start`).
 - **Change the name** in the console under *System settings → Network name* (e.g. `spieleabend` →
