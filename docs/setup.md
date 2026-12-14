@@ -62,8 +62,12 @@ address below the QR code; the QR code keeps the IP, which works on every device
 - Needs UDP port 5353 in the firewall, e.g. `sudo ufw allow 5353/udp` or
   `sudo firewall-cmd --add-service=mdns --permanent && sudo firewall-cmd --reload`. Some routers
   block it in guest networks or with client isolation.
-- If another device already uses the name, the server takes the next free one (`vibelife-2.local`,
-  …) and shows it in the console and the server output.
+- If another device already uses the name (e.g. a second VibeLife server in Docker), the server takes
+  the next free one (`vibelife-2.local`, …) and shows it in the console and the server output. It asks
+  three times before using a name and checks again a few seconds later, so a lost Wi-Fi packet does
+  not lead to two servers with the same name. The server that had the name first keeps it.
+- On macOS the server only sees the other devices' answers with the permission *Privacy & Security →
+  Local Network* (for the VibeLife app, or for Terminal when started with `npm start`).
 - **Change the name** in the console under *System settings → Network name* (e.g. `spieleabend` →
   `http://spieleabend.local:3000`; empty = off). It takes effect at once and is kept across restarts
   and updates. The hint below the field shows the address or why the name is not available.
@@ -71,8 +75,10 @@ address below the QR code; the QR code keeps the IP, which works on every device
   default: a name set in the console wins.
 - The port stays part of the address. Without it (`http://vibelife.local`) only with `PORT=80`, which
   needs admin rights on Linux and macOS.
-- A real domain such as `vibe.life` cannot work this way: devices look up such names on the
-  internet. That needs a DNS entry on the router (e.g. local DNS in the Fritz!Box or Pi-hole).
+- mDNS only works for names ending in `.local`; devices look up every other name (such as
+  `vibe.life`) with normal DNS on the internet. For a name without `.local`, use the router instead:
+  many routers know their devices by host name (Fritz!Box: name the server computer `vibelife`, then
+  `http://vibelife.fritz.box:3000`), or add a local DNS entry (Fritz!Box, Pi-hole, OpenWrt).
 
 ## Data and restart
 

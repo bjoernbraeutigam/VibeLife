@@ -85,3 +85,45 @@ test('the console sets the name, turns it off and keeps it across a restart', as
     await srv.stop();
   }
 });
+
+// Another device in the network that answers for name with its own address (like a VibeLife server
+// in Docker). skip: how many queries it leaves unanswered first (lost packets).
+function otherDevice(name, { skip = 0 } = {}) {
+  const mdns = require('multicast-dns')({ reuseAddr: true });
+  let seen = 0;
+  mdns.on('query', (q) => {
+    if (!(q.questions || []).some((x) => x.name === name)) return;
+    if (seen++ < skip) return;
+    mdns.respond({ answers: [{ name, type: 'A', ttl: 120, data: '10.99.99.99' }] });
+  });
+  return { stop: () => mdns.destroy() };
+}
+
+test('a name used by another device: the server takes name-2', async () => {
+  const name = 'vltest-' + crypto.randomBytes(3).toString('hex');
+  const other = otherDevice(`${name}.local`);
+  const srv = await startServer({ env: { MDNS_NAME: name } });
+  try {
+    await waitFor(() => srv.log().includes(`${name}-2.local`), 5000);
+    assert.match(srv.log(), new RegExp(`${name}\\.local is used by 10\\.99\\.99\\.99`));
+    assert.equal((await joinInfo(srv)).localUrl, `http://${name}-2.local:${srv.port}/play`);
+  } finally {
+    other.stop();
+    await srv.stop();
+  }
+});
+
+test('the other device\'s answers to the probe get lost: the server notices later and moves on', async () => {
+  const name = 'vltest-' + crypto.randomBytes(3).toString('hex');
+  const other = otherDevice(`${name}.local`, { skip: 3 }); // all three probe queries unanswered
+  const srv = await startServer({ env: { MDNS_NAME: name } });
+  try {
+    await waitFor(() => srv.log().includes(`http://${name}.local:`), 5000); // claimed first
+    await waitFor(() => srv.log().includes(`${name}-2.local`), 8000);
+    assert.match(srv.log(), /also used by 10\.99\.99\.99, trying the next name/);
+    assert.equal((await joinInfo(srv)).localUrl, `http://${name}-2.local:${srv.port}/play`);
+  } finally {
+    other.stop();
+    await srv.stop();
+  }
+});
