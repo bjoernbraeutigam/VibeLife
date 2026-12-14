@@ -10,11 +10,16 @@ name: Desktop app
 # is published once all builds succeeded. A version that already has a published release stops the
 # run before building: raise the version in package.json first.
 # Started on an existing tag v* ("Use workflow from" → the tag), it publishes that tag as a release.
+# Release notes: the section "## <version>" of CHANGELOG.md, or GitHub's generated notes without one.
 on:
   workflow_dispatch:
     inputs:
       release:
         description: Create release (tag v<version from package.json>, only on main)
+        type: boolean
+        default: false
+      prerelease:
+        description: Mark the release as a pre-release (not "latest")
         type: boolean
         default: false
 
@@ -35,7 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: package.json
+          sparse-checkout: |
+            package.json
+            CHANGELOG.md
           sparse-checkout-cone-mode: false
       - name: Release tag
         id: tag
@@ -69,7 +76,9 @@ jobs:
             exit 1
           fi
           # Draft: the tag is only created when the release is published after the builds.
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "VibeLife $tag" --generate-notes
+          awk -v h="## ${tag#v}" '$0 == h {on=1; next} /^## / {on=0} on' CHANGELOG.md 2>/dev/null > "$RUNNER_TEMP/notes.md" || true
+          if [[ -s "$RUNNER_TEMP/notes.md" ]]; then notes=(--notes-file "$RUNNER_TEMP/notes.md"); else notes=(--generate-notes); fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" --title "VibeLife $tag" "${notes[@]}"
           echo "Release: $tag (draft)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
@@ -218,7 +227,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.size)"'
           # Creates the tag on the built commit if it does not exist yet.
-          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          if [[ "$PRERELEASE" == "true" ]]; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease --latest=false
+          else
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          fi
