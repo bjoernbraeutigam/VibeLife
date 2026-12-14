@@ -1,6 +1,9 @@
 # Container
 
-Runs VibeLife permanently on a server, NAS or Raspberry Pi (amd64 and arm64).
+Runs VibeLife permanently on a server, NAS or Raspberry Pi in your local network (amd64 and arm64).
+
+> [!IMPORTANT]
+> VibeLife should only run in a local network (at home, at the club). Do not make it reachable from the internet: no port forwarding, no reverse proxy, no public server. It has no HTTPS, and players join without an account.
 
 ## Start
 
@@ -71,20 +74,6 @@ docker compose logs -f                            # action log live (also in /da
 ```
 
 After an update or restart the console offers to continue the saved session.
-
-## Reverse proxy
-
-Socket.IO needs WebSocket upgrades. Set `PUBLIC_URL` to the public address, e.g. for nginx:
-
-```nginx
-location / {
-  proxy_pass http://127.0.0.1:3000;
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection "upgrade";
-  proxy_set_header Host $host;
-}
-```
 
 ## Publishing the image
 
