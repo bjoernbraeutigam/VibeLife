@@ -4,7 +4,7 @@ A small app for Android TV boxes and TVs (Android 7 and later) that finds VibeLi
 in the network and shows the **dashboard** full screen. Players keep using their phones as usual.
 
 > [!WARNING]
-> **Untested on real TVs.** The app is built and lint-checked automatically, but not yet tried on a device.
+> **Only tested locally on my own TV & Network**
 
 ## Download
 
