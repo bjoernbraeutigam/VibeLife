@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Checks that don't apply: the target is the newest installed platform, the banner exists in the
+     density Android TV uses (xhdpi), and the layout is small. -->
+<lint>
+    <issue id="OldTargetApi" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="IconMissingDensityFolder" severity="ignore" />
+    <issue id="NestedWeights" severity="ignore" />
+</lint>

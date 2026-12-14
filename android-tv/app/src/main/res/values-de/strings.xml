@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subtitle">VibeLife-Server für diesen Fernseher wählen</string>
+    <string name="searching">Suche im Netzwerk …</string>
+    <plurals name="found">
+        <item quantity="one">%d Server gefunden</item>
+        <item quantity="other">%d Server gefunden</item>
+    </plurals>
+    <string name="none_found">Noch kein Server gefunden. Läuft VibeLife auf einem Computer im selben Netzwerk?</string>
+    <string name="search_again">Erneut suchen</string>
+    <string name="enter_address">Adresse eingeben</string>
+    <string name="address_hint">Adresse, z. B. 192.168.178.20</string>
+    <string name="connect">Dashboard anzeigen</string>
+    <string name="address_invalid">Keine gültige Adresse.</string>
+    <string name="checking">Prüfe %s …</string>
+    <string name="not_vibelife">Unter %s antwortet kein VibeLife-Server.</string>
+    <string name="last_used">zuletzt verwendet</string>
+    <string name="unknown_version">Version unbekannt</string>
+    <string name="connection_lost">Verbindung zum Server verloren – neuer Versuch …</string>
+    <string name="back_hint">Zurück: anderen Server wählen</string>
+    <string name="entry_hint">OK öffnet die Tastatur. Ohne Port wird 3000 verwendet, z. B. 192.168.178.20 oder vibelife.local:3000. Zurück: schließen.</string>
+    <string name="reload">Neu laden</string>
+</resources>

@@ -2,7 +2,7 @@ name: Desktop app
 
 # Builds the VibeLife desktop app (Electrobun) on macOS, Windows and Linux.
 # Each OS builds on its own runner and produces a DMG (macOS), a portable ZIP (Windows)
-# or an AppImage (Linux); no installers. Without a release they are kept as run artifacts for 7 days.
+# or an AppImage (Linux); no installers. The Android TV app (android-tv/) is built alongside as an APK. Without a release they are kept as run artifacts for 7 days.
 # Runs only when started by hand (Actions → Desktop app → Run workflow).
 # Release: start it on main with "Create release" ticked. The tag v<version from package.json> is
 # created on that commit and the packages are published as a GitHub release. Each build uploads its
@@ -158,9 +158,58 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Android TV app (android-tv/): an APK next to the desktop packages.
+  android:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android-tv
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build the APK
+        env:
+          # Optional own signing key (repository secrets); without it the fixed debug key is used.
+          VIBELIFE_KEYSTORE_BASE64: ${{ secrets.VIBELIFE_KEYSTORE_BASE64 }}
+          VIBELIFE_KEYSTORE_PASSWORD: ${{ secrets.VIBELIFE_KEYSTORE_PASSWORD }}
+          VIBELIFE_KEY_ALIAS: ${{ secrets.VIBELIFE_KEY_ALIAS }}
+        run: |
+          if [ -n "$VIBELIFE_KEYSTORE_BASE64" ]; then
+            echo "$VIBELIFE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            export VIBELIFE_KEYSTORE="$RUNNER_TEMP/release.keystore"
+          fi
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          ./gradlew --no-daemon lintRelease assembleRelease
+          version=$(node -p "require('../package.json').version")
+          mkdir -p portable
+          cp app/build/outputs/apk/release/app-release.apk "portable/VibeLife-$version-android-tv.apk"
+
+      - name: Upload to the draft release
+        if: needs.prepare.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" portable/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - uses: actions/upload-artifact@v7
+        if: needs.prepare.outputs.tag == ''
+        with:
+          name: VibeLife-android-tv
+          path: android-tv/portable/*
+          if-no-files-found: error
+          retention-days: 7
+
   release:
     if: needs.prepare.outputs.tag != ''
-    needs: [prepare, build]
+    needs: [prepare, build, android]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">VibeLife</string>
+    <string name="subtitle">Choose the VibeLife server for this TV</string>
+    <string name="searching">Searching the network …</string>
+    <plurals name="found">
+        <item quantity="one">%d server found</item>
+        <item quantity="other">%d servers found</item>
+    </plurals>
+    <string name="none_found">No server found yet. Is VibeLife running on a computer in the same network?</string>
+    <string name="search_again">Search again</string>
+    <string name="enter_address">Enter address</string>
+    <string name="address_hint">Address, e.g. 192.168.178.20</string>
+    <string name="connect">Show dashboard</string>
+    <string name="address_invalid">Not a valid address.</string>
+    <string name="checking">Checking %s …</string>
+    <string name="not_vibelife">No VibeLife server answers at %s.</string>
+    <string name="last_used">last used</string>
+    <string name="unknown_version">version unknown</string>
+    <string name="connection_lost">Connection to the server lost – trying again …</string>
+    <string name="back_hint">Back: choose another server</string>
+    <string name="entry_hint">OK opens the keyboard. Port 3000 is used if none is given, e.g. 192.168.178.20 or vibelife.local:3000. Back: close.</string>
+    <string name="reload">Reload</string>
+</resources>
