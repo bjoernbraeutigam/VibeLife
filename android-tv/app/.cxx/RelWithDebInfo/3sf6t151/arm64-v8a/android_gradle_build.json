@@ -1,0 +1,40 @@
+{
+  "buildFiles": [
+    "/home/user/VibeLife/android-tv/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/tmp/claude-0/s/278311742759/android-sdk/cmake/3.31.6/bin/ninja",
+      "-C",
+      "/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/3sf6t151/arm64-v8a",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/tmp/claude-0/s/278311742759/android-sdk/cmake/3.31.6/bin/ninja",
+    "-C",
+    "/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/3sf6t151/arm64-v8a",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "vibelife-node::@6890427a1f51a3e7e1df": {
+      "toolchain": "toolchain",
+      "abi": "arm64-v8a",
+      "artifactName": "vibelife-node",
+      "output": "/home/user/VibeLife/android-tv/app/build/intermediates/cxx/RelWithDebInfo/3sf6t151/obj/arm64-v8a/libvibelife-node.so",
+      "runtimeFiles": [
+        "/home/user/VibeLife/android-tv/app/build/libnode/bin/arm64-v8a/libnode.so"
+      ]
+    }
+  },
+  "toolchains": {
+    "toolchain": {
+      "cCompilerExecutable": "/tmp/claude-0/s/278311742759/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang.lld",
+      "cppCompilerExecutable": "/tmp/claude-0/s/278311742759/android-sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++.lld"
+    }
+  },
+  "cFileExtensions": [],
+  "cppFileExtensions": [
+    "cpp"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "buildFiles": [
+    "/home/user/VibeLife/android-tv/app/src/main/cpp/CMakeLists.txt"
+  ],
+  "cleanCommandsComponents": [
+    [
+      "/tmp/claude-0/s/278311742759/android-sdk/cmake/3.31.6/bin/ninja",
+      "-C",
+      "/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/6y3c3u5c/x86_64",
+      "clean"
+    ]
+  ],
+  "buildTargetsCommandComponents": [
+    "/tmp/claude-0/s/278311742759/android-sdk/cmake/3.31.6/bin/ninja",
+    "-C",
+    "/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/6y3c3u5c/x86_64",
+    "{LIST_OF_TARGETS_TO_BUILD}"
+  ],
+  "libraries": {
+    "vibelife-node::@6890427a1f51a3e7e1df": {
+      "artifactName": "vibelife-node",
+      "abi": "x86_64",
+      "output": "/home/user/VibeLife/android-tv/app/build/intermediates/cxx/RelWithDebInfo/6y3c3u5c/obj/x86_64/libvibelife-node.so",
+      "runtimeFiles": [
+        "/home/user/VibeLife/android-tv/app/build/libnode/bin/x86_64/libnode.so"
+      ]
+    }
+  }
+}
