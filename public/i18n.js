@@ -212,6 +212,7 @@
     'join.editTitle': 'Edit',
     'join.name': 'Name',
     'join.namePh': 'Your name',
+    'join.reroll': 'Another name',
     'join.color': 'Colour',
     'join.avatar': 'Avatar',
     'join.submit': 'Join',
@@ -331,6 +332,7 @@
     'err.mdnsInvalid': 'Network name: only letters a–z, digits and hyphens (not at the start or end), at most 63.',
     // about page (/about)
     'about.link': 'About',
+    'play.consoleLink': 'Console',
     'about.back': '← Back',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',
@@ -547,6 +549,7 @@
     'join.editTitle': 'Bearbeiten',
     'join.name': 'Name',
     'join.namePh': 'Dein Name',
+    'join.reroll': 'Anderer Name',
     'join.color': 'Farbe',
     'join.avatar': 'Avatar',
     'join.submit': 'Beitreten',
@@ -665,6 +668,7 @@
     'err.mdnsInvalid': 'Netzwerkname: nur Buchstaben a–z, Ziffern und Bindestriche (nicht am Anfang oder Ende), höchstens 63.',
     // about page (/about)
     'about.link': 'Über',
+    'play.consoleLink': 'Konsole',
     'about.back': '← Zurück',
     'about.version': 'Version',
     'about.appTitle': 'VibeLife',

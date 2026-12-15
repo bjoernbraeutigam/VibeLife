@@ -1,0 +1,3 @@
+/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/3sf6t151/x86_64/CMakeFiles/vibelife-node.dir
+/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/3sf6t151/x86_64/CMakeFiles/edit_cache.dir
+/home/user/VibeLife/android-tv/app/.cxx/RelWithDebInfo/3sf6t151/x86_64/CMakeFiles/rebuild_cache.dir

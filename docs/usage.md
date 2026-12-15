@@ -62,7 +62,8 @@ is out as soon as one of its players is out.
 
 ## Phones (`/play`)
 
-1. Enter a name, pick a free colour and avatar, **Join**. Before the start **Edit** and **Leave**
+1. Enter a name, or keep the suggested one (a random name such as "Teapot Badger"; tapping the
+   field clears it, 🎲 next to it picks another), pick a free colour and avatar, **Join**. Before the start **Edit** and **Leave**
    are possible.
 2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
    opponent. **I play two commanders** gives opponents two counters for you.
@@ -102,4 +103,4 @@ with a **⚙ Game master** button.
 
 Version, license (GPL-3.0) and source code link, and all used software and fonts with their licenses
 (full texts at `/licenses.txt`). Linked as **About** in the console and at the bottom of the phones'
-join and waiting screens.
+join and waiting screens, next to **Console** (opens the game master console in a new tab).
