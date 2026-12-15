@@ -1,4 +1,61 @@
 // Shared helpers for the server, the dashboard/console and the player pages.
+// Default player names (see VL.randomName): animals and everyday objects.
+const NAME_PARTS = {
+  en: {
+    animals: [
+      'Badger', 'Otter', 'Llama', 'Penguin', 'Hedgehog', 'Wombat', 'Platypus', 'Axolotl', 'Capybara', 'Sloth',
+      'Raccoon', 'Walrus', 'Narwhal', 'Alpaca', 'Lemur', 'Ferret', 'Pelican', 'Toucan', 'Squirrel', 'Beaver',
+      'Moose', 'Panda', 'Gecko', 'Hamster', 'Koala', 'Kangaroo', 'Giraffe', 'Zebra', 'Hippo', 'Rhino', 'Meerkat',
+      'Mongoose', 'Armadillo', 'Anteater', 'Aardvark', 'Okapi', 'Tapir', 'Yak', 'Bison', 'Camel', 'Donkey', 'Goat',
+      'Sheep', 'Pig', 'Cow', 'Duck', 'Goose', 'Swan', 'Flamingo', 'Parrot', 'Owl', 'Puffin', 'Ostrich', 'Emu',
+      'Kiwi', 'Seagull', 'Crow', 'Magpie', 'Hummingbird', 'Woodpecker', 'Peacock', 'Turkey', 'Chicken', 'Frog',
+      'Toad', 'Newt', 'Iguana', 'Chameleon', 'Tortoise', 'Crocodile', 'Octopus', 'Squid', 'Jellyfish', 'Lobster',
+      'Crab', 'Shrimp', 'Seal', 'Dolphin', 'Orca', 'Manatee', 'Pufferfish', 'Seahorse', 'Starfish', 'Goldfish',
+      'Snail', 'Ladybug', 'Bumblebee', 'Beetle', 'Firefly', 'Cricket', 'Moth', 'Caterpillar', 'Fox', 'Wolf', 'Bear',
+      'Lynx', 'Mole', 'Bat', 'Chinchilla', 'Rabbit'],
+    things: [
+      'Teapot', 'Waffle', 'Umbrella', 'Toaster', 'Banjo', 'Pancake', 'Sock', 'Kazoo', 'Spatula', 'Lantern', 'Teacup',
+      'Pretzel', 'Pickle', 'Trombone', 'Cupcake', 'Doorknob', 'Muffin', 'Noodle', 'Broom', 'Bagel', 'Cactus',
+      'Jellybean', 'Accordion', 'Slipper', 'Ladle', 'Whisk', 'Colander', 'Kettle', 'Saucepan', 'Teaspoon', 'Mitten',
+      'Scarf', 'Beanie', 'Bowtie', 'Sweater', 'Backpack', 'Suitcase', 'Bucket', 'Shovel', 'Rake', 'Flowerpot',
+      'Doormat', 'Pillow', 'Blanket', 'Toothbrush', 'Hairbrush', 'Comb', 'Bathtub', 'Sponge', 'Plunger', 'Stapler',
+      'Paperclip', 'Crayon', 'Pencil', 'Eraser', 'Ruler', 'Notebook', 'Envelope', 'Postcard', 'Balloon', 'Kite',
+      'Yo-Yo', 'Frisbee', 'Marble', 'Domino', 'Whistle', 'Tambourine', 'Ukulele', 'Bagpipe', 'Harmonica',
+      'Xylophone', 'Cowbell', 'Bongo', 'Biscuit', 'Croissant', 'Donut', 'Dumpling', 'Burrito', 'Taco', 'Meatball',
+      'Potato', 'Turnip', 'Pumpkin', 'Radish', 'Coconut', 'Pineapple', 'Avocado', 'Cookie', 'Marshmallow',
+      'Lollipop', 'Popcorn', 'Sandwich', 'Cheese', 'Lamp', 'Clock', 'Rocket', 'Tractor', 'Scooter', 'Skateboard',
+      'Wheelbarrow'],
+    join: (animal, thing) => `${thing} ${animal}`,
+  },
+  de: {
+    animals: [
+      'Dachs', 'Otter', 'Lama', 'Pinguin', 'Igel', 'Wombat', 'Schnabeltier', 'Axolotl', 'Capybara', 'Faultier',
+      'Waschbär', 'Walross', 'Narwal', 'Alpaka', 'Lemur', 'Frettchen', 'Pelikan', 'Tukan', 'Eichhörnchen', 'Biber',
+      'Elch', 'Panda', 'Gecko', 'Hamster', 'Koala', 'Känguru', 'Giraffe', 'Zebra', 'Nilpferd', 'Nashorn',
+      'Erdmännchen', 'Mungo', 'Gürteltier', 'Ameisenbär', 'Erdferkel', 'Okapi', 'Tapir', 'Yak', 'Bison', 'Kamel',
+      'Esel', 'Ziege', 'Schaf', 'Schwein', 'Kuh', 'Ente', 'Gans', 'Schwan', 'Flamingo', 'Papagei', 'Eule', 'Strauß',
+      'Emu', 'Kiwi', 'Möwe', 'Krähe', 'Elster', 'Kolibri', 'Specht', 'Pfau', 'Truthahn', 'Huhn', 'Frosch', 'Kröte',
+      'Molch', 'Leguan', 'Chamäleon', 'Schildkröte', 'Krokodil', 'Krake', 'Tintenfisch', 'Qualle', 'Hummer',
+      'Krabbe', 'Garnele', 'Robbe', 'Delfin', 'Orca', 'Seekuh', 'Kugelfisch', 'Seepferdchen', 'Seestern',
+      'Goldfisch', 'Schnecke', 'Marienkäfer', 'Hummel', 'Käfer', 'Glühwürmchen', 'Grille', 'Motte', 'Raupe', 'Fuchs',
+      'Wolf', 'Bär', 'Luchs', 'Maulwurf', 'Fledermaus', 'Chinchilla', 'Kaninchen', 'Murmeltier'],
+    things: [
+      'Teekanne', 'Waffel', 'Regenschirm', 'Toaster', 'Banjo', 'Pfannkuchen', 'Socke', 'Kazoo', 'Laterne',
+      'Teetasse', 'Brezel', 'Gewürzgurke', 'Posaune', 'Muffin', 'Türklinke', 'Nudel', 'Besen', 'Kaktus', 'Akkordeon',
+      'Hausschuh', 'Gummiente', 'Kochlöffel', 'Zahnbürste', 'Blumentopf', 'Schöpfkelle', 'Schneebesen',
+      'Wasserkocher', 'Kochtopf', 'Teelöffel', 'Fäustling', 'Schal', 'Mütze', 'Fliege', 'Pullover', 'Rucksack',
+      'Koffer', 'Eimer', 'Schaufel', 'Harke', 'Fußmatte', 'Kissen', 'Kuscheldecke', 'Haarbürste', 'Kamm',
+      'Badewanne', 'Schwamm', 'Pömpel', 'Tacker', 'Büroklammer', 'Bleistift', 'Radiergummi', 'Lineal', 'Notizbuch',
+      'Postkarte', 'Luftballon', 'Drachen', 'Jojo', 'Frisbee', 'Murmel', 'Dominostein', 'Tamburin', 'Ukulele',
+      'Dudelsack', 'Xylofon', 'Kuhglocke', 'Bongo', 'Keks', 'Croissant', 'Donut', 'Knödel', 'Burrito', 'Taco',
+      'Frikadelle', 'Kartoffel', 'Rübe', 'Kürbis', 'Radieschen', 'Kokosnuss', 'Ananas', 'Avocado', 'Marshmallow',
+      'Lutscher', 'Popcorn', 'Butterbrot', 'Käse', 'Lampe', 'Wecker', 'Rakete', 'Traktor', 'Roller', 'Skateboard',
+      'Schubkarre', 'Hängematte', 'Schneekugel', 'Gießkanne', 'Sofakissen', 'Pantoffel', 'Strohhut', 'Gummistiefel',
+      'Zipfelmütze'],
+    join: (animal, thing) => `${animal} mit ${thing}`,
+  },
+};
+
 const VL = {
   colorHex(state, id) {
     const c = state.palette.find((x) => x.id === id);
@@ -182,6 +239,19 @@ const VL = {
   },
   avatarName(a) {
     return I18N.t('avatar.' + a.id);
+  },
+  // A random default player name: an animal with an everyday object, no human names, so nobody
+  // is assigned a gender. English "Teapot Badger", German "Dachs mit Teekanne". Names in `taken`
+  // (any case) and names longer than `max` characters are not used.
+  randomName(lang, taken = [], max = 28) {
+    const parts = NAME_PARTS[lang] || NAME_PARTS.en;
+    const used = new Set(taken.map((n) => String(n).toLowerCase()));
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    for (let i = 0; i < 200; i++) {
+      const name = parts.join(pick(parts.animals), pick(parts.things));
+      if (Array.from(name).length <= max && !used.has(name.toLowerCase())) return name;
+    }
+    return parts.join(pick(parts.animals), String(taken.length + 1));
   },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
