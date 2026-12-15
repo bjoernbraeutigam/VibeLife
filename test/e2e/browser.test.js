@@ -310,4 +310,13 @@ test('join form: a random default name, 🎲 picks another', { skip }, () => run
   }
   assert.notEqual(other, first);
   assert.match(await p.textContent('#nameCount'), new RegExp(`^${Array.from(other).length}/`));
+  // Tapping the field empties it for typing; left empty, the suggestion comes back.
+  await p.focus('#nameInput');
+  assert.equal(await p.inputValue('#nameInput'), '');
+  await p.click('#joinTitle');
+  assert.equal(await p.inputValue('#nameInput'), other);
+  await p.fill('#nameInput', 'Mo');
+  await p.click('#joinTitle');
+  await p.focus('#nameInput');
+  assert.equal(await p.inputValue('#nameInput'), 'Mo', 'an own name stays');
 }));

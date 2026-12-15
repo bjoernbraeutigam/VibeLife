@@ -186,6 +186,7 @@
   }
 
   // ---------- join / edit form
+  let generatedName = null; // the suggested name, while it is in the field (see defaultName)
   function renderForm(p) {
     const wasHidden = $('joinScreen').classList.contains('hidden');
     show('joinScreen');
@@ -195,6 +196,7 @@
     $('cancelEdit').classList.toggle('hidden', !p);
     if (wasHidden) {
       $('nameInput').value = p ? p.name : $('nameInput').value || defaultName();
+      if (p) generatedName = null;
       selectedColor = p ? p.color : selectedColor;
       selectedAvatar = p ? p.avatar : selectedAvatar;
     }
@@ -228,15 +230,29 @@
     });
   }
 
-  // New players start with a random name (animal and object); 🎲 picks another one.
+  // New players start with a random name (animal and object); 🎲 picks another one. The suggestion
+  // does not stand in the way: tapping the field empties it, and leaving it empty brings it back.
   function defaultName() {
-    return VL.randomName(I18N.lang, state.players.map((o) => o.name), state.maxName);
+    generatedName = VL.randomName(I18N.lang, state.players.map((o) => o.name), state.maxName);
+    return generatedName;
   }
   $('rerollName').onclick = () => {
     $('nameInput').value = defaultName();
     buzz();
     updateCount();
   };
+  $('nameInput').addEventListener('focus', () => {
+    if (generatedName && $('nameInput').value === generatedName) {
+      $('nameInput').value = '';
+      updateCount();
+    }
+  });
+  $('nameInput').addEventListener('blur', () => {
+    if (generatedName && !$('nameInput').value.trim()) {
+      $('nameInput').value = generatedName;
+      updateCount();
+    }
+  });
 
   function updateCount() {
     const n = Array.from($('nameInput').value).length;

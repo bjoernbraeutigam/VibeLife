@@ -62,8 +62,8 @@ is out as soon as one of its players is out.
 
 ## Phones (`/play`)
 
-1. Enter a name (a random one such as "Teapot Badger" is filled in; 🎲 picks another), pick a free
-   colour and avatar, **Join**. Before the start **Edit** and **Leave**
+1. Enter a name, or keep the suggested one (a random name such as "Teapot Badger"; tapping the
+   field clears it, 🎲 next to it picks another), pick a free colour and avatar, **Join**. Before the start **Edit** and **Leave**
    are possible.
 2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
    opponent. **I play two commanders** gives opponents two counters for you.
