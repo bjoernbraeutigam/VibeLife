@@ -1,6 +1,7 @@
 package io.github.braeubjoern.vibelife.tv;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -16,7 +17,9 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -56,7 +59,6 @@ public class MainActivity extends Activity {
     private int count;
     private boolean leaving; // the dashboard is being opened
     private Button serverToggle;
-    private View serverConsole;
     private boolean localRunning;
     private boolean localStarting;
 
@@ -71,14 +73,11 @@ public class MainActivity extends Activity {
         manual = findViewById(R.id.manual);
         discovery = new Discovery(this, this::addServer);
         serverToggle = findViewById(R.id.serverToggle);
-        serverConsole = findViewById(R.id.serverConsole);
         serverToggle.setOnClickListener(v -> {
             if (localRunning) stopLocal();
-            else startLocal(true);
+            else if (ServerService.hasPin(this)) startLocal(null);
+            else askPin();
         });
-        serverConsole.setOnClickListener(v -> startActivity(new Intent(this, DashActivity.class)
-                .putExtra(DashActivity.EXTRA_URL, ServerService.LOCAL_URL)
-                .putExtra(DashActivity.EXTRA_PATH, "/admin")));
 
         findViewById(R.id.searchAgain).setOnClickListener(v -> search());
         findViewById(R.id.enterAddress).setOnClickListener(v -> showAddressEntry());
@@ -100,7 +99,7 @@ public class MainActivity extends Activity {
 
         // First start of the app (not a return from the dashboard): open the last server directly;
         // if that was the server on this TV, start it again.
-        if (saved == null && ServerService.LOCAL_URL.equals(last)) startLocal(true);
+        if (saved == null && ServerService.LOCAL_URL.equals(last) && ServerService.hasPin(this)) startLocal(null);
         else if (saved == null && last != null) {
             status.setText(getString(R.string.checking, last.replaceFirst("^https?://", "")));
             worker.execute(() -> {
@@ -191,18 +190,51 @@ public class MainActivity extends Activity {
     private void setLocalRunning(boolean up) {
         localRunning = up;
         serverToggle.setText(up ? R.string.server_stop : R.string.server_start);
-        serverConsole.setVisibility(up ? View.VISIBLE : View.GONE);
     }
 
-    /** Starts the server on this TV and waits until it answers; then opens its dashboard if asked. */
-    private void startLocal(boolean openDash) {
+    /**
+     * Before the first start: the admin PIN, typed twice with the TV keyboard. The app hands it to
+     * the server once (stored hashed there) and keeps no copy.
+     */
+    private void askPin() {
+        View form = getLayoutInflater().inflate(R.layout.dialog_pin, null);
+        EditText pin = form.findViewById(R.id.pin), pin2 = form.findViewById(R.id.pin2);
+        TextView msg = form.findViewById(R.id.pinError);
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle(R.string.pin_title)
+                .setView(form)
+                .setPositiveButton(R.string.pin_ok, null)
+                .setNegativeButton(R.string.pin_cancel, null)
+                .create();
+        // At the top, so the TV keyboard below does not cover the fields.
+        if (d.getWindow() != null) {
+            d.getWindow().setGravity(Gravity.TOP);
+            d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        d.setOnShowListener(x -> {
+            pin.requestFocus();
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String p = pin.getText().toString();
+                if (p.length() < 4) msg.setText(R.string.pin_short);
+                else if (!p.equals(pin2.getText().toString())) msg.setText(R.string.pin_mismatch);
+                else {
+                    d.dismiss();
+                    startLocal(p);
+                }
+            });
+        });
+        d.show();
+    }
+
+    /** Starts the server on this TV and waits until it answers; then opens its dashboard. */
+    private void startLocal(String firstPin) {
         if (localStarting) return;
         localStarting = true;
         error.setText("");
         status.setText(R.string.server_starting);
         //noinspection ResultOfMethodCallIgnored
         new java.io.File(getFilesDir(), ServerService.LOG).delete(); // only this start's output
-        ServerService.start(this);
+        ServerService.start(this, firstPin);
         worker.execute(() -> {
             Server s = null;
             boolean ended = false;
@@ -220,7 +252,7 @@ public class MainActivity extends Activity {
                     status.setText("");
                     // The end of the server output says why (e.g. a Node.js error).
                     error.setText(log.isEmpty() ? getString(R.string.server_failed) : getString(R.string.server_failed) + "\n\n" + log);
-                } else if (openDash && !isFinishing()) open(ServerService.LOCAL_URL);
+                } else if (!isFinishing()) open(ServerService.LOCAL_URL);
             });
         });
     }

@@ -151,6 +151,24 @@ test('first PIN: only from this computer, stored hashed with private file rights
   }
 });
 
+test('INITIAL_PIN: first PIN handed over by the starting program, only while none is stored', async () => {
+  const own = await startServer({ env: { ADMIN_PIN: '', INITIAL_PIN: '4321' } });
+  try {
+    const s = await own.connect();
+    assert.equal(s.last.pinSetup, false);
+    assert.deepEqual(await call(s, 'admin:auth', { pin: '4321' }), { ok: true });
+    assert.ok(!fs.readFileSync(path.join(own.dir, 'admin.json'), 'utf8').includes('4321'), 'stored hashed');
+  } finally {
+    await own.stop();
+  }
+  const short = await startServer({ env: { ADMIN_PIN: '', INITIAL_PIN: '12' } });
+  try {
+    assert.equal((await short.connect()).last.pinSetup, true, 'too short: ignored');
+  } finally {
+    await short.stop();
+  }
+});
+
 test('names: control and invisible characters are removed', async () => {
   const gm = await admin(srv);
   await call(gm, 'admin:resetAll');

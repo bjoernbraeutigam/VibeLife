@@ -38,6 +38,8 @@ public class ServerService extends Service {
     static final String LOG = "server.log";
     /** Last line of the log once the server has ended. */
     static final String ENDED = "### server ended";
+    private static final String EXTRA_PIN = "pin";
+    private String firstPin; // handed to the server once, never stored by the app
     private static final String TAG = "VibeLifeServer";
     private static final String CHANNEL = "server";
     private static final int NOTIFICATION = 1;
@@ -47,8 +49,15 @@ public class ServerService extends Service {
     private PowerManager.WakeLock cpu;
     private static boolean started; // Node.js runs in this process (once)
 
-    static void start(Context c) {
+    /** True once a PIN is stored: the server has been set up before. */
+    static boolean hasPin(Context c) {
+        return new File(new File(c.getFilesDir(), "data"), "admin.json").isFile();
+    }
+
+    /** Starts the server; pin (may be null) becomes the first admin PIN if none is stored yet. */
+    static void start(Context c, String pin) {
         Intent i = new Intent(c, ServerService.class);
+        if (pin != null) i.putExtra(EXTRA_PIN, pin);
         if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
         else c.startService(i);
     }
@@ -62,6 +71,7 @@ public class ServerService extends Service {
         showNotification();
         if (!started) {
             started = true;
+            if (intent != null) firstPin = intent.getStringExtra(EXTRA_PIN);
             holdLocks();
             Thread t = new Thread(null, this::run, "node", 8 * 1024 * 1024);
             t.start();
@@ -80,6 +90,8 @@ public class ServerService extends Service {
             NodeBridge.setEnv("HOME", getFilesDir().getPath());
             NodeBridge.setEnv("TMPDIR", getCacheDir().getPath());
             NodeBridge.setEnv("VIBELIFE_LOG", new File(getFilesDir(), LOG).getPath());
+            if (firstPin != null) NodeBridge.setEnv("INITIAL_PIN", firstPin); // server.js stores it hashed
+            firstPin = null;
             int code = NodeBridge.start(new String[]{"node", new File(server, "server.js").getPath()});
             Log.w(TAG, "server ended with code " + code);
             appendLog(ENDED + " (code " + code + ")");

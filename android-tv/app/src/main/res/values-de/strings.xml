@@ -22,11 +22,18 @@
     <string name="reload">Neu laden</string>
     <string name="server_start">Server auf diesem Fernseher starten</string>
     <string name="server_stop">Server auf diesem Fernseher beenden</string>
-    <string name="server_console">Spielleitung auf diesem Fernseher</string>
+    <string name="pin_title">Admin-PIN</string>
+    <string name="pin_text">Lege eine PIN für die Spielleiter-Konsole fest (mindestens 4 Ziffern). Mit ihr meldest du dich am Handy unter /admin an. Ändern lässt sie sich später in der Konsole.</string>
+    <string name="pin_new">Neue PIN</string>
+    <string name="pin_repeat">PIN wiederholen</string>
+    <string name="pin_ok">Server starten</string>
+    <string name="pin_cancel">Abbrechen</string>
+    <string name="pin_short">Die PIN braucht mindestens 4 Ziffern.</string>
+    <string name="pin_mismatch">Die beiden Eingaben stimmen nicht überein.</string>
     <string name="server_starting">Server auf diesem Fernseher startet …</string>
     <string name="server_failed">Der Server auf diesem Fernseher ist nicht gestartet. Fernseher oder App neu starten und erneut versuchen.</string>
     <string name="server_channel">VibeLife-Server</string>
     <string name="server_running">VibeLife-Server läuft</string>
     <string name="server_running_text">Handys im Netzwerk können beitreten. Zum Beenden VibeLife öffnen.</string>
-    <string name="server_hint">Startet VibeLife auf diesem Fernseher: Handys treten über den QR-Code bei. Die PIN einmal in der Spielleitung auf diesem Fernseher festlegen.</string>
+    <string name="server_hint">Startet VibeLife auf diesem Fernseher: Handys treten über den QR-Code bei. Die Spielleitung meldet sich am Handy unter /admin an.</string>
 </resources>

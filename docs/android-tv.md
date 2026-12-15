@@ -57,8 +57,9 @@ Updating works the same way; `-r` keeps the app's settings.
 **Start server on this TV** runs VibeLife on the TV itself (the same server as on a computer, in an
 embedded Node.js) and opens its dashboard. Phones join via the QR code as usual.
 
-- **First PIN:** it can only be set on the server's own device. Open **Game master console on this
-  TV**, set the PIN with the TV keyboard; after that the console works from any phone (`/admin`).
+- **First PIN:** before the first start the app asks for the admin PIN (typed twice with the TV
+  keyboard). It hands it to the server once, which stores it hashed; the app keeps no copy. The game
+  master then logs in on a phone at `/admin`.
 - The server is remembered like any other: the next start of the app starts it again.
   **Stop server on this TV** stops it (the game is saved).
 - It runs as a foreground service with a notification and keeps Wi-Fi awake while it runs. Some TVs

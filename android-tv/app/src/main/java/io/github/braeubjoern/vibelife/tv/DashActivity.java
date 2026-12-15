@@ -28,13 +28,9 @@ import android.widget.Toast;
  * If the server is gone (restart, update), the page is loaded again every few seconds.
  * Back returns to the server choice. The dashboard has a reload button in its top bar in this app
  * (from 0.2.7); for older servers the app shows its own one top right instead.
- *
- * With EXTRA_PATH "/admin" it shows the game master console of the server on this TV instead
- * (the first PIN can only be set on the server's own device).
  */
 public class DashActivity extends Activity {
     static final String EXTRA_URL = "url";
-    static final String EXTRA_PATH = "path";
     private static final long RETRY_MS = 3000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -42,7 +38,6 @@ public class DashActivity extends Activity {
     private TextView notice;
     private Button reload;
     private String base;
-    private String path = "/dash";
 
     @SuppressLint("SetJavaScriptEnabled") // the dashboard is a JavaScript page of the chosen server
     @Override
@@ -53,7 +48,6 @@ public class DashActivity extends Activity {
             finish();
             return;
         }
-        if ("/admin".equals(getIntent().getStringExtra(EXTRA_PATH))) path = "/admin";
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
@@ -75,19 +69,14 @@ public class DashActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 // The TV only shows the dashboard: links (addresses, About, …) open nothing.
-                // In the console, every page of the same server (About, log) is allowed.
                 Uri u = request.getUrl();
                 boolean same = Uri.parse(base).getAuthority().equals(u.getAuthority());
-                return !(same && (console() || "/dash".equals(u.getPath())));
+                return !(same && "/dash".equals(u.getPath()));
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 notice.setVisibility(View.GONE);
-                if (console()) {
-                    useOwnReload(false);
-                    return;
-                }
                 // The dashboard's own reload button, or ours for servers that do not have it yet.
                 view.evaluateJavascript("!!document.getElementById('reloadBtn')", own -> useOwnReload(!"true".equals(own)));
                 // Servers before 0.2.7 do not look at the user agent yet: hide their fullscreen button
@@ -150,11 +139,7 @@ public class DashActivity extends Activity {
     }
 
     private void load() {
-        if (web != null) web.loadUrl(base + path);
-    }
-
-    private boolean console() {
-        return "/admin".equals(path);
+        if (web != null) web.loadUrl(base + "/dash");
     }
 
     @SuppressWarnings("deprecation") // the system UI flags: the way before Android 11
