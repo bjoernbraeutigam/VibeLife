@@ -83,5 +83,6 @@ It stops early if release `v<version>` already exists, creates it as a draft, le
 its package into the draft and publishes it when all three succeeded (creating the tag). A draft left
 by a failed run is replaced on the next run. Release files don't count against the Actions artifact
 storage. The release text is the version's section in `CHANGELOG.md`; the release also gets the
-Android TV APK ([android-tv.md](android-tv.md#build)). **Pre-release** publishes it without marking
+Android TV APK ([android-tv.md](android-tv.md#build)); its Node.js comes from the cached
+`android-node.yml`, so the first run after changing `android-tv/node/node.env` takes 2–3 hours longer. **Pre-release** publishes it without marking
 it as latest. Without the tick it only builds; the packages are kept as run artifacts for 7 days.

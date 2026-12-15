@@ -54,7 +54,7 @@ Updating works the same way; `-r` keeps the app's settings.
 
 ## Server on this TV
 
-**Start server on this TV** runs VibeLife on the TV itself (the same server as on a computer, in an
+**Start server on this TV** runs VibeLife on the TV itself (the same server as on a computer, on
 Node.js 24 built for Android) and opens its dashboard. Phones join via the QR code as usual.
 
 - **First PIN:** before the first start the app asks for the admin PIN (typed twice with the TV
@@ -105,7 +105,7 @@ ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358 android-tv/node/build.sh arm64-
 The result goes to `android-tv/node/out/<abi>/` (`node`, `libc++_shared.so`). Gradle takes every ABI
 it finds there (or in `VIBELIFE_NODE_DIR`) and puts `node` into the APK as `lib/<abi>/libnode.so`,
 since Android only runs programs from an app's library folder. The APK with 64- and 32-bit ARM is
-about 50 MB. In GitHub Actions, the workflow `android-node.yml` builds Node.js and caches it until
+about 45 MB. In GitHub Actions, the workflow `android-node.yml` builds Node.js and caches it until
 `node.env` or `build.sh` change; the release workflow uses it.
 
 **Signing:** released APKs are signed with a private release key from the repository secrets.

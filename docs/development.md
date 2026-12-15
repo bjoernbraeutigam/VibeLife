@@ -34,8 +34,8 @@ scripts/              stage-server.mjs, runtime-files.mjs, prune-deps.mjs, licen
 |--------|--------|
 | Phone | `player:hello`, `join`, `update`, `leave`, `life`, `cmd` (`slot` 2 = second commander), `partner`, `confirmOrder`, `endTurn`, `claim` |
 | Dashboard | `display:hello` |
-| Game master | `admin:auth`, `admin:setupPin` (first start, local only); with login: `start`, `restart`, `rerollStart`, `toLobby`, `resetAll`, `restore`, `settings`, `edit`, `team`, `kick`, `life`, `cmd`, `partner`, `seat`, `seatPos`, `table`, `turn`, `claimCode` |
-| Server | `state`, `claimed`, `replaced`, `kicked`, `resession` |
+| Game master | `admin:auth`, `admin:setupPin` (first start, local only); with login: `admin:changePin`, `start`, `restart`, `rerollStart`, `toLobby`, `resetAll`, `restore`, `settings`, `edit`, `team`, `kick`, `life`, `cmd`, `partner`, `seat`, `seatPos`, `table`, `turn`, `claimCode` |
+| Server | `state`, `claimed`, `replaced`, `kicked`, `resession`, `admin:revoked` |
 
 Routes: `/`, `/dash`, `/admin` → `index.html`; `/play` → `play.html`; `/api/join-info` (join URL,
 QR SVG, dashboard URL); `/fonts/…` from `node_modules/@fontsource`; everything else from `public/`.
@@ -47,6 +47,7 @@ QR SVG, dashboard URL); `/fonts/…` from `node_modules/@fontsource`; everything
 - Requests and sockets are answered only for local host names (`hostAllowed()`, see [setup.md](setup.md#security)).
 - `allowRequest` accepts sockets only without `Origin` or with the request's own host / `PUBLIC_URL`.
 - `admin:setupPin` requires a loopback address, a `localhost` Host header and no `X-Forwarded-For`.
+  `INITIAL_PIN` (handed over by the Android TV app) is stored once, only while no PIN exists.
 - PIN: scrypt with salt, constant-time compare, lockout after 5 failures per address.
 - All user text is escaped (`VL.esc`) before it goes into HTML; CSP allows scripts only from `'self'`.
 
@@ -99,12 +100,14 @@ npm run test:all                 # both
 
 | File | Covers |
 |------|--------|
-| `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer), translations complete in EN and DE |
+| `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer, default names), translations complete in EN and DE, license files up to date |
 | `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
-| `test/security.test.js` | Headers, foreign origin, PIN lockout, first PIN only locally, hostile payloads, flood limit, oversized messages, file rights |
-| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), leaving the lobby, install hint, console PIN and firewall hint; fails on script errors or CSP violations |
+| `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |
+| `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
+| `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), leaving the lobby, default names, install hint, About and Console links, console PIN and firewall hint; fails on script errors or CSP violations |
 
 Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
 `CHROMIUM_PATH` points the browser tests at another Chromium binary.
