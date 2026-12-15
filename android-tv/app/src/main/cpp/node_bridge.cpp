@@ -14,6 +14,8 @@
 namespace {
 
 const char *TAG = "VibeLifeServer";
+FILE *logFile = nullptr; // VIBELIFE_LOG: the app shows its end when the server does not start
+pthread_mutex_t logLock = PTHREAD_MUTEX_INITIALIZER;
 
 struct Pipe {
     int fd;
@@ -33,6 +35,12 @@ void *forward(void *arg) {
         size_t nl;
         while ((nl = line.find('\n')) != std::string::npos) {
             __android_log_write(prio, TAG, line.substr(0, nl).c_str());
+            if (logFile) {
+                pthread_mutex_lock(&logLock);
+                fprintf(logFile, "%s\n", line.substr(0, nl).c_str());
+                fflush(logFile);
+                pthread_mutex_unlock(&logLock);
+            }
             line.erase(0, nl + 1);
         }
     }
@@ -71,6 +79,8 @@ Java_io_github_braeubjoern_vibelife_tv_NodeBridge_setEnv(JNIEnv *env, jclass, js
 // Runs Node.js with the given arguments (args[0] is "node") and returns its exit code when it ends.
 extern "C" JNIEXPORT jint JNICALL
 Java_io_github_braeubjoern_vibelife_tv_NodeBridge_start(JNIEnv *env, jclass, jobjectArray args) {
+    const char *log = getenv("VIBELIFE_LOG");
+    if (log) logFile = fopen(log, "a");
     redirectOutput();
     jsize argc = env->GetArrayLength(args);
     std::vector<std::string> parts;

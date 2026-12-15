@@ -93,7 +93,10 @@ The APK is in `app/build/outputs/apk/release/`. Version name and code come from 
 The build also packs the server: it downloads [nodejs-mobile](https://github.com/nodejs-mobile/nodejs-mobile)
 (Node.js for Android, checked against a SHA-256 in `app/build.gradle.kts`), builds the bridge in
 `app/src/main/cpp/`, and stages `server.js`, `public/`, `gamemodes/` and the used dependency files
-(`scripts/stage-server.mjs`) into `assets/server.zip`. The APK holds Node.js for 64- and 32-bit ARM
+(`android-tv/scripts/stage-server.mjs`) into `assets/server.zip`. nodejs-mobile has no ICU, so
+regular expressions with Unicode property escapes (`\p{…}`) do not compile there: the staging
+replaces the known ones in dependencies and fails if another is left; the server code itself must
+not use them (a unit test checks it). The APK holds Node.js for 64- and 32-bit ARM
 (about 33 MB); `-Pvibelife.emulator` adds x86_64 for the emulator.
 
 **Signing:** released APKs are signed with a private release key from the repository secrets.

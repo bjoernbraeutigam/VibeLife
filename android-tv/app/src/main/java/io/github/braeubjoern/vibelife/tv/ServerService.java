@@ -34,6 +34,10 @@ import java.util.zip.ZipInputStream;
 public class ServerService extends Service {
     static final int PORT = 3000;
     static final String LOCAL_URL = "http://localhost:" + PORT;
+    /** Server output in files/, shown by the app when the server does not start. */
+    static final String LOG = "server.log";
+    /** Last line of the log once the server has ended. */
+    static final String ENDED = "### server ended";
     private static final String TAG = "VibeLifeServer";
     private static final String CHANNEL = "server";
     private static final int NOTIFICATION = 1;
@@ -62,7 +66,7 @@ public class ServerService extends Service {
             Thread t = new Thread(null, this::run, "node", 8 * 1024 * 1024);
             t.start();
         }
-        return START_STICKY;
+        return START_NOT_STICKY; // no restart loop if it fails; the app starts it again
     }
 
     private void run() {
@@ -75,13 +79,41 @@ public class ServerService extends Service {
             NodeBridge.setEnv("STATE_FILE", new File(data, "state.json").getPath());
             NodeBridge.setEnv("HOME", getFilesDir().getPath());
             NodeBridge.setEnv("TMPDIR", getCacheDir().getPath());
+            NodeBridge.setEnv("VIBELIFE_LOG", new File(getFilesDir(), LOG).getPath());
             int code = NodeBridge.start(new String[]{"node", new File(server, "server.js").getPath()});
             Log.w(TAG, "server ended with code " + code);
+            appendLog(ENDED + " (code " + code + ")");
         } catch (Throwable e) {
             Log.e(TAG, "server could not start", e);
+            appendLog(Log.getStackTraceString(e) + ENDED);
         }
         stopSelf();
         Process.killProcess(Process.myPid());
+    }
+
+    private void appendLog(String text) {
+        try (OutputStream out = new FileOutputStream(new File(getFilesDir(), LOG), true)) {
+            out.write((text + "\n").getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ignored) {
+        }
+    }
+
+    /** The last lines of the server log, or "" (for the app, from its own process). */
+    static String logTail(Context c, int lines) {
+        File f = new File(c.getFilesDir(), LOG);
+        if (!f.isFile()) return "";
+        try {
+            String[] all = readText(f).trim().split("\n");
+            StringBuilder b = new StringBuilder();
+            for (int i = Math.max(0, all.length - lines); i < all.length; i++) b.append(all[i]).append('\n');
+            return b.toString().trim();
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    static boolean ended(Context c) {
+        return logTail(c, 1).contains(ENDED);
     }
 
     /** assets/server.zip → files/server, once per app version. */

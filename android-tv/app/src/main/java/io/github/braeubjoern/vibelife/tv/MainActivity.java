@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         status.setText(R.string.searching);
         main.removeCallbacksAndMessages(null);
         main.postDelayed(() -> {
-            if (count == 0) status.setText(R.string.none_found);
+            if (count == 0 && !localStarting) status.setText(R.string.none_found);
         }, NONE_FOUND_AFTER_MS);
         discovery.start();
         findViewById(R.id.searchAgain).requestFocus();
@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
     private void addServer(Server s) {
         if (isThisTv(s)) return; // the server on this TV has its own buttons
         count++;
-        status.setText(getResources().getQuantityString(R.plurals.found, count, count));
+        if (!localStarting) status.setText(getResources().getQuantityString(R.plurals.found, count, count));
         boolean isLast = s.url.equals(last());
 
         Button b = new Button(this, null, 0, R.style.TvButton);
@@ -200,20 +200,26 @@ public class MainActivity extends Activity {
         localStarting = true;
         error.setText("");
         status.setText(R.string.server_starting);
+        //noinspection ResultOfMethodCallIgnored
+        new java.io.File(getFilesDir(), ServerService.LOG).delete(); // only this start's output
         ServerService.start(this);
         worker.execute(() -> {
             Server s = null;
-            for (int i = 0; i < LOCAL_WAIT_S && s == null && !isFinishing(); i++) {
+            boolean ended = false;
+            for (int i = 0; i < LOCAL_WAIT_S && s == null && !ended && !isFinishing(); i++) {
                 s = Discovery.probe(ServerService.LOCAL_URL, false, 800);
-                if (s == null) SystemClock.sleep(1000);
+                ended = s == null && ServerService.ended(this);
+                if (s == null && !ended) SystemClock.sleep(1000);
             }
             boolean up = s != null;
+            String log = up ? "" : ServerService.logTail(this, 8);
             main.post(() -> {
                 localStarting = false;
                 setLocalRunning(up);
                 if (!up) {
                     status.setText("");
-                    error.setText(R.string.server_failed);
+                    // The end of the server output says why (e.g. a Node.js error).
+                    error.setText(log.isEmpty() ? getString(R.string.server_failed) : getString(R.string.server_failed) + "\n\n" + log);
                 } else if (openDash && !isFinishing()) open(ServerService.LOCAL_URL);
             });
         });

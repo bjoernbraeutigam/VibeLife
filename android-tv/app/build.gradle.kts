@@ -51,7 +51,8 @@ val fetchLibnode by tasks.registering {
     }
 }
 
-// server.js, public/, gamemodes/ and the dependency files the server uses (scripts/stage-server.mjs, needs Node.js and npm).
+// server.js, public/, gamemodes/ and the dependency files the server uses (android-tv/scripts/stage-server.mjs,
+// needs Node.js and npm).
 val stageServer by tasks.registering(Exec::class) {
     val out = layout.buildDirectory.dir("server-stage").get().asFile
     inputs.files(repoRoot.resolve("server.js"), repoRoot.resolve("package.json"), repoRoot.resolve("package-lock.json"))
@@ -59,7 +60,8 @@ val stageServer by tasks.registering(Exec::class) {
     inputs.dir(repoRoot.resolve("gamemodes"))
     inputs.files(repoRoot.resolve("scripts/stage-server.mjs"), repoRoot.resolve("scripts/prune-deps.mjs"), repoRoot.resolve("scripts/runtime-files.mjs"))
     outputs.dir(out)
-    commandLine("node", repoRoot.resolve("scripts/stage-server.mjs").path, out.path)
+    inputs.file(rootDir.resolve("scripts/stage-server.mjs"))
+    commandLine("node", rootDir.resolve("scripts/stage-server.mjs").path, out.path)
 }
 
 // One asset, assets/server.zip, unpacked by ServerService on the TV.
