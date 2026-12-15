@@ -168,8 +168,13 @@ jobs:
           retention-days: 7
 
   # Android TV app (android-tv/): an APK next to the desktop packages.
-  android:
+  # Node.js for the server on the TV (cached, see android-node.yml).
+  node:
     needs: prepare
+    uses: ./.github/workflows/android-node.yml
+
+  android:
+    needs: [prepare, node]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -183,6 +188,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+
+      # The APK contains the server (server on this TV): staged with npm, like the desktop app,
+      # and Node.js for Android from the node job.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: node-android-arm64-v8a
+          path: android-tv/node/out/arm64-v8a
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: node-android-armeabi-v7a
+          path: android-tv/node/out/armeabi-v7a
 
       - name: Build the APK
         env:

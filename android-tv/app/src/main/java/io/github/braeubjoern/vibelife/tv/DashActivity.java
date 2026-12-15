@@ -70,8 +70,8 @@ public class DashActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 // The TV only shows the dashboard: links (addresses, About, …) open nothing.
                 Uri u = request.getUrl();
-                boolean dash = Uri.parse(base).getAuthority().equals(u.getAuthority()) && "/dash".equals(u.getPath());
-                return !dash;
+                boolean same = Uri.parse(base).getAuthority().equals(u.getAuthority());
+                return !(same && "/dash".equals(u.getPath()));
             }
 
             @Override

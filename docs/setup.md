@@ -29,6 +29,7 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 |----------|---------|---------|
 | `PORT` | `3000` | Server port |
 | `ADMIN_PIN` | – | Fixed admin PIN |
+| `INITIAL_PIN` | – | First PIN, stored (hashed) only while none is set; can be changed in the console later. Used by the Android TV app |
 | `PUBLIC_URL` | – | Address for QR codes and links, e.g. `http://192.168.1.20:3000` (if the detected one is wrong) |
 | `ALLOWED_HOSTS` | – | More names the server may be reached by, comma-separated: `game.example.net` or `.myhome` (every name ending in `.myhome`). Needed only for names outside the local network endings, see [Security](#security) |
 | `STATE_FILE` | `data/state.json` | Game state |

@@ -42,7 +42,7 @@ screen as an app), no account, no internet – just your local network.
 - 🤝 **Shared phone:** several players on one screen
 - 🔌 **Robust:** reconnects by itself, device switch via QR code, the game survives restarts
 - 📝 **Action log** of every player action, viewable in the console
-- 🖥️ **Runs anywhere:** Node.js, desktop app or container; English and German
+- 🖥️ **Runs anywhere:** Node.js, desktop app, container or Android TV; English and German
 
 ## Game master
 
@@ -85,7 +85,8 @@ npm start
 3. Players scan the QR code (same network) or open `http://vibelife.local:3000/play` – then **Start game**.
 
 Without Node.js: the [desktop app](docs/desktop.md) from **Releases**, or a [container](docs/container.md)
-on a server. For the TV there is an [Android TV app](docs/android-tv.md) that finds the server by itself.
+on a server. For the TV there is an [Android TV app](docs/android-tv.md) that finds the server by itself,
+or runs it on the TV.
 
 > [!WARNING]
 > **The desktop builds are untested** on real devices.
@@ -98,7 +99,7 @@ on a server. For the TV there is an [Android TV app](docs/android-tv.md) that fi
 - [Setup](docs/setup.md): installation, settings, network, data, security
 - [Usage](docs/usage.md): game master console, phones, dashboard
 - [Desktop app](docs/desktop.md): download, use, build, release
-- [Android TV app](docs/android-tv.md): install, find servers, build
+- [Android TV app](docs/android-tv.md): install, find servers, server on the TV, build
 - [Container](docs/container.md): Docker / Compose on a server in your network, update
 - [Development](docs/development.md): structure, events, translations, CSS, tests (`npm test`)
 

@@ -1,6 +1,7 @@
 package io.github.braeubjoern.vibelife.tv;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,13 +10,16 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.KeyEvent;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -32,6 +36,9 @@ import java.util.concurrent.Executors;
  * hand and opens the dashboard of the chosen one. The last server is remembered and opened
  * directly at the next start, as long as it still answers.
  *
+ * "Start server on this TV" runs VibeLife itself here (ServerService) and opens its dashboard; it is
+ * remembered like any other server, so the next start of the app starts the server again.
+ *
  * The address is typed with the TV's own keyboard. While it is open, the field moves to the top
  * of the screen (the buttons above it are hidden) so the keyboard does not cover it.
  */
@@ -39,6 +46,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "vibelife";
     private static final String LAST = "last";
     private static final long NONE_FOUND_AFTER_MS = 6000;
+    private static final int LOCAL_WAIT_S = 120; // first start unpacks the server and starts Node.js
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -50,6 +58,9 @@ public class MainActivity extends Activity {
     private View manual;
     private int count;
     private boolean leaving; // the dashboard is being opened
+    private Button serverToggle;
+    private boolean localRunning;
+    private boolean localStarting;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -61,6 +72,12 @@ public class MainActivity extends Activity {
         address = findViewById(R.id.address);
         manual = findViewById(R.id.manual);
         discovery = new Discovery(this, this::addServer);
+        serverToggle = findViewById(R.id.serverToggle);
+        serverToggle.setOnClickListener(v -> {
+            if (localRunning) stopLocal();
+            else if (ServerService.hasPin(this)) startLocal(null);
+            else askPin();
+        });
 
         findViewById(R.id.searchAgain).setOnClickListener(v -> search());
         findViewById(R.id.enterAddress).setOnClickListener(v -> showAddressEntry());
@@ -80,8 +97,10 @@ public class MainActivity extends Activity {
             if (prefix != null) address.setText(prefix);
         }
 
-        // First start of the app (not a return from the dashboard): open the last server directly.
-        if (saved == null && last != null) {
+        // First start of the app (not a return from the dashboard): open the last server directly;
+        // if that was the server on this TV, start it again.
+        if (saved == null && ServerService.LOCAL_URL.equals(last) && ServerService.hasPin(this)) startLocal(null);
+        else if (saved == null && last != null) {
             status.setText(getString(R.string.checking, last.replaceFirst("^https?://", "")));
             worker.execute(() -> {
                 Server s = Discovery.probe(last, false, 2500);
@@ -97,6 +116,7 @@ public class MainActivity extends Activity {
         super.onStart();
         leaving = false;
         search();
+        checkLocal();
     }
 
     @Override
@@ -120,15 +140,16 @@ public class MainActivity extends Activity {
         status.setText(R.string.searching);
         main.removeCallbacksAndMessages(null);
         main.postDelayed(() -> {
-            if (count == 0) status.setText(R.string.none_found);
+            if (count == 0 && !localStarting) status.setText(R.string.none_found);
         }, NONE_FOUND_AFTER_MS);
         discovery.start();
         findViewById(R.id.searchAgain).requestFocus();
     }
 
     private void addServer(Server s) {
+        if (isThisTv(s)) return; // the server on this TV has its own buttons
         count++;
-        status.setText(getResources().getQuantityString(R.plurals.found, count, count));
+        if (!localStarting) status.setText(getResources().getQuantityString(R.plurals.found, count, count));
         boolean isLast = s.url.equals(last());
 
         Button b = new Button(this, null, 0, R.style.TvButton);
@@ -157,11 +178,104 @@ public class MainActivity extends Activity {
         if (!typing && (isLast || count == 1)) b.requestFocus();
     }
 
+    // ------------------------------------------------------------ server on this TV
+
+    private void checkLocal() {
+        worker.execute(() -> {
+            boolean up = Discovery.probe(ServerService.LOCAL_URL, false, 800) != null;
+            main.post(() -> setLocalRunning(up));
+        });
+    }
+
+    private void setLocalRunning(boolean up) {
+        localRunning = up;
+        serverToggle.setText(up ? R.string.server_stop : R.string.server_start);
+    }
+
+    /**
+     * Before the first start: the admin PIN, typed twice with the TV keyboard. The app hands it to
+     * the server once (stored hashed there) and keeps no copy.
+     */
+    private void askPin() {
+        View form = getLayoutInflater().inflate(R.layout.dialog_pin, null);
+        EditText pin = form.findViewById(R.id.pin), pin2 = form.findViewById(R.id.pin2);
+        TextView msg = form.findViewById(R.id.pinError);
+        AlertDialog d = new AlertDialog.Builder(this)
+                .setTitle(R.string.pin_title)
+                .setView(form)
+                .setPositiveButton(R.string.pin_ok, null)
+                .setNegativeButton(R.string.pin_cancel, null)
+                .create();
+        // At the top, so the TV keyboard below does not cover the fields.
+        if (d.getWindow() != null) {
+            d.getWindow().setGravity(Gravity.TOP);
+            d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        d.setOnShowListener(x -> {
+            pin.requestFocus();
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String p = pin.getText().toString();
+                if (p.length() < 4) msg.setText(R.string.pin_short);
+                else if (!p.equals(pin2.getText().toString())) msg.setText(R.string.pin_mismatch);
+                else {
+                    d.dismiss();
+                    startLocal(p);
+                }
+            });
+        });
+        d.show();
+    }
+
+    /** Starts the server on this TV and waits until it answers; then opens its dashboard. */
+    private void startLocal(String firstPin) {
+        if (localStarting) return;
+        localStarting = true;
+        error.setText("");
+        status.setText(R.string.server_starting);
+        //noinspection ResultOfMethodCallIgnored
+        new java.io.File(getFilesDir(), ServerService.LOG).delete(); // only this start's output
+        ServerService.start(this, firstPin);
+        worker.execute(() -> {
+            Server s = null;
+            boolean ended = false;
+            for (int i = 0; i < LOCAL_WAIT_S && s == null && !ended && !isFinishing(); i++) {
+                s = Discovery.probe(ServerService.LOCAL_URL, false, 800);
+                ended = s == null && ServerService.ended(this);
+                if (s == null && !ended) SystemClock.sleep(1000);
+            }
+            boolean up = s != null;
+            String log = up ? "" : ServerService.logTail(this, 8);
+            main.post(() -> {
+                localStarting = false;
+                setLocalRunning(up);
+                if (!up) {
+                    status.setText("");
+                    // The end of the server output says why (e.g. a Node.js error).
+                    error.setText(log.isEmpty() ? getString(R.string.server_failed) : getString(R.string.server_failed) + "\n\n" + log);
+                } else if (!isFinishing()) open(ServerService.LOCAL_URL);
+            });
+        });
+    }
+
+    private void stopLocal() {
+        ServerService.stop(this);
+        if (ServerService.LOCAL_URL.equals(last())) getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(LAST).apply();
+        setLocalRunning(false);
+        serverToggle.requestFocus();
+    }
+
+    /** A server found in the network that is the one on this TV (same address as the TV). */
+    private boolean isThisTv(Server s) {
+        String own = Discovery.ownAddress(this);
+        return own != null && s.url.equals("http://" + own + ":" + ServerService.PORT);
+    }
+
     // ------------------------------------------------------------ address entry
 
     private void showAddressEntry() {
         findViewById(R.id.searchAgain).setVisibility(View.GONE);
         findViewById(R.id.enterAddress).setVisibility(View.GONE);
+        findViewById(R.id.local).setVisibility(View.GONE);
         manual.setVisibility(View.VISIBLE);
         error.setText("");
         address.requestFocus();
@@ -179,6 +293,7 @@ public class MainActivity extends Activity {
         manual.setVisibility(View.GONE);
         error.setText("");
         findViewById(R.id.searchAgain).setVisibility(View.VISIBLE);
+        findViewById(R.id.local).setVisibility(View.VISIBLE);
         View enter = findViewById(R.id.enterAddress);
         enter.setVisibility(View.VISIBLE);
         enter.requestFocus();

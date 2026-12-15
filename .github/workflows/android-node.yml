@@ -1,0 +1,58 @@
+name: Node.js for Android
+
+# Builds Node.js from the official source for the server on Android TV (android-tv/node/build.sh),
+# for 64-bit ARM (arm64-v8a) and 32-bit ARM (armeabi-v7a). A build takes about 2–3 hours per ABI,
+# so the result is cached until android-tv/node/node.env or build.sh change; the run twice a week keeps
+# the cache from expiring. The Desktop app workflow calls this one for the APK.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1,4'
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: android-tv/node/out/${{ matrix.abi }}
+          key: node-android-${{ matrix.abi }}-${{ hashFiles('android-tv/node/node.env', 'android-tv/node/build.sh') }}
+
+      - name: Build Node.js
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          . android-tv/node/node.env
+          sudo apt-get update
+          sudo apt-get install -y clang make python3 gcc-multilib g++-multilib
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION" android-tv/node/build.sh "${{ matrix.abi }}"
+          rm -rf android-tv/node/work
+
+      - name: Check the result
+        run: |
+          d=android-tv/node/out/${{ matrix.abi }}
+          ls -l "$d"
+          file "$d/node"
+          . android-tv/node/node.env
+          test "$(cat "$d/VERSION")" = "$NODE_VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: node-android-${{ matrix.abi }}
+          path: android-tv/node/out/${{ matrix.abi }}
+          if-no-files-found: error
+          retention-days: 7

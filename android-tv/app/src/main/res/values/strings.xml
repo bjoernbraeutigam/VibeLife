@@ -21,4 +21,20 @@
     <string name="back_hint">Back: choose another server</string>
     <string name="entry_hint">OK opens the keyboard. Port 3000 is used if none is given, e.g. 192.168.178.20 or vibelife.local:3000. Back: close.</string>
     <string name="reload">Reload</string>
+    <string name="server_start">Start server on this TV</string>
+    <string name="server_stop">Stop server on this TV</string>
+    <string name="pin_title">Admin PIN</string>
+    <string name="pin_text">Choose a PIN for the game master console (at least 4 digits). You log in with it from your phone at /admin. It can be changed in the console later.</string>
+    <string name="pin_new">New PIN</string>
+    <string name="pin_repeat">Repeat PIN</string>
+    <string name="pin_ok">Start server</string>
+    <string name="pin_cancel">Cancel</string>
+    <string name="pin_short">The PIN needs at least 4 digits.</string>
+    <string name="pin_mismatch">The two entries do not match.</string>
+    <string name="server_starting">Starting the server on this TV …</string>
+    <string name="server_failed">The server on this TV did not start. Restart the TV or the app and try again.</string>
+    <string name="server_channel">VibeLife server</string>
+    <string name="server_running">VibeLife server is running</string>
+    <string name="server_running_text">Phones in the network can join. Open VibeLife to stop it.</string>
+    <string name="server_hint">Runs VibeLife on this TV: phones join via its QR code. The game master logs in on a phone at /admin.</string>
 </resources>

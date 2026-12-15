@@ -191,6 +191,17 @@ function savePin(pin) {
   fs.writeFileSync(PIN_FILE, JSON.stringify(rec), { mode: 0o600 });
   pinRecord = rec;
 }
+// A first PIN handed over by the program that starts the server (the Android TV app asks for it
+// before its first start). Only used while no PIN is stored; it is removed from the environment.
+const INITIAL_PIN = process.env.INITIAL_PIN ? String(process.env.INITIAL_PIN) : '';
+delete process.env.INITIAL_PIN;
+if (pinMissing() && INITIAL_PIN.length >= MIN_PIN && INITIAL_PIN.length <= 64) {
+  try {
+    savePin(INITIAL_PIN);
+  } catch (e) {
+    console.error('The first PIN could not be saved:', e.message);
+  }
+}
 // Requests from the server machine itself (the console opens there on start). The Host header
 // has to name localhost as well: a web page that rebinds its own domain to 127.0.0.1 (DNS
 // rebinding) connects from a local address but keeps its domain in Host. Requests that came
