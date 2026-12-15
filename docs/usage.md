@@ -34,6 +34,8 @@ the game status and **Phones can't connect?** (network help). Below:
 - **Network name**: the server is also reachable as `http://<name>.local:3000` (default `vibelife`,
   empty = off); see [setup.md](setup.md#local-name-vibelifelocal).
 - **Animations** on the dashboard (default on).
+- **Change PIN**: current PIN, new PIN twice; other logged-in consoles are logged out (not with
+  `ADMIN_PIN`, see [setup.md](setup.md#admin-pin)).
 
 **View log** at the bottom of the console shows the end of the action log (see [setup.md](setup.md#action-log)).
 
