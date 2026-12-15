@@ -16,7 +16,7 @@ public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
 public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
-android-tv/           Android TV app (Java, Gradle; server on the TV via nodejs-mobile), see android-tv.md
+android-tv/           Android TV app (Java, Gradle; server on the TV with Node.js built for Android), see android-tv.md
 Dockerfile, compose.yaml  container image, see container.md
 test/                 automated tests (below)
 scripts/              stage-server.mjs, runtime-files.mjs, prune-deps.mjs, licenses.mjs (below); licenses/: desktop and Android runtime texts
@@ -77,7 +77,7 @@ tests on it.
 
 `/about` lists VibeLife's license (GPL-3.0, link to the source) and exactly the shipped components
 with version and license; `/licenses.txt` holds all license texts. Both come from
-`scripts/licenses.mjs` (runtime packages, the compiled Tailwind CSS, Electrobun/Bun and nodejs-mobile from `licenses/`):
+`scripts/licenses.mjs` (runtime packages, the compiled Tailwind CSS, Electrobun/Bun and Node.js for Android from `licenses/`):
 
 ```bash
 npm run licenses    # after changing dependencies, fonts or the version; commit the result

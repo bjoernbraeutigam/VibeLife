@@ -55,7 +55,7 @@ Updating works the same way; `-r` keeps the app's settings.
 ## Server on this TV
 
 **Start server on this TV** runs VibeLife on the TV itself (the same server as on a computer, in an
-embedded Node.js) and opens its dashboard. Phones join via the QR code as usual.
+Node.js 24 built for Android) and opens its dashboard. Phones join via the QR code as usual.
 
 - **First PIN:** before the first start the app asks for the admin PIN (typed twice with the TV
   keyboard). It hands it to the server once, which stores it hashed; the app keeps no copy. The game
@@ -81,8 +81,8 @@ A server on another port or in another subnet can always be entered by hand.
 
 ## Build
 
-Needs JDK 17+, Node.js 20+ with npm, and the Android SDK (`ANDROID_HOME`) with platform 36 and build
-tools; Gradle installs the NDK and CMake.
+Needs JDK 17+, Node.js 20+ with npm, the Android SDK (`ANDROID_HOME`) with platform 36 and build
+tools, and Node.js for Android (below).
 
 ```bash
 cd android-tv
@@ -90,15 +90,23 @@ cd android-tv
 ```
 
 The APK is in `app/build/outputs/apk/release/`. Version name and code come from `package.json`.
+It packs `server.js`, `public/`, `gamemodes/` and the used dependency files
+(`scripts/stage-server.mjs`) into `assets/server.zip`.
 
-The build also packs the server: it downloads [nodejs-mobile](https://github.com/nodejs-mobile/nodejs-mobile)
-(Node.js for Android, checked against a SHA-256 in `app/build.gradle.kts`), builds the bridge in
-`app/src/main/cpp/`, and stages `server.js`, `public/`, `gamemodes/` and the used dependency files
-(`android-tv/scripts/stage-server.mjs`) into `assets/server.zip`. nodejs-mobile has no ICU, so
-regular expressions with Unicode property escapes (`\p{…}`) do not compile there: the staging
-replaces the known ones in dependencies and fails if another is left; the server code itself must
-not use them (a unit test checks it). The APK holds Node.js for 64- and 32-bit ARM
-(about 33 MB); `-Pvibelife.emulator` adds x86_64 for the emulator.
+**Node.js for Android:** the server on the TV runs on Node.js built from the official source
+(version and SHA-256 in `android-tv/node/node.env`, a current LTS with security updates, with ICU).
+`android-tv/node/build.sh` builds it per ABI with the Android NDK; it takes about 2–3 hours per ABI
+on 4 cores and needs `clang`, `make`, `python3` and, for 32-bit ARM, `gcc-multilib g++-multilib`:
+
+```bash
+ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358 android-tv/node/build.sh arm64-v8a armeabi-v7a
+```
+
+The result goes to `android-tv/node/out/<abi>/` (`node`, `libc++_shared.so`). Gradle takes every ABI
+it finds there (or in `VIBELIFE_NODE_DIR`) and puts `node` into the APK as `lib/<abi>/libnode.so`,
+since Android only runs programs from an app's library folder. The APK with 64- and 32-bit ARM is
+about 50 MB. In GitHub Actions, the workflow `android-node.yml` builds Node.js and caches it until
+`node.env` or `build.sh` change; the release workflow uses it.
 
 **Signing:** released APKs are signed with a private release key from the repository secrets.
 Android only installs an update signed with the same key as the installed app.

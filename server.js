@@ -411,13 +411,9 @@ function findPlayer(id) {
   return state.players.find((p) => p.id === id);
 }
 
-// Control and format characters (Unicode categories Cc and Cf), written out: property escapes need full ICU,
-// which the Node.js of the Android TV app (nodejs-mobile) does not have. test/unit.test.js checks it.
-const CONTROL_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u0600-\u0605\u061C\u06DD\u070F\u0890-\u0891\u08E2\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFB\u{110BD}\u{110CD}\u{13430}-\u{1343F}\u{1BCA0}-\u{1BCA3}\u{1D173}-\u{1D17A}\u{E0001}\u{E0020}-\u{E007F}]/gu;
-
 function cleanName(name) {
   if (typeof name !== 'string') return null;
-  const n = name.replace(CONTROL_CHARS, '').replace(/\s+/g, ' ').trim();
+  const n = name.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim();
   if (!n) return null;
   return Array.from(n).slice(0, MAX_NAME).join('');
 }

@@ -20,8 +20,8 @@
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
 
     <!-- usesCleartextTraffic: VibeLife servers in the home network speak plain http.
-         allowNativeHeapPointerTagging off: the embedded Node.js (V8) does not cope with tagged heap
-         pointers on 64-bit ARM (Android 11+), as nodejs-mobile recommends. -->
+         allowNativeHeapPointerTagging off: V8 (Node.js) does not cope with tagged heap pointers on
+         64-bit ARM (Android 11+). -->
     <application
         android:allowBackup="false"
         android:allowNativeHeapPointerTagging="false"

@@ -114,22 +114,3 @@ test('license notices are up to date with the installed dependencies', () => {
   assert.ok(data.components.every((c) => c.license), 'every component has a license');
 });
 
-// The Android TV app runs the server in nodejs-mobile, which has no full ICU: regular
-// expressions with \p{…} do not even compile there. The written-out ranges must match \p{Cc}\p{Cf}.
-test('server code uses no Unicode property escapes (Android TV Node.js)', () => {
-  const files = ['server.js', 'public/common.js', 'public/i18n.js', 'public/avatars.js'];
-  for (const f of files) {
-    const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-    assert.ok(!/\\[pP]\{/.test(src), `${f} uses \\p{…}`);
-  }
-  const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  const literal = /const CONTROL_CHARS = (\/.*\/gu);/.exec(src)[1];
-  const written = new Function(`return ${literal}`)();
-  const property = /[\p{Cc}\p{Cf}]/u;
-  for (let c = 0; c <= 0x10ffff; c++) {
-    if (c >= 0xd800 && c <= 0xdfff) continue;
-    const ch = String.fromCodePoint(c);
-    written.lastIndex = 0;
-    if (written.test(ch) !== property.test(ch)) assert.fail(`U+${c.toString(16)} differs`);
-  }
-});

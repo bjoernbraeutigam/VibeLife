@@ -12,7 +12,6 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
-import android.os.Process;
 import android.util.Log;
 
 import java.io.File;
@@ -24,9 +23,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Runs the VibeLife server (server.js from the repository, in the embedded Node.js) on this TV,
- * as a foreground service in a process of its own (":server"): Node.js can only start once per
- * process, so stopping the server ends that process.
+ * Runs the VibeLife server (server.js from the repository) on this TV as a foreground service.
+ * Node.js (built for Android, see android-tv/node) comes in the APK as lib/<abi>/libnode.so and
+ * runs as a child process; stopping the service stops that process.
  *
  * The server files come packed in assets/server.zip and are unpacked into the app's files on the
  * first start of each app version. Game state, PIN and log are kept in files/data.
@@ -47,7 +46,9 @@ public class ServerService extends Service {
     private WifiManager.MulticastLock multicast;
     private WifiManager.WifiLock wifi;
     private PowerManager.WakeLock cpu;
-    private static boolean started; // Node.js runs in this process (once)
+    private java.lang.Process node; // the running server, or null
+    private boolean stopping;
+    private volatile boolean running;
 
     /** True once a PIN is stored: the server has been set up before. */
     static boolean hasPin(Context c) {
@@ -69,38 +70,60 @@ public class ServerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         showNotification();
-        if (!started) {
-            started = true;
+        if (node == null && !running) {
+            running = true;
             if (intent != null) firstPin = intent.getStringExtra(EXTRA_PIN);
             holdLocks();
-            Thread t = new Thread(null, this::run, "node", 8 * 1024 * 1024);
-            t.start();
+            new Thread(this::run, "node").start();
         }
         return START_NOT_STICKY; // no restart loop if it fails; the app starts it again
     }
 
     private void run() {
+        File log = new File(getFilesDir(), LOG);
         try {
             File server = unpack();
             File data = new File(getFilesDir(), "data");
             if (!data.isDirectory() && !data.mkdirs()) throw new IOException("cannot create " + data);
-            NodeBridge.setEnv("PORT", String.valueOf(PORT));
-            NodeBridge.setEnv("OPEN_BROWSER", "0");
-            NodeBridge.setEnv("STATE_FILE", new File(data, "state.json").getPath());
-            NodeBridge.setEnv("HOME", getFilesDir().getPath());
-            NodeBridge.setEnv("TMPDIR", getCacheDir().getPath());
-            NodeBridge.setEnv("VIBELIFE_LOG", new File(getFilesDir(), LOG).getPath());
-            if (firstPin != null) NodeBridge.setEnv("INITIAL_PIN", firstPin); // server.js stores it hashed
+            String libs = getApplicationInfo().nativeLibraryDir;
+            ProcessBuilder pb = new ProcessBuilder(new File(libs, "libnode.so").getPath(), new File(server, "server.js").getPath())
+                    .directory(server)
+                    .redirectErrorStream(true);
+            java.util.Map<String, String> env = pb.environment();
+            env.put("LD_LIBRARY_PATH", libs); // libc++_shared.so
+            env.put("PORT", String.valueOf(PORT));
+            env.put("OPEN_BROWSER", "0");
+            env.put("STATE_FILE", new File(data, "state.json").getPath());
+            env.put("HOME", getFilesDir().getPath());
+            env.put("TMPDIR", getCacheDir().getPath());
+            if (firstPin != null) env.put("INITIAL_PIN", firstPin); // server.js stores it hashed
             firstPin = null;
-            int code = NodeBridge.start(new String[]{"node", new File(server, "server.js").getPath()});
+            synchronized (this) {
+                if (stopping) return;
+                node = pb.start();
+            }
+            // Output into the log, new for each start (ProcessBuilder.Redirect needs API 26).
+            try (java.io.InputStream in = node.getInputStream(); OutputStream out = new FileOutputStream(log)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    out.flush();
+                }
+            }
+            int code = node.waitFor();
             Log.w(TAG, "server ended with code " + code);
             appendLog(ENDED + " (code " + code + ")");
         } catch (Throwable e) {
             Log.e(TAG, "server could not start", e);
             appendLog(Log.getStackTraceString(e) + ENDED);
+        } finally {
+            synchronized (this) {
+                node = null;
+                running = false;
+            }
         }
-        stopSelf();
-        Process.killProcess(Process.myPid());
+        if (!stopping) stopSelf();
     }
 
     private void appendLog(String text) {
@@ -222,21 +245,29 @@ public class ServerService extends Service {
         else startForeground(NOTIFICATION, n);
     }
 
-    /** Stop: SIGTERM lets the server save the game and say goodbye in the network, then the process ends. */
+    /** Stop: SIGTERM lets the server save the game and say goodbye in the network; killed after 3 s. */
     @Override
     public void onDestroy() {
         super.onDestroy();
         if (multicast != null) multicast.release();
         if (wifi != null) wifi.release();
         if (cpu != null) cpu.release();
-        if (started) {
-            Process.sendSignal(Process.myPid(), 15);
+        java.lang.Process p;
+        synchronized (this) {
+            stopping = true;
+            p = node;
+        }
+        if (p != null) {
+            p.destroy(); // SIGTERM
             new Thread(() -> {
                 try {
-                    Thread.sleep(3000);
+                    if (Build.VERSION.SDK_INT >= 26 && !p.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) p.destroyForcibly();
+                    else if (Build.VERSION.SDK_INT < 26) {
+                        Thread.sleep(3000);
+                        p.destroy();
+                    }
                 } catch (InterruptedException ignored) {
                 }
-                Process.killProcess(Process.myPid());
             }).start();
         }
     }

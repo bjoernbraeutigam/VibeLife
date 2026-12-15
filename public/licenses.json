@@ -644,10 +644,10 @@
    "group": "desktop"
   },
   {
-   "name": "nodejs-mobile (Node.js)",
-   "version": "18.20.4",
+   "name": "Node.js",
+   "version": "24.24.0",
    "license": "MIT; includes V8, OpenSSL, ICU and other libraries (see text)",
-   "url": "https://github.com/nodejs-mobile/nodejs-mobile",
+   "url": "https://nodejs.org",
    "group": "android"
   }
  ]
