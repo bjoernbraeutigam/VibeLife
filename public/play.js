@@ -194,7 +194,7 @@
     $('joinBtn').textContent = t(p ? 'join.save' : 'join.submit');
     $('cancelEdit').classList.toggle('hidden', !p);
     if (wasHidden) {
-      $('nameInput').value = p ? p.name : $('nameInput').value;
+      $('nameInput').value = p ? p.name : $('nameInput').value || defaultName();
       selectedColor = p ? p.color : selectedColor;
       selectedAvatar = p ? p.avatar : selectedAvatar;
     }
@@ -227,6 +227,16 @@
       b.onclick = () => { selectedAvatar = b.dataset.avatar; buzz(); renderForm(me()); };
     });
   }
+
+  // New players start with a random name (animal and object); 🎲 picks another one.
+  function defaultName() {
+    return VL.randomName(I18N.lang, state.players.map((o) => o.name), state.maxName);
+  }
+  $('rerollName').onclick = () => {
+    $('nameInput').value = defaultName();
+    buzz();
+    updateCount();
+  };
 
   function updateCount() {
     const n = Array.from($('nameInput').value).length;

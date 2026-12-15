@@ -1,4 +1,26 @@
 // Shared helpers for the server, the dashboard/console and the player pages.
+// Default player names (see VL.randomName): animals and everyday objects.
+const NAME_PARTS = {
+  en: {
+    animals: ['Badger', 'Otter', 'Llama', 'Penguin', 'Hedgehog', 'Wombat', 'Platypus', 'Axolotl', 'Capybara',
+      'Sloth', 'Raccoon', 'Walrus', 'Narwhal', 'Alpaca', 'Lemur', 'Ferret', 'Pelican', 'Toucan', 'Squirrel',
+      'Beaver', 'Moose', 'Panda', 'Gecko', 'Hamster'],
+    things: ['Teapot', 'Waffle', 'Umbrella', 'Toaster', 'Banjo', 'Pancake', 'Sock', 'Kazoo', 'Spatula', 'Lantern',
+      'Teacup', 'Pretzel', 'Pickle', 'Trombone', 'Cupcake', 'Doorknob', 'Muffin', 'Noodle', 'Broom', 'Bagel',
+      'Cactus', 'Jellybean', 'Accordion', 'Slipper'],
+    join: (animal, thing) => `${thing} ${animal}`,
+  },
+  de: {
+    animals: ['Dachs', 'Otter', 'Lama', 'Pinguin', 'Igel', 'Wombat', 'Schnabeltier', 'Axolotl', 'Capybara',
+      'Faultier', 'Waschbär', 'Walross', 'Narwal', 'Alpaka', 'Lemur', 'Frettchen', 'Pelikan', 'Tukan',
+      'Eichhörnchen', 'Biber', 'Elch', 'Panda', 'Gecko', 'Hamster'],
+    things: ['Teekanne', 'Waffel', 'Regenschirm', 'Toaster', 'Banjo', 'Pfannkuchen', 'Socke', 'Kazoo', 'Laterne',
+      'Teetasse', 'Brezel', 'Gewürzgurke', 'Posaune', 'Muffin', 'Türklinke', 'Nudel', 'Besen', 'Kaktus',
+      'Akkordeon', 'Hausschuh', 'Gummiente', 'Kochlöffel', 'Zahnbürste', 'Blumentopf'],
+    join: (animal, thing) => `${animal} mit ${thing}`,
+  },
+};
+
 const VL = {
   colorHex(state, id) {
     const c = state.palette.find((x) => x.id === id);
@@ -182,6 +204,19 @@ const VL = {
   },
   avatarName(a) {
     return I18N.t('avatar.' + a.id);
+  },
+  // A random default player name: an animal with an everyday object, no human names, so nobody
+  // is assigned a gender. English "Teapot Badger", German "Dachs mit Teekanne". Names in `taken`
+  // (any case) and names longer than `max` characters are not used.
+  randomName(lang, taken = [], max = 28) {
+    const parts = NAME_PARTS[lang] || NAME_PARTS.en;
+    const used = new Set(taken.map((n) => String(n).toLowerCase()));
+    const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    for (let i = 0; i < 200; i++) {
+      const name = parts.join(pick(parts.animals), pick(parts.things));
+      if (Array.from(name).length <= max && !used.has(name.toLowerCase())) return name;
+    }
+    return parts.join(pick(parts.animals), String(taken.length + 1));
   },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);

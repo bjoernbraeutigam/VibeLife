@@ -296,3 +296,18 @@ test('turn timer: the active player pauses it for the combat phase', { skip }, (
   await first.waitForSelector('#combatBtn:not(.on)');
   await other.waitForSelector('.t-combat', { state: 'detached' });
 }));
+
+test('join form: a random default name, 🎲 picks another', { skip }, () => run(async () => {
+  const p = await phone('names');
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  const first = await p.inputValue('#nameInput');
+  assert.ok(first.length > 3, `default name: "${first}"`);
+  let other = first;
+  for (let i = 0; i < 5 && other === first; i++) {
+    await p.click('#rerollName');
+    other = await p.inputValue('#nameInput');
+  }
+  assert.notEqual(other, first);
+  assert.match(await p.textContent('#nameCount'), new RegExp(`^${Array.from(other).length}/`));
+}));
