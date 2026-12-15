@@ -114,3 +114,16 @@ test('license notices are up to date with the installed dependencies', () => {
   assert.ok(data.components.every((c) => c.license), 'every component has a license');
 });
 
+test('random default names: animal and object, fit the limit, avoid taken names', () => {
+  for (const lang of ['en', 'de']) {
+    for (let i = 0; i < 300; i++) {
+      const n = VL.randomName(lang);
+      assert.ok(Array.from(n).length <= 28, n);
+      assert.match(n, lang === 'de' ? /^\S+ mit \S+$/ : /^\S+ \S+$/);
+    }
+  }
+  const taken = [];
+  for (let i = 0; i < 8; i++) taken.push(VL.randomName('en', taken));
+  assert.equal(new Set(taken.map((n) => n.toLowerCase())).size, 8);
+  assert.equal(VL.randomName('xx').split(' ').length, 2, 'unknown language falls back to English');
+});

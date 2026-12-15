@@ -169,6 +169,33 @@ test('INITIAL_PIN: first PIN handed over by the starting program, only while non
   }
 });
 
+test('changing the PIN: needs the current PIN, logs out other consoles, not with ADMIN_PIN', async () => {
+  const own = await startServer({ env: { ADMIN_PIN: '' } });
+  try {
+    const local = await own.connect();
+    assert.deepEqual(await call(local, 'admin:setupPin', { pin: '1111' }), { ok: true });
+    assert.equal(local.last.pinFromEnv, false);
+    const other = await own.connect();
+    assert.deepEqual(await call(other, 'admin:auth', { pin: '1111' }), { ok: true });
+    const revoked = new Promise((resolve) => other.once('admin:revoked', resolve));
+    const guest = await own.connect();
+    assert.equal((await call(guest, 'admin:changePin', { current: '1111', pin: '2222' })).error, 'err.noAdmin');
+    assert.equal((await call(local, 'admin:changePin', { current: '0000', pin: '2222' })).error, 'err.pinCurrent');
+    assert.equal((await call(local, 'admin:changePin', { current: '1111', pin: '22' })).error, 'err.pinShort');
+    assert.deepEqual(await call(local, 'admin:changePin', { current: '1111', pin: '2222' }), { ok: true });
+    await revoked;
+    assert.equal((await call(other, 'admin:kick', {})).error, 'err.noAdmin', 'other console logged out');
+    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: '1111' }), { ok: false });
+    assert.deepEqual(await call(await own.connect(), 'admin:auth', { pin: '2222' }), { ok: true });
+    assert.ok(!fs.readFileSync(path.join(own.dir, 'admin.json'), 'utf8').includes('2222'));
+  } finally {
+    await own.stop();
+  }
+  const env = await admin(srv);
+  assert.equal(env.last.pinFromEnv, true);
+  assert.equal((await call(env, 'admin:changePin', { current: PIN, pin: '5555' })).error, 'err.pinEnv');
+});
+
 test('names: control and invisible characters are removed', async () => {
   const gm = await admin(srv);
   await call(gm, 'admin:resetAll');

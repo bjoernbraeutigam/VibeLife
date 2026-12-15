@@ -233,10 +233,10 @@
   .setup-form .btn { @apply self-start; }
   #pinForm { @apply flex gap-2.5; }
 
-  .adm-head { @apply flex items-center gap-4 pr-10; }
+  .adm-head { @apply flex flex-wrap items-center gap-x-4 gap-y-2 pr-10; }
   .adm-head .btn.ghost { @apply ml-auto; }
   .adm-head .about-link + .btn.ghost { @apply ml-0; }
-  .adm-grid { @apply mt-4 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .adm-grid { @apply mt-4 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
   .adm-col { @apply flex flex-col gap-4; }
   .adm-col > .adm-card:first-child { @apply flex-1; }
   .adm-card, .ci-card, .turn-panel { @apply plate px-4 pt-3.5 pb-4 text-mist-300; }
@@ -244,9 +244,15 @@
   .admin-actions { @apply flex flex-wrap items-center gap-2.5; }
   .adm-phase { @apply mt-1 mb-0 w-full italic; }
   .adm-fields { @apply flex flex-col gap-3; }
-  .adm-field { @apply grid items-center gap-3; grid-template-columns: 9.5rem minmax(0, 1fr); }
-  .adm-field > span { @apply font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
+  /* Label and control side by side; with too little room the control drops below the label. */
+  .adm-field { @apply flex flex-wrap items-center gap-x-3 gap-y-1.5; }
+  .adm-field > span { @apply shrink-0 basis-[9.5rem] font-heading text-[0.85rem] font-bold tracking-wide text-mist-300; }
+  .adm-field > :not(span) { @apply min-w-0 grow basis-[11rem]; }
+  .adm-field > input[type=number] { @apply grow-0 basis-auto; }
   .adm-field input[type=number] { @apply w-24; }
+  .pin-change { @apply mt-5 flex flex-col gap-3 border-t border-abyss-600 pt-4; }
+  .pin-change h4 { @apply text-sm font-semibold uppercase tracking-wide text-mist-400; }
+  .pin-change .btn { @apply self-start; }
   .mdns-input { @apply flex min-w-0 items-center gap-1; }
   .mdns-input input { @apply min-w-0 flex-1; }
   .mdns-input span { @apply font-mono text-[0.85rem] text-mist-500; }
@@ -341,7 +347,7 @@
 
   /* ================================================================ table editor */
   .tbl-tools { @apply flex flex-wrap items-center gap-2.5 text-mist-300; }
-  .tbl-tools label { @apply flex items-center gap-2 font-heading text-[0.85rem] font-bold tracking-wide; }
+  .tbl-tools label { @apply flex flex-wrap items-center gap-2 font-heading text-[0.85rem] font-bold tracking-wide; }
   .tbl-wrap { @apply mt-4 grid items-start gap-5; grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); }
   .tbl {
     @apply relative w-full touch-none select-none rounded-rune border border-gold-700/60;
@@ -414,7 +420,7 @@
   body.mode-admin #adminModal { position: static; background: none; backdrop-filter: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
   body.mode-admin #adminModal .close { display: none; }
   body.mode-admin .modal-box { width: min(1100px, 100%); }
-  body.mode-admin .console-info { @apply mb-2 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  body.mode-admin .console-info { @apply mb-2 grid gap-4; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 }
 
 @media (max-width: 800px) {
@@ -429,6 +435,12 @@
   .lobby { grid-template-columns: 1fr; overflow: auto; }
   .qr:not(.small-qr) { width: min(70vw, 45vh); height: min(70vw, 45vh); }
   .tbl-wrap { grid-template-columns: 1fr; }
+  /* console on phones: less padding, title and buttons wrap, QR code above the players' text */
+  body.mode-admin #adminModal { padding: 1rem 0.5rem 2rem; }
+  .modal-box h2 { @apply text-[1.4rem]; }
+  .adm-head { @apply pr-0; }
+  .ci-join { @apply flex-col items-start; }
+  .adm-card, .ci-card, .turn-panel { @apply px-3; }
 }
 
 /* ================================================================ animations */
@@ -461,3 +473,24 @@
 @keyframes heal-rise { from { transform: translate(calc(var(--x) * 0.3), calc(var(--s) * 0.15)) scale(0.4); opacity: 0; } 20% { opacity: 1; }
   to { transform: translate(var(--x), calc(var(--y) * -1)) scale(var(--z)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .splat, .splat *, .heal * { animation-duration: 0.01s !important; } }
+
+/* Android TV app: TV boxes have weak GPUs, and blurred shadows, filters and a fixed background are
+   painted again on every animation frame there. Same look, cheaper: no grain and fixed background,
+   no blur filters, and animations that only move or fade layers (transform/opacity). */
+body.tv-app {
+  background-attachment: scroll;
+  background-image:
+    radial-gradient(1100px 650px at 50% -12%, rgb(176 131 44 / 0.20), transparent 62%),
+    radial-gradient(800px 600px at 105% 105%, rgb(122 98 224 / 0.16), transparent 60%),
+    radial-gradient(800px 600px at -5% 105%, rgb(31 138 76 / 0.10), transparent 60%);
+}
+body.tv-app :is(.brand, .qr, .win-label, .win-chip, .draw-name, .draw.done .draw-name) { filter: none; }
+body.tv-app :is(.modal, .tile.dead::before) { backdrop-filter: none; }
+body.tv-app .tile.dead::before { background: rgb(5 6 10 / 0.7); }
+body.tv-app .tile { transition: none; }
+body.tv-app .tile.active::after { will-change: opacity; }
+body.tv-app :is(.tile.down, .tile.up) .life { animation-name: hit-lite; will-change: transform; }
+body.tv-app :is(.splat, .win-inner, .draw-name) { will-change: transform, opacity; }
+body.tv-app .heal-spark, body.tv-app .heal-plus { box-shadow: none; text-shadow: none; }
+@keyframes hit-lite { 0% { transform: scale(1.18); } 100% { transform: none; } }
+

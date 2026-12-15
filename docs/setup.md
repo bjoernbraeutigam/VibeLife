@@ -18,8 +18,9 @@ Update: `git pull && npm install`, then restart. Permanently on a server: see [C
 - On first start the console asks for a PIN (min. 4 characters). It can only be set on the server
   computer itself (`http://localhost:…`).
 - Stored as a salted scrypt hash in `admin.json` next to the game state.
+- Change it in the console under *System settings → Change PIN* (needs the current PIN; other logged-in consoles are logged out).
 - Forgot it: delete `admin.json` and restart.
-- `ADMIN_PIN` sets a fixed PIN; setup and `admin.json` are then ignored.
+- `ADMIN_PIN` sets a fixed PIN; setup, *Change PIN* and `admin.json` are then ignored.
 - After 5 wrong PINs from one address, logins from it are blocked for 30 s, doubling up to 15 min.
 
 ## Settings

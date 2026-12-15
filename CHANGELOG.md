@@ -8,6 +8,11 @@ Release notes are taken from the section of the version being released.
 - **Security:** the server only answers to addresses of the local network (IP addresses, `.local`, router names …), so web pages on the internet cannot reach it through a visitor's browser (DNS rebinding). Own names: `ALLOWED_HOSTS`.
 - **Android TV app:** the dashboard view has no access to files on the TV.
 - **Server on Android TV:** the TV app can run the VibeLife server itself (Node.js 24 LTS built for Android, 64- and 32-bit ARM); no computer needed. The APK grows to about 50 MB.
+- **Console on phones:** fields move below their labels when there is not enough room; cards and the title bar fit narrow screens.
+- **Smoother animations on Android TV:** in the TV app the dashboard skips costly effects (stone grain, blur filters, goo filter on blood splats) and uses fewer particles.
+- **Change PIN** in the console (System settings); needs the current PIN and logs out other consoles.
+- **Phones:** new players get a random default name, an animal with an everyday object ("Teapot Badger", "Dachs mit Teekanne"); 🎲 picks another one.
+- **Phones:** a **Console** link next to About at the bottom opens the game master console in a new tab.
 
 ## 0.2.8
 
