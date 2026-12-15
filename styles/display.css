@@ -464,3 +464,24 @@
 @keyframes heal-rise { from { transform: translate(calc(var(--x) * 0.3), calc(var(--s) * 0.15)) scale(0.4); opacity: 0; } 20% { opacity: 1; }
   to { transform: translate(var(--x), calc(var(--y) * -1)) scale(var(--z)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .splat, .splat *, .heal * { animation-duration: 0.01s !important; } }
+
+/* Android TV app: TV boxes have weak GPUs, and blurred shadows, filters and a fixed background are
+   painted again on every animation frame there. Same look, cheaper: no grain and fixed background,
+   no blur filters, and animations that only move or fade layers (transform/opacity). */
+body.tv-app {
+  background-attachment: scroll;
+  background-image:
+    radial-gradient(1100px 650px at 50% -12%, rgb(176 131 44 / 0.20), transparent 62%),
+    radial-gradient(800px 600px at 105% 105%, rgb(122 98 224 / 0.16), transparent 60%),
+    radial-gradient(800px 600px at -5% 105%, rgb(31 138 76 / 0.10), transparent 60%);
+}
+body.tv-app :is(.brand, .qr, .win-label, .win-chip, .draw-name, .draw.done .draw-name) { filter: none; }
+body.tv-app :is(.modal, .tile.dead::before) { backdrop-filter: none; }
+body.tv-app .tile.dead::before { background: rgb(5 6 10 / 0.7); }
+body.tv-app .tile { transition: none; }
+body.tv-app .tile.active::after { will-change: opacity; }
+body.tv-app :is(.tile.down, .tile.up) .life { animation-name: hit-lite; will-change: transform; }
+body.tv-app :is(.splat, .win-inner, .draw-name) { will-change: transform, opacity; }
+body.tv-app .heal-spark, body.tv-app .heal-plus { box-shadow: none; text-shadow: none; }
+@keyframes hit-lite { 0% { transform: scale(1.18); } 100% { transform: none; } }
+

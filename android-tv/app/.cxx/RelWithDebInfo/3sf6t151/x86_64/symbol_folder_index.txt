@@ -1,1 +1,0 @@
-/home/user/VibeLife/android-tv/app/build/intermediates/cxx/RelWithDebInfo/3sf6t151/obj/x86_64
