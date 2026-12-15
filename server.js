@@ -363,6 +363,7 @@ function publicState() {
     localDefault: MDNS_DEFAULT, // from MDNS_NAME (shown as the field's placeholder)
     localError: mdnsError, // the name could not be published
     pinSetup: pinMissing(),
+    pinFromEnv: !!ENV_PIN, // set by ADMIN_PIN: cannot be changed in the console
     phase: state.phase,
     settings: state.settings,
     startPlayerId: state.startPlayerId,
@@ -860,7 +861,7 @@ function broadcast() {
 // Secrets (PIN, tokens, claim codes) are never written. Files rotate at LOG_MAX_BYTES; the oldest
 // of LOG_FILES is deleted.
 const LOG_FILE = path.join(LOG_DIR, 'vibelife.log');
-const SECRET_KEYS = new Set(['pin', 'token', 'claim', 'code']);
+const SECRET_KEYS = new Set(['pin', 'current', 'token', 'claim', 'code']);
 let logSize = -1; // -1: not opened yet; null: file logging off after an error
 
 function logPath(n) {
@@ -1217,6 +1218,37 @@ io.on('connection', (socket) => {
     socket.data.isAdmin = true;
     ack(cb, { ok: true });
     broadcast();
+  });
+
+  // Change the PIN in the console: needs the current one (counted like a login attempt). Other
+  // consoles that are logged in are logged out and have to use the new PIN.
+  socket.on('admin:changePin', (data, cb) => {
+    if (!socket.data.isAdmin) return ack(cb, { error: 'err.noAdmin' });
+    if (ENV_PIN) return ack(cb, { error: 'err.pinEnv' });
+    const addr = socket.handshake.address;
+    const wait = pinLockSeconds(addr);
+    if (wait) return ack(cb, { error: 'err.pinLocked', params: { s: wait } });
+    const current = data && data.current;
+    if (!(typeof current === 'string' && current.length <= 64 && checkPin(current))) {
+      pinFailed(addr);
+      return ack(cb, { error: 'err.pinCurrent' });
+    }
+    pinFails.delete(addr);
+    const pin = String((data && data.pin) || '');
+    if (pin.length < MIN_PIN) return ack(cb, { error: 'err.pinShort', params: { n: MIN_PIN } });
+    if (pin.length > 64) return ack(cb, { error: 'err.pinLong' });
+    try {
+      savePin(pin);
+    } catch (e) {
+      return ack(cb, { error: 'err.pinSave' });
+    }
+    for (const s of io.of('/').sockets.values()) {
+      if (s !== socket && s.data.isAdmin) {
+        s.data.isAdmin = false;
+        s.emit('admin:revoked');
+      }
+    }
+    ack(cb, { ok: true });
   });
 
   const adminOn = (event, handler) => {

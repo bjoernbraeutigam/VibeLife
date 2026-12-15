@@ -360,7 +360,8 @@
       svg.setAttribute('viewBox', `${-size / 2} ${-size / 2} ${size} ${size}`);
       Object.assign(svg.style, { left: `${cx - size / 2}px`, top: `${cy - size / 2}px`, width: `${size}px`, height: `${size}px`, animationDelay: `${n * 90}ms` });
       const g = document.createElementNS(SVGNS, 'g');
-      g.setAttribute('filter', 'url(#goo)');
+      // The goo filter (blur + threshold) is drawn again on every frame: too slow for TV boxes.
+      if (!TV_APP) g.setAttribute('filter', 'url(#goo)');
       const dot = (x, y, r, cls, delay, extra = {}) => {
         const c = document.createElementNS(SVGNS, 'circle');
         c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
@@ -371,12 +372,12 @@
       };
       // Irregular core made of overlapping blobs.
       dot(0, 0, R, 'core', 0);
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < (TV_APP ? 4 : 7); i++) {
         const a = rnd(0, Math.PI * 2), d = rnd(0.3, 0.9) * R;
         dot(Math.cos(a) * d, Math.sin(a) * d, R * rnd(0.35, 0.7), 'core', rnd(0, 60));
       }
       // Droplets flung outwards.
-      const drops = 7 + Math.floor(Math.random() * 6);
+      const drops = TV_APP ? 4 + Math.floor(Math.random() * 3) : 7 + Math.floor(Math.random() * 6);
       for (let i = 0; i < drops; i++) {
         const a = rnd(0, Math.PI * 2), d = R * rnd(1.4, 3.6);
         dot(0, 0, Math.max(4, R * rnd(0.12, 0.28)), 'drop', rnd(0, 80), { '--dx': `${Math.cos(a) * d}px`, '--dy': `${Math.sin(a) * d}px` });
@@ -407,7 +408,7 @@
     el.className = 'heal';
     Object.assign(el.style, { left: `${box.left + box.width / 2}px`, top: `${box.top + box.height / 2}px`, '--s': `${size}px` });
     let html = '<span class="heal-ring"></span>';
-    const n = Math.min(5 + gained, 12);
+    const n = Math.min(5 + gained, TV_APP ? 7 : 12);
     for (let i = 0; i < n; i++) {
       const plus = i % 3 === 0;
       html += `<span class="${plus ? 'heal-plus' : 'heal-spark'}" style="--x:${rnd(-0.45, 0.45) * size}px;--y:${rnd(0.35, 0.75) * size}px;--d:${Math.round(rnd(0, 350))}ms;--z:${rnd(0.6, 1.2).toFixed(2)}">${plus ? '+' : ''}</span>`;
@@ -468,6 +469,7 @@
   // The Android TV app shows the dashboard full screen anyway; instead it gets a reload button,
   // which keeps the focus (nothing else to select on the TV), so OK on the remote reloads.
   if (TV_APP) {
+    document.body.classList.add('tv-app'); // lighter effects for the weak GPUs of TV boxes (display.css)
     $('fsBtn').style.display = 'none';
     const reload = $('reloadBtn');
     reload.classList.remove('hidden');
@@ -519,6 +521,29 @@
       renderAdmin();
     });
   };
+
+  // Change the PIN (System settings). The server logs out other consoles.
+  $('pinChangeForm').onsubmit = (e) => {
+    e.preventDefault();
+    const msg = $('pinChangeMsg');
+    const current = $('pinCurrent').value, pin = $('pinNew').value;
+    msg.classList.add('error');
+    if (pin.length < 4) { msg.textContent = t('setup.tooShort'); return; }
+    if (pin !== $('pinNew2').value) { msg.textContent = t('setup.mismatch'); return; }
+    socket.emit('admin:changePin', { current, pin }, (r) => {
+      if (!r || !r.ok) { msg.textContent = I18N.err(r) || t('setup.failed'); return; }
+      sessionStorage.setItem('vl-pin', pin);
+      $('pinCurrent').value = $('pinNew').value = $('pinNew2').value = '';
+      msg.classList.remove('error');
+      msg.textContent = t('pinChange.done');
+    });
+  };
+  socket.on('admin:revoked', () => {
+    isAdmin = false;
+    sessionStorage.removeItem('vl-pin');
+    $('pinError').textContent = t('pinChange.revoked');
+    renderAdmin();
+  });
 
   $('pinForm').onsubmit = (e) => {
     e.preventDefault();
@@ -626,6 +651,8 @@
     $('setLanguage').onchange = (e) => send('admin:settings', { language: e.target.value });
     // Local name in the network (vibelife.local); empty = off.
     if (document.activeElement !== $('setMdns')) $('setMdns').value = state.localName || '';
+    $('pinChangeForm').classList.toggle('hidden', !!state.pinFromEnv);
+    $('pinEnvHint').classList.toggle('hidden', !state.pinFromEnv);
     $('setMdns').placeholder = state.localDefault || t('set.mdnsOff');
     $('setMdns').onchange = (e) => send('admin:settings', { mdnsName: e.target.value.trim() });
     const port = location.port ? ':' + location.port : '';

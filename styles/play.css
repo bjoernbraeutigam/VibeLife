@@ -37,7 +37,9 @@
   .field { @apply flex flex-col gap-2.5; }
   .field > span { @apply flex items-baseline justify-between font-heading text-[0.85rem] font-bold uppercase tracking-[0.14em] text-gold-300; }
   .field small { @apply font-sans text-[0.9rem] font-normal normal-case tracking-normal text-mist-500; }
-  #nameInput { @apply rounded-xl px-4 py-3.5 font-heading text-xl font-bold text-gold-50; }
+  #nameInput { @apply min-w-0 flex-1 rounded-xl px-4 py-3.5 font-heading text-xl font-bold text-gold-50; }
+  .field > .name-row { @apply flex items-stretch gap-2 font-sans normal-case tracking-normal; }
+  .reroll { @apply shrink-0 rounded-xl border border-abyss-500 bg-abyss-850 px-3.5 text-2xl leading-none active:border-gold-400; }
   .palette, .avatar-grid { @apply grid grid-cols-4 gap-3; }
   .swatch {
     @apply relative aspect-square rounded-full border-0 transition-transform duration-100;

@@ -158,6 +158,15 @@
                 <div class="mdns-input"><input id="setMdns" type="text" maxlength="63" spellcheck="false" autocapitalize="off" autocomplete="off"><span>.local</span></div></label>
               <p class="hint" id="mdnsHint"></p>
             </div>
+            <form id="pinChangeForm" class="pin-change">
+              <h4 data-i18n="pinChange.title">Change PIN</h4>
+              <label class="adm-field"><span data-i18n="pinChange.current">Current PIN</span><input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password"></label>
+              <label class="adm-field"><span data-i18n="setup.new">New PIN</span><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" data-i18n-placeholder="setup.newPh"></label>
+              <label class="adm-field"><span data-i18n="setup.repeat">Repeat PIN</span><input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+              <button class="btn" type="submit" data-i18n="pinChange.submit">Change PIN</button>
+              <p id="pinChangeMsg" class="hint"></p>
+            </form>
+            <p id="pinEnvHint" class="hint hidden" data-i18n-html="pinChange.env"></p>
           </section>
         </div>
         <section class="adm-card">
