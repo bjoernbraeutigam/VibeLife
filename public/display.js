@@ -520,6 +520,29 @@
     });
   };
 
+  // Change the PIN (System settings). The server logs out other consoles.
+  $('pinChangeForm').onsubmit = (e) => {
+    e.preventDefault();
+    const msg = $('pinChangeMsg');
+    const current = $('pinCurrent').value, pin = $('pinNew').value;
+    msg.classList.add('error');
+    if (pin.length < 4) { msg.textContent = t('setup.tooShort'); return; }
+    if (pin !== $('pinNew2').value) { msg.textContent = t('setup.mismatch'); return; }
+    socket.emit('admin:changePin', { current, pin }, (r) => {
+      if (!r || !r.ok) { msg.textContent = I18N.err(r) || t('setup.failed'); return; }
+      sessionStorage.setItem('vl-pin', pin);
+      $('pinCurrent').value = $('pinNew').value = $('pinNew2').value = '';
+      msg.classList.remove('error');
+      msg.textContent = t('pinChange.done');
+    });
+  };
+  socket.on('admin:revoked', () => {
+    isAdmin = false;
+    sessionStorage.removeItem('vl-pin');
+    $('pinError').textContent = t('pinChange.revoked');
+    renderAdmin();
+  });
+
   $('pinForm').onsubmit = (e) => {
     e.preventDefault();
     const pin = $('pinInput').value;
@@ -626,6 +649,8 @@
     $('setLanguage').onchange = (e) => send('admin:settings', { language: e.target.value });
     // Local name in the network (vibelife.local); empty = off.
     if (document.activeElement !== $('setMdns')) $('setMdns').value = state.localName || '';
+    $('pinChangeForm').classList.toggle('hidden', !!state.pinFromEnv);
+    $('pinEnvHint').classList.toggle('hidden', !state.pinFromEnv);
     $('setMdns').placeholder = state.localDefault || t('set.mdnsOff');
     $('setMdns').onchange = (e) => send('admin:settings', { mdnsName: e.target.value.trim() });
     const port = location.port ? ':' + location.port : '';
