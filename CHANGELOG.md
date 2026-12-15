@@ -8,6 +8,8 @@ Release notes are taken from the section of the version being released.
 - **Security:** the server only answers to addresses of the local network (IP addresses, `.local`, router names …), so web pages on the internet cannot reach it through a visitor's browser (DNS rebinding). Own names: `ALLOWED_HOSTS`.
 - **Android TV app:** the dashboard view has no access to files on the TV.
 - **Smoother animations on Android TV:** in the TV app the dashboard skips costly effects (stone grain, blur filters, goo filter on blood splats) and uses fewer particles.
+- **Phones:** new players get a random default name, an animal with an everyday object ("Teapot Badger", "Dachs mit Teekanne"); 🎲 picks another one.
+- **Phones:** a **Console** link next to About at the bottom opens the game master console in a new tab.
 
 ## 0.2.8
 
