@@ -235,7 +235,11 @@ test('about page: components and licenses, reachable from phone and console', { 
   const p = await phone('phone');
   await p.goto(srv.url + '/play');
   await p.waitForSelector('#joinScreen:not(.hidden)');
-  await p.click('#joinScreen .about-link');
+  // Next to About: the game master console, in a new tab.
+  const consoleLink = '#joinScreen .about-link[href="/admin"]';
+  assert.equal(await p.getAttribute(consoleLink, 'target'), '_blank');
+  assert.equal(await p.textContent(consoleLink), 'Console');
+  await p.click('#joinScreen .about-link[href^="/about"]');
   await p.waitForSelector('.about-table');
   const text = await p.textContent('#groups');
   for (const name of ['express', 'socket.io', 'qrcode', '@fontsource/cinzel', 'tailwindcss', 'Electrobun', 'Bun']) {

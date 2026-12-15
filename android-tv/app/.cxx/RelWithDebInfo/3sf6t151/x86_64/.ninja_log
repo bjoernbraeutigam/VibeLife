@@ -1,0 +1,5 @@
+# ninja log v6
+0	843	1797276484886593243	CMakeFiles/vibelife-node.dir/node_bridge.cpp.o	461ba2f9e999de4d
+843	914	1797276485734324913	/home/user/VibeLife/android-tv/app/build/intermediates/cxx/RelWithDebInfo/3sf6t151/obj/x86_64/libvibelife-node.so	e12d96eebd5a0167
+3	878	1797276593234599684	CMakeFiles/vibelife-node.dir/node_bridge.cpp.o	461ba2f9e999de4d
+879	934	1797276594110599736	/home/user/VibeLife/android-tv/app/build/intermediates/cxx/RelWithDebInfo/3sf6t151/obj/x86_64/libvibelife-node.so	e12d96eebd5a0167
