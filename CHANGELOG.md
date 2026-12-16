@@ -5,6 +5,7 @@ Release notes are taken from the section of the version being released.
 ## Unreleased
 
 - Game settings: a switch for the automatic draw of the starting player (on by default).
+- Console: new order. Game, table, game settings (full width), players, system settings and log. **Log out** sits below the log, **About** is a link at the very bottom.
 
 ## 0.3.0
 

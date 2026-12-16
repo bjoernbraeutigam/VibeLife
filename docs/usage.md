@@ -6,7 +6,7 @@ Log in with the admin PIN. The login lasts until the tab is closed or **Log out*
 
 At the top: dashboard address and connection status, the player QR code with the address to type
 in (`http://vibelife.local:3000/play` as a second one, see [setup.md](setup.md#local-name-vibelifelocal)),
-the game status and **Phones can't connect?** (network help). Below:
+the game status and **Phones can't connect?** (network help). Below, from top to bottom:
 
 **Game**
 
@@ -14,7 +14,17 @@ the game status and **Phones can't connect?** (network help). Below:
 |-------|--------------|
 | **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
 
-**Reset everything** (bottom) removes all players; settings and PIN are kept.
+**Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
+match the real table; shapes round, rectangle, square. Play goes clockwise.
+
+With the turn timer:
+
+1. After the start each phone confirms the seating in turn (starting player first). "Not correct"
+   shows a notice in the console; fix the table and click **Fix order**. **Skip confirmation** skips it.
+2. The active player ends their turn on the phone. The console has **◀ Back**, **End turn ▶**,
+   **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
+3. With a time limit, the active player taps **⚔ Combat phase** to pause the timer (⏸ on all screens)
+   and **▶ End combat** to let it run on. The console has the same button. A new turn starts unpaused.
 
 **Game settings**
 
@@ -30,6 +40,15 @@ the game status and **Phones can't connect?** (network help). Below:
   applies to the whole team. Assign teams under **Players**; the console names players without a team
   (they keep their own life).
 
+**Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
+per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring
+around the avatar shows the connection (green/red).
+
+**Reconnect (new device)**: **Reconnect** shows a QR code; scanning it moves the player with all
+points to the new device and logs out the old one. The code works once, for 10 minutes.
+
+**Reset everything** removes all players; settings and PIN are kept.
+
 **System settings**
 
 - **Language**: English or German, for all devices at once.
@@ -39,26 +58,9 @@ the game status and **Phones can't connect?** (network help). Below:
 - **Change PIN**: current PIN, new PIN twice; other logged-in consoles are logged out (not with
   `ADMIN_PIN`, see [setup.md](setup.md#admin-pin)).
 
-**View log** at the bottom of the console shows the end of the action log (see [setup.md](setup.md#action-log)).
+**View log** shows the end of the action log (see [setup.md](setup.md#action-log)).
 
-**Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
-per opponent and the two-commander switch (**Commander ▼**), **Reconnect**, **✕** remove. The ring
-around the avatar shows the connection (green/red).
-
-**Reconnect (new device)**: **Reconnect** shows a QR code; scanning it moves the player with all
-points to the new device and logs out the old one. The code works once, for 10 minutes.
-
-**Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
-match the real table; shapes round, rectangle, square. Play goes clockwise.
-
-With the turn timer:
-
-1. After the start each phone confirms the seating in turn (starting player first). "Not correct"
-   shows a notice in the console; fix the table and click **Fix order**. **Skip confirmation** skips it.
-2. The active player ends their turn on the phone. The console has **◀ Back**, **End turn ▶**,
-   **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
-3. With a time limit, the active player taps **⚔ Combat phase** to pause the timer (⏸ on all screens)
-   and **▶ End combat** to let it run on. The console has the same button. A new turn starts unpaused.
+At the very bottom: **Log out** and a link to **About**.
 
 **Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
 separately). The last player, or the last team with a member left, wins. In Two-Headed Giant a team
@@ -106,5 +108,5 @@ with a **⚙ Game master** button.
 ## About (`/about`)
 
 Version, license (GPL-3.0) and source code link, and all used software and fonts with their licenses
-(full texts at `/licenses.txt`). Linked as **About** in the console and at the bottom of the phones'
+(full texts at `/licenses.txt`). Linked as **About** at the bottom of the console and at the bottom of the phones'
 join and waiting screens, next to **Console** (opens the game master console in a new tab).
