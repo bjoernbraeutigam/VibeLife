@@ -38,7 +38,7 @@ public class ServerService extends Service {
     /** Last line of the log once the server has ended. */
     static final String ENDED = "### server ended";
     private static final String EXTRA_PIN = "pin";
-    private String firstPin; // handed to the server once, never stored by the app
+    private String firstPin; // handed to the server once; only its hash is stored (data/admin.json)
     private static final String TAG = "VibeLifeServer";
     private static final String CHANNEL = "server";
     private static final int NOTIFICATION = 1;

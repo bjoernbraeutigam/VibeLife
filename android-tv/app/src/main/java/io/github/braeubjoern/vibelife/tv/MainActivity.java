@@ -193,8 +193,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * Before the first start: the admin PIN, typed twice with the TV keyboard. The app hands it to
-     * the server once (stored hashed there) and keeps no copy.
+     * Before the first start: the admin PIN, typed twice with the TV keyboard. The server stores
+     * only its hash in the app's private storage; the PIN itself is not saved.
      */
     private void askPin() {
         View form = getLayoutInflater().inflate(R.layout.dialog_pin, null);
