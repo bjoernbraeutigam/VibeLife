@@ -58,8 +58,8 @@ Updating works the same way; `-r` keeps the app's settings.
 Node.js 24 built for Android) and opens its dashboard. Phones join via the QR code as usual.
 
 - **First PIN:** before the first start the app asks for the admin PIN (typed twice with the TV
-  keyboard). It hands it to the server once, which stores it hashed; the app keeps no copy. The game
-  master then logs in on a phone at `/admin`.
+  keyboard). The server stores only a hash of it, in the app's private storage. The PIN itself is
+  not saved anywhere. The game master then logs in on a phone at `/admin`.
 - The server is remembered like any other: the next start of the app starts it again.
   **Stop server on this TV** stops it (the game is saved).
 - It runs as a foreground service with a notification and keeps Wi-Fi awake while it runs. Some TVs
