@@ -86,7 +86,7 @@ npm start
 
 - [Setup](docs/setup.md): installation, settings, network, data and security
 - [Usage](docs/usage.md): console, phones and dashboard in detail
-- [Desktop app](docs/desktop.md): download, use, build and release
+- [Desktop app](docs/desktop.md): download, use and build
 - [Android TV app](docs/android-tv.md): install, finding servers, the server on the TV, build
 - [Container](docs/container.md): Docker and Compose on a server in your network
 - [Development](docs/development.md): project structure, events, translations, styles and tests
