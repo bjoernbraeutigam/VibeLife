@@ -14,7 +14,7 @@ after(() => srv.stop());
 async function reset(gm) {
   await call(gm, 'admin:resetAll');
   await call(gm, 'admin:toLobby');
-  await call(gm, 'admin:settings', { format: 'commander', cmdAffectsLife: true, turnTimer: null });
+  await call(gm, 'admin:settings', { format: 'commander', cmdAffectsLife: true, autoStart: true, turnTimer: null });
 }
 const playerIn = (st, id) => st.players.find((p) => p.id === id);
 
@@ -251,6 +251,29 @@ test('settings: formats set the life total, a different total makes it custom', 
   assert.equal((await call(gm, 'admin:settings', { language: 'xx' })).error, 'err.languageUnknown');
   assert.deepEqual(await call(gm, 'admin:settings', { language: 'de' }), { ok: true });
   await call(gm, 'admin:settings', { language: 'en' });
+});
+
+test('settings: the automatic draw of the starting player can be turned off', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  assert.equal(gm.last.settings.autoStart, true);
+  await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  let st = await nextState(gm, (st) => st.phase === 'running');
+  assert.ok(st.startPlayerId, 'drawn by default');
+
+  await call(gm, 'admin:toLobby');
+  await call(gm, 'admin:settings', { autoStart: false, turnTimer: 0 });
+  await call(gm, 'admin:start');
+  st = await nextState(gm, (st) => st.phase === 'running' && st.settings.autoStart === false);
+  assert.equal(st.startPlayerId, null, 'no starting player');
+  assert.equal(st.turn.status, 'off', 'turns wait for the draw');
+  assert.equal((await call(gm, 'admin:turn', { action: 'fixOrder' })).error !== undefined, true);
+
+  await call(gm, 'admin:rerollStart');
+  st = await nextState(gm, (st) => !!st.startPlayerId);
+  assert.notEqual(st.turn.status, 'off', 'turns begin after the draw');
+  await reset(gm);
 });
 
 test('settings: players per phone is no longer a console setting', async () => {

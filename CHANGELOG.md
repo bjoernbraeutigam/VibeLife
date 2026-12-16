@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Game settings: a switch for the automatic draw of the starting player (on by default).
+
 ## 0.3.0
 
 All changes since 0.2.0.
