@@ -15,7 +15,7 @@ the game status and **Phones can't connect?** (network help). Below, from top to
 | **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
 
 **Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
-match the real table; shapes round, rectangle, square. Play goes clockwise.
+match the real table; shapes square (default), rectangle, round. Play goes clockwise.
 
 With the turn timer:
 

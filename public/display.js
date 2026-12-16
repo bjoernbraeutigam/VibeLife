@@ -756,6 +756,9 @@
   let tblDrag = null; // seat being moved with the mouse
   const pname = (id) => { const p = state.players.find((x) => x.id === id); return p ? p.name : '?'; };
 
+  // Seat position inside the table box; a seat never sticks out over the edge (half a seat + its number).
+  const seatX = (x) => `clamp(3.2rem, ${x * 100}%, calc(100% - 3rem))`;
+  const seatY = (y) => `clamp(2.2rem, ${y * 100}%, calc(100% - 1.8rem))`;
   function renderTable() {
     if (tblDrag) return; // don't pull the seat away under the mouse
     const tbl = $('tbl');
@@ -770,7 +773,7 @@
       const p = x.pid && state.players.find((o) => o.id === x.pid);
       const hex = p ? VL.colorHex(state, p.color) : '';
       const cls = ['seat', p ? 'taken' : 'empty', p && p.id === tblSel ? 'sel' : '', p && active && p.id === active.id ? 'active' : ''].join(' ');
-      return `<div class="${cls}" data-seat="${i}" style="left:${x.x * 100}%;top:${x.y * 100}%;${p ? `background:${hex};color:${VL.textOn(hex)}` : ''}">
+      return `<div class="${cls}" data-seat="${i}" style="left:${seatX(x.x)};top:${seatY(x.y)};${p ? `background:${hex};color:${VL.textOn(hex)}` : ''}">
         <span class="seat-no">${num[i]}</span>
         <span class="seat-name">${p ? VL.esc(p.name) : t('tbl.free')}</span>
         ${p && p.id === state.startPlayerId && state.phase === 'running' ? `<span class="seat-star" title="${t('tile.start')}">★</span>` : ''}
@@ -860,8 +863,8 @@
       const r = $('tbl').getBoundingClientRect();
       tblDrag.nx = Math.min(0.97, Math.max(0.03, (ev.clientX - r.left) / r.width));
       tblDrag.ny = Math.min(0.97, Math.max(0.03, (ev.clientY - r.top) / r.height));
-      el.style.left = tblDrag.nx * 100 + '%';
-      el.style.top = tblDrag.ny * 100 + '%';
+      el.style.left = seatX(tblDrag.nx);
+      el.style.top = seatY(tblDrag.ny);
     };
     el.onpointerup = el.onpointercancel = () => {
       const d = tblDrag;
