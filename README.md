@@ -2,7 +2,7 @@
 
 # 🃏 VibeLife
 
-**A life tracker for Magic: The Gathering Commander nights. Everyone counts on their phone, and the TV shows the whole table.**
+**A life tracker for TCG nights. Everyone counts their lifepoints on their phone, with a live scoreboard on the big screen.**
 
 [![Release](https://img.shields.io/github/v/release/braeubjoern/VibeLife?color=d4a943&label=release)](https://github.com/braeubjoern/VibeLife/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/github/license/braeubjoern/VibeLife?color=2f6fb0)](LICENSE)
@@ -13,17 +13,13 @@
 
 </div>
 
-VibeLife runs on one computer in your home network. Up to eight players scan a QR code with their
+VibeLife runs on one computer or Android TV in your home network. Up to eight players scan a QR code with their
 phone and are in the game a few seconds later. Nobody needs an account or an app from a store, and
 nothing goes over the internet.
-
-> This is slopware. Code, design and documentation were written with [Claude Code](https://claude.com/claude-code).
-> It was made with good intentions, but you use it at your own risk and without any warranty.
 
 ## Joining from the phone
 
 Scan the code, keep the suggested name or type your own, pick a colour and an avatar, and you're in.
-The 🎲 next to the name field rolls a new silly name if you don't like the first one.
 
 During the game your own life total sits big in the middle. Tap ±1 or ±5, and the TV shows the change
 straight away. Below that you track commander damage from each opponent.
@@ -49,9 +45,19 @@ table, put them in teams and switch on a turn timer.
 - If a phone loses the connection, it finds its way back by itself. A player can also move to another phone with a QR code.
 - The game survives a restart of the server.
 - Every player action is written to a log you can read in the console.
-- It speaks English and German.
+- English and German.
 
 ## Getting started
+
+
+Grab the [desktop app](docs/desktop.md) from Releases or run the
+[container](docs/container.md) on a server at home. For the TV there is an [Android TV app](docs/android-tv.md)
+that finds the server on its own and can even run the server itself.
+
+> [!WARNING]
+> **All builds are automatically created and only partially tested**
+
+Run from Source?
 
 You need [Node.js](https://nodejs.org) 18 or newer.
 
@@ -67,14 +73,11 @@ npm start
 2. Open the dashboard address shown in the console on your TV.
 3. Players scan the QR code, or open `http://vibelife.local:3000/play`. Then press **Start game**.
 
-Don't want to install Node.js? Grab the [desktop app](docs/desktop.md) from Releases or run the
-[container](docs/container.md) on a server at home. For the TV there is an [Android TV app](docs/android-tv.md)
-that finds the server on its own and can even run the server itself.
-
-> [!WARNING]
-> **The desktop builds haven't been tested** on real devices yet.
 
 > [!IMPORTANT]
+> This is slopware. Code, design and documentation were written with [Claude Code](https://claude.com/claude-code).
+> It was made with good intentions, but you use it at your own risk and without any warranty.
+> 
 > **Only use VibeLife in your local network**, at home or at your club. Please don't make it reachable
 > from the internet with port forwarding, a reverse proxy or a public server. It has no HTTPS, and
 > players join without an account.
