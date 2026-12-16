@@ -49,7 +49,7 @@ around the avatar shows the connection (green/red).
 points to the new device and logs out the old one. The code works once, for 10 minutes.
 
 **Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
-match the real table; shapes round, rectangle, square. Play goes clockwise.
+match the real table; shapes square (default), rectangle, round. Play goes clockwise.
 
 With the turn timer:
 

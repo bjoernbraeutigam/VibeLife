@@ -133,7 +133,7 @@ function freshState() {
     startPlayerId: null,
     round: 0, // increments on every start, lets displays play the draw animation once
     // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
-    table: { shape: 'round', seats: [] },
+    table: { shape: 'square', seats: [] },
     turn: freshTurn(),
   };
 }
@@ -259,8 +259,8 @@ function newSession(old) {
 // Keep exactly one seat per player. When the count changes, the seats are laid out anew
 // (custom positions are lost) but everybody keeps their place in the clockwise order.
 function syncSeats(st = state) {
-  if (!st.table || !Array.isArray(st.table.seats)) st.table = { shape: 'round', seats: [] };
-  if (!TABLE_SHAPES.includes(st.table.shape)) st.table.shape = 'round';
+  if (!st.table || !Array.isArray(st.table.seats)) st.table = { shape: 'square', seats: [] };
+  if (!TABLE_SHAPES.includes(st.table.shape)) st.table.shape = 'square';
   const ids = new Set(st.players.map((p) => p.id));
   const seen = new Set();
   for (const seat of st.table.seats) {

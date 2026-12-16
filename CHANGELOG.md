@@ -5,6 +5,7 @@ Release notes are taken from the section of the version being released.
 ## Unreleased
 
 - Game settings: a switch for the automatic draw of the starting player (on by default).
+- The table in the console is square by default.
 
 ## 0.3.0
 
