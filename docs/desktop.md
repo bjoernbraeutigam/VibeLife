@@ -71,18 +71,3 @@ Build on the oldest system it should run on (CI: Ubuntu 24.04).
 | `desktop/electrobun.config.ts` | Name, identifier, version (from `package.json`), icons |
 | `desktop/scripts/` | `stage.mjs`, `mac-sign.sh`, `portable.mjs`, `bundle-linux-libs.mjs` |
 | `desktop/hutch.config.ts`, `hutch.lock` | Pinned Hutch and Electrobun versions |
-
-## Release
-
-The workflow `.github/workflows/desktop.yml` only runs when started by hand.
-
-1. Raise the version (`npm version X.Y.Z --no-git-tag-version`) and merge it into `main`.
-2. **Actions → Desktop app → Run workflow** on `main` with **Create release** ticked.
-
-It stops early if release `v<version>` already exists, creates it as a draft, lets each build upload
-its package into the draft and publishes it when all three succeeded (creating the tag). A draft left
-by a failed run is replaced on the next run. Release files don't count against the Actions artifact
-storage. The release text is the version's section in `CHANGELOG.md`; the release also gets the
-Android TV APK ([android-tv.md](android-tv.md#build)); its Node.js comes from the cached
-`android-node.yml`, so the first run after changing `android-tv/node/node.env` takes 2–3 hours longer. **Pre-release** publishes it without marking
-it as latest. Without the tick it only builds; the packages are kept as run artifacts for 7 days.
