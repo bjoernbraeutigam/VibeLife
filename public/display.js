@@ -603,7 +603,7 @@
     const actions = running
       ? [
           ['admin:restart', t('act.restart'), 'primary', t('act.restartQ')],
-          ['admin:rerollStart', t('act.reroll'), '', null],
+          ['admin:rerollStart', t(state.startPlayerId ? 'act.reroll' : 'act.draw'), '', null],
           ['admin:toLobby', t('act.lobby'), '', t('act.lobbyQ')],
         ]
       : [
@@ -638,6 +638,8 @@
     const solo = state.settings.sharedLife ? state.players.filter((p) => !p.team) : [];
     $('sharedHint').classList.toggle('hidden', !solo.length);
     $('sharedHint').textContent = solo.length ? t('set.sharedHint', { names: solo.map((p) => p.name).join(', ') }) : '';
+    $('setAutoStart').checked = state.settings.autoStart !== false;
+    $('setAutoStart').onchange = (e) => send('admin:settings', { autoStart: e.target.checked });
     $('setCmdLife').checked = state.settings.cmdAffectsLife;
     $('setCmdLife').onchange = (e) => send('admin:settings', { cmdAffectsLife: e.target.checked });
     $('setAnim').checked = state.settings.animations !== false;

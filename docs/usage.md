@@ -12,7 +12,7 @@ the game status and **Phones can't connect?** (network help). Below:
 
 | Lobby | Running game |
 |-------|--------------|
-| **Start game**: draws the starting player at random | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
+| **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
 
 **Reset everything** (bottom) removes all players; settings and PIN are kept.
 
@@ -22,6 +22,8 @@ the game status and **Phones can't connect?** (network help). Below:
   formats …, see [setup.md](setup.md#game-modes)). Typing another **starting life** switches to a
   custom format.
 - **Turn timer**: off, turns without limit, or 1–15 min per turn.
+- **Draw the starting player automatically** (default on). Turned off, a game starts without a
+  starting player. Press **Draw starting player** when you want one. Turn tracking begins after that.
 - **Commander damage also reduces life** (default on).
 - **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
   hand (a preset then becomes custom). Every life change of a player, including commander damage,

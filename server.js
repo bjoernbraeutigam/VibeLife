@@ -126,7 +126,7 @@ function freshState() {
     version: VERSION, // server version that wrote this state
     phase: 'lobby', // 'lobby' | 'running'
     // turnTimer: null = no turn tracking, 0 = turns without time limit, otherwise seconds per turn
-    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, animations: true, turnTimer: null, language: 'en' },
+    settings: { format: 'commander', startingLife: 40, sharedLife: false, cmdAffectsLife: true, autoStart: true, animations: true, turnTimer: null, language: 'en' },
     // cmd: damage received per opposing commander; key fromId = first commander, fromId + ':2' = second
     // (only for an opponent with partner = true, i.e. two commanders)
     players: [], // { id, token, name, color, team (1..MAX_TEAMS or null), partner, life, cmd: { [key]: n } }
@@ -235,6 +235,7 @@ function loadState() {
     if (!I18N.ids.includes(settings.language)) settings.language = base.settings.language;
     if (settings.mdnsName !== undefined && (typeof settings.mdnsName !== 'string' || mdnsName(settings.mdnsName) === null)) delete settings.mdnsName;
     settings.sharedLife = !!settings.sharedLife;
+    settings.autoStart = settings.autoStart !== false;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
     syncSeats(st);
@@ -283,6 +284,7 @@ function syncSeats(st = state) {
 function initTurns() {
   state.turn = freshTurn();
   if (state.phase !== 'running' || !VL.turnsOn(state)) return;
+  if (!state.startPlayerId) return; // turns begin once the starting player is drawn
   if (VL.seatingComplete(state)) beginConfirm(state.startPlayerId);
   else state.turn.status = 'seating';
 }
@@ -470,8 +472,8 @@ function resetScores() {
 function startGame() {
   if (state.players.length === 0) return 'err.noPlayers';
   resetScores();
-  const pick = state.players[crypto.randomInt(state.players.length)];
-  state.startPlayerId = pick.id;
+  // Without the automatic draw the game master draws (or the table decides) later.
+  state.startPlayerId = state.settings.autoStart ? state.players[crypto.randomInt(state.players.length)].id : null;
   state.phase = 'running';
   state.round += 1;
   initTurns();
@@ -1449,6 +1451,7 @@ io.on('connection', (socket) => {
     if (state.phase !== 'running' || !VL.turnsOn(state)) return 'err.turnsOff';
     if (action === 'fixOrder') {
       if (!VL.seatingComplete(state)) return 'err.seatAllFirst';
+      if (!state.startPlayerId) return 'err.drawFirst';
       // Once turns have been played, the order is re-confirmed starting with whoever is on turn
       // and play continues with them.
       const fromId = t.number > 0 && findPlayer(t.order[t.active]) ? t.order[t.active] : state.startPlayerId;
@@ -1471,7 +1474,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, animations, turnTimer, language, mdnsName: name }) => {
+  adminOn('admin:settings', ({ format, startingLife, sharedLife, cmdAffectsLife, autoStart, animations, turnTimer, language, mdnsName: name }) => {
     // Local name in the network: '' = off, null = back to the default (MDNS_NAME).
     if (name !== undefined) {
       const before = localName();
@@ -1525,6 +1528,7 @@ io.on('connection', (socket) => {
     }
     if (state.phase === 'running' && (sharedLife !== undefined || format !== undefined)) syncSharedLife();
     if (cmdAffectsLife !== undefined) state.settings.cmdAffectsLife = !!cmdAffectsLife;
+    if (autoStart !== undefined) state.settings.autoStart = !!autoStart;
     if (animations !== undefined) state.settings.animations = !!animations;
   });
 
