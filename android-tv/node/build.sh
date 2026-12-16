@@ -66,6 +66,8 @@ PY
     export PATH="$PATH:$toolchain/bin"
     export CC="$toolchain/bin/$triple$api-clang" CXX="$toolchain/bin/$triple$api-clang++"
     export CC_host="clang $host" CXX_host="clang++ $host"
+    # V8 uses atomics wider than the CPU's own; clang leaves them to libatomic.
+    export LDFLAGS_host="-latomic"
     export GYP_DEFINES="target_arch=$cpu v8_target_arch=$cpu android_target_arch=$cpu host_os=linux OS=android android_ndk_path=$ANDROID_NDK_HOME"
     [ -f config.gypi ] || ./configure --dest-cpu="$cpu" --dest-os=android --openssl-no-asm --cross-compiling --with-intl=small-icu
     make -j"$jobs"
