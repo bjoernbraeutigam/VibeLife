@@ -252,7 +252,7 @@ test('about page: components and licenses, reachable from phone and console', { 
   await evil.goto(srv.url + '/about?from=//evil.example');
   assert.equal(await evil.getAttribute('#backLink', 'href'), '/play', 'no redirect to other sites');
   const gm = await console_();
-  await gm.click('.adm-head .about-link');
+  await gm.click('.adm-foot .about-link');
   await gm.waitForSelector('.about-table');
   await gm.click('#backLink');
   await gm.waitForSelector('#adminView:not(.hidden)');

@@ -129,8 +129,6 @@
     <div id="adminView" class="hidden">
       <div class="adm-head">
         <h2 data-i18n="adm.title">Game master</h2>
-        <a class="btn ghost about-link" href="/about" data-i18n="about.link">About</a>
-        <button class="btn ghost" id="logoutBtn" data-i18n="adm.logout">Log out</button>
       </div>
       <p id="adminError" class="error"></p>
       <!-- After a server restart: continue the saved session or start a new one -->
@@ -143,56 +141,10 @@
         </div>
         <p class="hint" data-i18n="restore.hint"></p>
       </div>
-      <div class="adm-grid">
-        <div class="adm-col">
-          <section class="adm-card">
-            <h3 data-i18n="adm.game">Game</h3>
-            <div class="admin-actions" id="adminActions"></div>
-          </section>
-          <section class="adm-card">
-            <h3 data-i18n="adm.systemSettings">System settings</h3>
-            <div class="adm-fields">
-              <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
-              <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
-              <label class="adm-field"><span data-i18n="set.mdns">Network name</span>
-                <div class="mdns-input"><input id="setMdns" type="text" maxlength="63" spellcheck="false" autocapitalize="off" autocomplete="off"><span>.local</span></div></label>
-              <p class="hint" id="mdnsHint"></p>
-            </div>
-            <form id="pinChangeForm" class="pin-change">
-              <h4 data-i18n="pinChange.title">Change PIN</h4>
-              <label class="adm-field"><span data-i18n="pinChange.current">Current PIN</span><input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password"></label>
-              <label class="adm-field"><span data-i18n="setup.new">New PIN</span><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" data-i18n-placeholder="setup.newPh"></label>
-              <label class="adm-field"><span data-i18n="setup.repeat">Repeat PIN</span><input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password"></label>
-              <button class="btn" type="submit" data-i18n="pinChange.submit">Change PIN</button>
-              <p id="pinChangeMsg" class="hint"></p>
-            </form>
-            <p id="pinEnvHint" class="hint hidden" data-i18n-html="pinChange.env"></p>
-          </section>
-        </div>
-        <section class="adm-card">
-          <h3 data-i18n="adm.gameSettings">Game settings</h3>
-          <div class="adm-fields">
-            <label class="adm-field"><span data-i18n="set.format">Format</span><select id="setFormat"></select></label>
-            <label class="adm-field"><span data-i18n="set.life">Starting life</span><input id="setLife" type="number" min="1" max="999"></label>
-            <label class="adm-field"><span data-i18n="set.timer">Turn timer</span>
-              <select id="setTimer">
-                <option value="" data-i18n="timer.off">Off</option>
-                <option value="0" data-i18n="timer.none">Track turns without time limit</option>
-                <option value="60" data-i18n="timer.min1">1 minute per turn</option>
-                <option value="120" data-i18n="timer.mins" data-i18n-params='{"n":2}'>2 minutes per turn</option>
-                <option value="180" data-i18n="timer.mins" data-i18n-params='{"n":3}'>3 minutes per turn</option>
-                <option value="300" data-i18n="timer.mins" data-i18n-params='{"n":5}'>5 minutes per turn</option>
-                <option value="600" data-i18n="timer.mins" data-i18n-params='{"n":10}'>10 minutes per turn</option>
-                <option value="900" data-i18n="timer.mins" data-i18n-params='{"n":15}'>15 minutes per turn</option>
-              </select>
-            </label>
-            <label class="check"><input id="setAutoStart" type="checkbox"> <span data-i18n="set.autoStart">Draw the starting player automatically</span></label>
-            <label class="check"><input id="setCmdLife" type="checkbox"> <span data-i18n="set.cmdLife">Commander damage also reduces life</span></label>
-            <label class="check"><input id="setShared" type="checkbox"> <span data-i18n="set.shared">Two-Headed Giant: team mates share one life total</span></label>
-            <p id="sharedHint" class="hint hidden"></p>
-          </div>
-        </section>
-      </div>
+      <section class="adm-card adm-game">
+        <h3 data-i18n="adm.game">Game</h3>
+        <div class="admin-actions" id="adminActions"></div>
+      </section>
       <h3 data-i18n="tbl.title">Table &amp; turn order</h3>
       <div class="tbl-tools">
         <label><span data-i18n="tbl.shape">Table shape</span>
@@ -214,6 +166,29 @@
           <div id="turnPanel" class="turn-panel"></div>
         </div>
       </div>
+      <section class="adm-card adm-wide">
+        <h3 data-i18n="adm.gameSettings">Game settings</h3>
+        <div class="adm-fields">
+          <label class="adm-field"><span data-i18n="set.format">Format</span><select id="setFormat"></select></label>
+          <label class="adm-field"><span data-i18n="set.life">Starting life</span><input id="setLife" type="number" min="1" max="999"></label>
+          <label class="adm-field"><span data-i18n="set.timer">Turn timer</span>
+            <select id="setTimer">
+              <option value="" data-i18n="timer.off">Off</option>
+              <option value="0" data-i18n="timer.none">Track turns without time limit</option>
+              <option value="60" data-i18n="timer.min1">1 minute per turn</option>
+              <option value="120" data-i18n="timer.mins" data-i18n-params='{"n":2}'>2 minutes per turn</option>
+              <option value="180" data-i18n="timer.mins" data-i18n-params='{"n":3}'>3 minutes per turn</option>
+              <option value="300" data-i18n="timer.mins" data-i18n-params='{"n":5}'>5 minutes per turn</option>
+              <option value="600" data-i18n="timer.mins" data-i18n-params='{"n":10}'>10 minutes per turn</option>
+              <option value="900" data-i18n="timer.mins" data-i18n-params='{"n":15}'>15 minutes per turn</option>
+            </select>
+          </label>
+          <label class="check"><input id="setAutoStart" type="checkbox"> <span data-i18n="set.autoStart">Draw the starting player automatically</span></label>
+          <label class="check"><input id="setCmdLife" type="checkbox"> <span data-i18n="set.cmdLife">Commander damage also reduces life</span></label>
+          <label class="check"><input id="setShared" type="checkbox"> <span data-i18n="set.shared">Two-Headed Giant: team mates share one life total</span></label>
+          <p id="sharedHint" class="hint hidden"></p>
+        </div>
+      </section>
       <h3 data-i18n="adm.players">Players</h3>
       <div id="adminPlayers" class="admin-players"></div>
       <section class="adm-danger">
@@ -222,6 +197,25 @@
           <p data-i18n="reset.text"></p>
         </div>
         <button class="btn danger" id="resetAllBtn" data-i18n="reset.btn">Reset everything</button>
+      </section>
+      <section class="adm-card adm-wide">
+        <h3 data-i18n="adm.systemSettings">System settings</h3>
+        <div class="adm-fields">
+          <label class="adm-field"><span data-i18n="set.language">Language</span><select id="setLanguage"></select></label>
+          <label class="check"><input id="setAnim" type="checkbox"> <span data-i18n="set.anim">Animations enabled</span></label>
+          <label class="adm-field"><span data-i18n="set.mdns">Network name</span>
+            <div class="mdns-input"><input id="setMdns" type="text" maxlength="63" spellcheck="false" autocapitalize="off" autocomplete="off"><span>.local</span></div></label>
+          <p class="hint" id="mdnsHint"></p>
+        </div>
+        <form id="pinChangeForm" class="pin-change">
+          <h4 data-i18n="pinChange.title">Change PIN</h4>
+          <label class="adm-field"><span data-i18n="pinChange.current">Current PIN</span><input id="pinCurrent" type="password" inputmode="numeric" autocomplete="current-password"></label>
+          <label class="adm-field"><span data-i18n="setup.new">New PIN</span><input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" data-i18n-placeholder="setup.newPh"></label>
+          <label class="adm-field"><span data-i18n="setup.repeat">Repeat PIN</span><input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+          <button class="btn" type="submit" data-i18n="pinChange.submit">Change PIN</button>
+          <p id="pinChangeMsg" class="hint"></p>
+        </form>
+        <p id="pinEnvHint" class="hint hidden" data-i18n-html="pinChange.env"></p>
       </section>
       <!-- Action log: loaded when opened (admin only) -->
       <details id="logView" class="log-view">
@@ -232,6 +226,10 @@
         </div>
         <pre id="logText" class="log-text"></pre>
       </details>
+      <div class="adm-foot">
+        <button class="btn" id="logoutBtn" data-i18n="adm.logout">Log out</button>
+        <a class="about-link adm-about" href="/about" data-i18n="about.link">About</a>
+      </div>
     </div>
   </div>
 </div>
