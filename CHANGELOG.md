@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Linux AppImage about 26 MB smaller: Electrobun's uninstaller and updater tools are left out.
+
 ## 0.3.2
 
 - Avatars reworked. The suggested name on joining comes with a matching avatar.

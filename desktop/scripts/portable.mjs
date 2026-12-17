@@ -82,6 +82,9 @@ if (os === 'macos') {
   if (inner.length !== 1 || !existsSync(join(appImageDir, inner[0], 'bin', 'launcher'))) {
     throw new Error(`Unexpected archive layout in ${archives[0]}: ${inner.join(', ')}`);
   }
+  // Electrobun's uninstaller (Resources/uninstall) and updater tools (bin/bspatch, bin/zig-zstd)
+  // are not needed: an AppImage is removed by deleting it and updated by replacing it. About 26 MB.
+  for (const f of ['Resources/uninstall', 'bin/bspatch', 'bin/zig-zstd']) rmSync(join(appImageDir, inner[0], f), { force: true });
   bundleLinuxLibs(join(appImageDir, inner[0]));
   const appRun = join(appImageDir, 'AppRun');
   // WebKitGTK & co. are bundled (bundle-linux-libs.mjs); only base libraries such as graphics
