@@ -778,6 +778,26 @@
     const r = (deg * Math.PI) / 180;
     return fit(A, [A[0] + Math.cos(r), A[1] + Math.sin(r)], T, [T[0] + Math.cos(r) * s, T[1] + Math.sin(r) * s]);
   };
+  // Where the eyes are, so that things stay clear of them.
+  const eyeTop = (an) => (an.eyes.length ? Math.min(...an.eyes.map((e) => e.cy - e.ry)) : an.head[1] - an.head[3] * 0.3);
+  const eyeLow = (an) => {
+    const r = an.eyes.filter((e) => e.cx >= an.head[0] - 2);
+    return r.length ? Math.max(...r.map((e) => e.cy + e.ry)) : an.head[1];
+  };
+  // The top edge of a thing's own drawing (rough: transforms inside it are ignored).
+  const topOf = (shapes) => {
+    let y = 1e9;
+    for (const [tag, at, kids] of shapes) {
+      if (tag === 'g') y = Math.min(y, topOf(kids));
+      else if (tag === 'circle') y = Math.min(y, at.cy - at.r);
+      else if (tag === 'ellipse') y = Math.min(y, at.cy - at.ry);
+      else if (tag === 'path' && !/[a-y]/.test(at.d.replace(/[zZ]/g, ''))) {
+        const n = (at.d.match(/-?\d*\.?\d+/g) || []).map(Number);
+        for (let i = 1; i < n.length; i += 2) y = Math.min(y, n[i]);
+      }
+    }
+    return y;
+  };
   const place = (t, an, x, extra = {}, flip = false) => ['g', { transform: x.tr, ...extra }, flip ? [G('scale(-1 1)', t.s(an))] : t.s(an)];
   const BITE = { mask: 'url(#vlp-bite)' };
   // Little effects that are not part of the thing: music notes, motion and sound lines, steam, crumbs.
@@ -793,14 +813,16 @@
   // Food is held at the mouth with a bite taken out of it.
   const eat = (A = [4, -14], s = 0.62, deg = -8) => (an) => {
     const [mx, my] = an.mouth;
-    const T = [mx + 12, my - 2];
-    return { over: [place(I[an.tid], an, at(A, T, deg, s * 1.2), BITE), ...crumbs(mx + 2, my + 5)], paws: [[T[0] + 4, T[1] + 10]], mood: 'sly' };
+    const k = s * 1.2;
+    const T = [mx + 12, clamp(Math.max(my - 2, eyeLow(an) + 1.5 + (A[1] - topOf(I[an.tid].s(an))) * k), 0, 90)];
+    return { over: [place(I[an.tid], an, at(A, T, deg, k), BITE), ...crumbs(mx + 2, my + 5)], paws: [[T[0] + 4, T[1] + 10]], mood: 'sly' };
   };
   const USE = {
     // ---- eaten
     marshmallow: (an) => {
       const [mx, my] = an.mouth;
-      const x = fit([10, -36], [0, 4], [mx + 10, my - 2], [mx + 24, my + 24]);
+      const y = Math.max(my - 2, eyeLow(an) + 8);
+      const x = fit([10, -36], [0, 4], [mx + 10, y], [mx + 24, y + 26]);
       return { over: [place(I.marshmallow, an, x, BITE), ...crumbs(mx + 2, my + 5)], paws: [x.pt([2, -6])], mood: 'sly' };
     },
     taco: eat([6, -12], 0.58), pretzel: eat([4, -16], 0.58), turnip: eat([4, -12], 0.6), dumpling: eat([4, -10], 0.66),
@@ -810,7 +832,8 @@
     burrito: eat([2, -18], 0.55, -40),
     meatball: (an) => {
       const [mx, my] = an.mouth;
-      const x = fit([4, -34], [0, 4], [mx + 10, my - 1], [mx + 26, my + 22]);
+      const y = Math.max(my - 1, eyeLow(an) + 9);
+      const x = fit([4, -34], [0, 4], [mx + 10, y], [mx + 26, y + 23]);
       return { over: [place(I.meatball, an, x, BITE), ...crumbs(mx + 2, my + 5)], paws: [x.pt([1, -2])], mood: 'sly' };
     },
     popcorn: (an) => {
@@ -841,7 +864,7 @@
     },
     teapot: (an) => {
       const [mx, my] = an.mouth;
-      const x = fit([-25, -32], [-4, -16], [mx + 2, my], [mx + 24, my - 6]);
+      const x = fit([-25, -32], [-4, -16], [mx + 2, my], [mx + 24, Math.max(my + 6, eyeLow(an) + 16)]);
       return { over: [place(I.teapot, an, x, {}, true), ...steam(mx + 30, my - 22)], paws: [x.pt([14, -13])], mood: 'sly' };
     },
     frisbee: (an) => {
@@ -879,11 +902,11 @@
         T('M60 94 L52 100', 'accent'), ...notes(86, 32)], paws: [[56, 90], [78, 92]], mood: 'smug' };
     },
     banjo: (an) => {
-      const x = fit([2, -5], [19, -70], [54, 88], [12, 64]);
+      const x = fit([2, -5], [19, -70], [54, 88], [10, 72]);
       return { over: [place(I.banjo, an, x), ...notes(80, 70)], paws: [x.pt([6, 2]), x.pt([12, -42])], mood: 'smug' };
     },
     ukulele: (an) => {
-      const x = fit([-5, -6], [18, -56], [54, 88], [14, 66]);
+      const x = fit([-5, -6], [18, -56], [54, 88], [12, 74]);
       return { over: [place(I.ukulele, an, x), ...notes(78, 70)], paws: [x.pt([-2, 0]), x.pt([10, -36])], mood: 'smug' };
     },
     tambourine: () => {
@@ -903,7 +926,8 @@
       P('M-10 3 Q-10 -11 0 -12 Q10 -11 10 3 Z', 'dark'), E(0, 3, 11, 2.6, 'dark'), P('M-6 -6 Q-3 -10 1 -10', 'light')]), P(`M${an.head[0] - 12} ${an.top[1] - 4} l-3 -3 M${an.head[0] + 16} ${an.top[1] - 2} l4 -2`, 'fx')], mood: 'grumpy' }),
     hairbrush: (an) => {
       const [hx, hy, rx] = an.head;
-      const x = fit([9.2, -32.8], [0, 0], [hx + 6, an.top[1] + 3], [hx + rx + 14, hy + 2]);
+      const ty = Math.min(an.top[1] + 3, eyeTop(an) - 6);
+      const x = fit([9.2, -32.8], [0, 0], [hx + 6, ty], [hx + rx + 14, ty + 26]);
       return { over: [place(I.hairbrush, an, x), P(`M${hx - 8} ${an.top[1] - 4} q8 -6 16 -4 M${hx - 4} ${an.top[1] - 9} q6 -4 12 -2`, 'fx')], paws: [x.pt([1, -4])], mood: 'smug' };
     },
     marble: (an) => {
@@ -912,7 +936,7 @@
     },
     clock: (an) => {
       const [hx, hy, rx, ry] = an.head;
-      const c = [Math.min(86, hx + rx + 6), hy - ry * 0.5];
+      const c = [Math.min(86, hx + rx + 2), Math.max(15, hy - ry - 1)];
       const x = at([5, -14], c, 14, 0.75);
       return { over: [place(I.clock, an, x), ...shake(c[0], c[1], 12)], paws: [x.pt([5, 0])], mood: 'grumpy' };
     },
@@ -929,7 +953,7 @@
     },
     paperclip: (an) => {
       const [hx, , rx] = an.head;
-      return { over: [place(I.paperclip, an, fit([6, -20], [6, -41], [hx - rx * 0.55, an.top[1] + 6], [hx - rx * 0.55 - 6, an.top[1] - 8]))], mood: 'smug' };
+      return { over: [place(I.paperclip, an, fit([0, 0], [6, -41], [hx - rx * 0.4, eyeTop(an) - 3], [hx - rx * 0.4 - 10, eyeTop(an) - 26]))], mood: 'smug' };
     },
     domino: (an) => {
       const [hx] = an.head;
@@ -937,8 +961,8 @@
     },
     sponge: (an) => {
       const [hx, hy, rx] = an.head;
-      const c = [Math.min(84, hx + rx - 2), hy + 6];
-      return { over: [place(I.sponge, an, at([4, -12], c, -20, 0.7)), ...bubbles([[c[0] - 10, c[1] - 14, 2.4], [c[0] + 8, c[1] - 16, 1.8], [c[0] - 4, c[1] - 22, 1.4], [hx - rx + 2, hy - 8, 2]])],
+      const c = [Math.min(88, hx + rx + 6), Math.max(hy + 8, eyeLow(an) + 10)];
+      return { over: [place(I.sponge, an, at([4, -12], c, -20, 0.7)), ...bubbles([[c[0] + 11, c[1] - 9, 2.4], [c[0] + 7, c[1] - 17, 1.8], [c[0] + 13, c[1] - 21, 1.4], [hx - rx - 3, hy - 8, 2]])],
         paws: [[c[0] + 2, c[1] + 9]], mood: 'grumpy' };
     },
     eraser: () => ({ over: [place(I.eraser, {}, at([4, -10], [62, 88], -24, 0.8)), C(52, 96, 1, 'dark'), C(48, 93, 0.8, 'dark'), C(55, 99, 0.8, 'dark'), P('M40 88 l4 6 M44 86 l3 7', 'pale')], paws: [[64, 84]], mood: 'grumpy' }),
@@ -964,7 +988,7 @@
       P('M49 90 L53 88 L56 91 L59 88 L62 91 L65 88 L68 90 L64 94 L54 94 Z', 'carve')], paws: [[42, 88], [74, 90]], mood: 'sly' }),
     // ---- tools in use
     broom: () => {
-      const x = fit([11.1, -54.3], [-13.2, 22.2], [16, 94], [82, 52]);
+      const x = fit([11.1, -54.3], [-13.2, 22.2], [16, 94], [86, 62]);
       return { over: [place(I.broom, {}, x), C(8, 96, 3, 'dust'), C(4, 90, 2, 'dust'), C(26, 98, 2.4, 'dust')], paws: [x.pt([0, -6]), x.pt([-8, 10])], mood: 'grumpy' };
     },
     rake: () => {
@@ -1250,7 +1274,18 @@
         e = { cx: num(w.cx), cy: num(w.cy), rx: num(w.r || w.rx), ry: num(w.r || w.ry) };
         from = a.shapes.slice(0, a.shapes.indexOf(white)).reverse();
       }
-      const face = from.find((b) => SKIN(b[2]) && contains(b, e.cx, e.cy));
+      let face = from.find((b) => SKIN(b[2]) && contains(b, e.cx, e.cy));
+      // A small round patch right round the eye is the eyeball (chameleon, frog, owl): the lid covers it.
+      if (!white && face && face[2] !== 'main' && (face[0] === 'circle' || face[0] === 'ellipse')) {
+        const f = face[1];
+        const R = num(f.r || f.rx), Ry = num(f.r || f.ry);
+        if (R <= 10.5 && R >= rx * 1.4 && !seen.has(face)) {
+          seen.add(face);
+          e = { cx: num(f.cx), cy: num(f.cy), rx: R, ry: Ry };
+          const rest = a.shapes.slice(0, a.shapes.indexOf(face)).reverse();
+          face = rest.find((b) => SKIN(b[2]) && contains(b, e.cx, e.cy));
+        } else if (seen.has(face)) return;
+      }
       e.face = a.lid || (face ? face[2] : 'main');
       out.push(e);
     });
@@ -1340,7 +1375,9 @@
         case 'hand': over.push(G(`translate(${HAND[0]} ${HAND[1]})`, items)); if (!t.nopaw) paws = [HAND]; break;
         case 'top': {
           const s = clamp(head[2] / 22, 0.65, 0.95);
-          const y = Math.max(anchors.top[1], (t.h || 0) * s + 2);
+          let y = Math.max(anchors.top[1], (t.h || 0) * s + 2);
+          // keep the brim above the eyes
+          if (eyes.length) y = Math.min(y, Math.min(...eyes.map((e) => e.cy - e.ry)) - 6 * s - 1);
           over.push(G(`translate(${anchors.top[0]} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, items)); break;
         }
         case 'neck': {
