@@ -109,15 +109,17 @@ test('avatars: 200 drawn animal + thing combinations, each one a name in English
       assert.equal(AVATARS.byName(n.toUpperCase()), AVATARS.ids[i], `${n} leads back to its avatar`);
     }
   }
-  assert.equal(AVATARS.name('anteater-lantern', 'en'), 'Lantern Anteater');
-  assert.equal(AVATARS.name('anteater-lantern', 'de'), 'Ameisenbär mit Laterne');
+  assert.equal(AVATARS.name('parrot-umbrella', 'en'), 'Umbrella Parrot');
+  assert.equal(AVATARS.name('parrot-umbrella', 'de'), 'Papagei unter Regenschirm');
+  assert.equal(AVATARS.name('turkey-bathtub', 'de'), 'Truthahn in Badewanne');
+  assert.equal(AVATARS.name('snail-trombone', 'de'), 'Schnecke mit Posaune');
   assert.equal(AVATARS.name('otter-lantern', 'de'), '', 'only the 200 drawn combinations exist');
   assert.equal(AVATARS.byName('Somebody'), null);
   for (const id of AVATARS.ids) {
     assert.match(AVATARS.svg(id), /^<svg [^>]*viewBox="0 0 100 100"/);
     assert.doesNotMatch(AVATARS.svg(id), /NaN|undefined/, id);
   }
-  assert.match(AVATARS.sketch('woodpecker-broom'), /url\(#vl-pencil\)/);
+  assert.match(AVATARS.sketch('woodpecker-hairbrush'), /url\(#vl-pencil\)/);
   assert.equal(AVATARS.sketch('otter-lantern'), '');
 });
 
@@ -128,9 +130,9 @@ test('random pick: the name and its avatar belong together, taken ones are left 
     assert.equal(AVATARS.name(avatar, 'de'), name);
     assert.ok(!takenAv.includes(avatar));
   }
-  const choice = VL.randomAvatars(16, ['anteater-lantern']);
+  const choice = VL.randomAvatars(16, ['parrot-umbrella']);
   assert.equal(new Set(choice).size, 16);
-  assert.ok(!choice.includes('anteater-lantern'));
+  assert.ok(!choice.includes('parrot-umbrella'));
 });
 
 test('license notices are up to date with the installed dependencies', () => {
@@ -149,7 +151,7 @@ test('random default names: animal and object, fit the limit, avoid taken names'
     for (let i = 0; i < 300; i++) {
       const n = VL.randomName(lang);
       assert.ok(Array.from(n).length <= 28, n);
-      assert.match(n, lang === 'de' ? /^\S+ mit \S+$/ : /^\S+ \S+$/);
+      assert.match(n, lang === 'de' ? /^\S+ (mit|in|auf|unter) \S+$/ : /^\S+ \S+$/);
     }
   }
   const taken = [];

@@ -68,7 +68,7 @@ is out as soon as one of its players is out.
 
 ## Phones (`/play`)
 
-1. Enter a name, or keep the suggested one (a random name such as "Lantern Anteater"; tapping the
+1. Enter a name, or keep the suggested one (a random name such as "Umbrella Parrot"; tapping the
    field clears it, 🎲 next to it picks another). Every suggested name has its own avatar, shown
    next to the name; 16 other avatars below can be picked instead. Pick a free colour, **Join**. Before the start **Edit** and **Leave**
    are possible.

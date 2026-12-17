@@ -1,9 +1,11 @@
-// The 200 player avatars. Each one is an animal with a thing ("Lantern Otter" / "Ameisenbär mit
-// Laterne"), drawn from the old name lists, and each is also a player name, so a suggested name
-// comes with its own avatar. Every animal and every thing is drawn once; how they are put together
-// depends on the thing (held, worn on the head, round the neck, in the mouth, ridden, …).
-// Each avatar renders in two styles: 'avatar' (coloured, outlined) for the game and 'sketch'
-// (pencil lines, hatching, blue construction lines) for the design sketches.
+// The 200 player avatars. Each one is an animal with a thing ("Umbrella Parrot" / "Papagei unter
+// Regenschirm"), drawn by lot from the name lists, and each is also a player name, so a suggested
+// name comes with its own avatar. Every animal and every thing is drawn once; a thing is put where
+// the animal uses it (eaten, played, worn, ridden, swept with …), and the thing also sets the mood
+// of the face (sly, smug, grumpy, wary, sleepy).
+// Each avatar renders in two styles: painted (colour, ink lines, hatching and a gold rim light in
+// front of a dark jewel-toned background, like the app) and 'sketch' (pencil lines, blue
+// construction lines) for design sketches.
 // Shared by the server (ids) and all pages (SVG). viewBox 0 0 100 100, head centred near 42/48.
 (() => {
   // ---------- shape helpers: [tag, attributes, role]
@@ -30,7 +32,7 @@
   const bigEyes = (y, dx, r = 4.2) => [C(42 - dx, y, r, 'white'), C(42 + dx, y, r, 'white'),
     C(42 - dx + 0.5, y + 0.4, r * 0.55, 'eye'), C(42 + dx - 0.5, y + 0.4, r * 0.55, 'eye')];
   const blush = (y = 55, dx = 15) => [E(42 - dx, y, 3, 2, 'blush'), E(42 + dx, y, 3, 2, 'blush')];
-  const smile = (y = 61, w = 4) => L(`M${42 - w} ${y} Q42 ${y + 3} ${42 + w} ${y}`);
+  const smile = (y = 61, w = 4) => ['path', { d: `M${42 - w} ${y} Q42 ${y + 3} ${42 + w} ${y}` }, 'smile'];
   const BODY = (r = 'main') => P('M12 100 Q14 76 42 71 Q70 76 72 100 Z', r);
   const NECKBODY = (r = 'main') => P('M12 100 Q14 80 31 76 L33 60 L51 60 L53 76 Q70 80 72 100 Z', r);
   const whiskers = L('M30 57 L20 55 M30 60 L20 61 M54 57 L64 55 M54 60 L64 61');
@@ -72,12 +74,6 @@
       shapes: [BODY(), ...PP('M32 34 Q24 12 31 8 Q39 14 37 32 Z'), ...PP('M32 30 Q27 15 31 12 Q35 17 35 29 Z', 'accent'),
         E(44, 46, 18, 17), P('M32 49 Q14 46 6 51 Q3 57 9 60 Q22 62 33 58 Z'), E(6.5, 55.5, 2.4, 3.4, 'nose'),
         C(39, 43, 2.8, 'eye'), C(52, 43, 2.8, 'eye'), E(52, 53, 3, 2, 'blush'), L('M28 52 Q24 54 20 53')] },
-    { id: 'alpaca', pal: { main: '#f4ead8', light: '#fffaf0', dark: '#cdb894', accent: '#7ec4b8' },
-      head: [42, 46, 15, 20], top: [42, 20], neck: 74,
-      shapes: [NECKBODY(), ...PP('M30 30 L25 12 L37 24 Z'), E(42, 46, 15, 20),
-        P('M26 33 Q23 21 32 21 Q35 12 42 16 Q49 12 52 21 Q61 21 58 33 Q50 28 42 31 Q34 28 26 33 Z', 'light'),
-        E(42, 58, 9, 7.5, 'light'), L('M39 57 l1 1.5 M45 57 l-1 1.5 M39 62 Q42 64 45 62'), ...eyes(45, 7, 2.7), ...blush(54, 11),
-        P('M14 90 L70 90 L71 96 L13 96 Z', 'accent'), L('M24 90 L22 96 M36 90 L35 96 M48 90 L49 96 M60 90 L62 96')] },
     { id: 'anteater', pal: { main: '#8a7b6e', light: '#e7ddd2', dark: '#3b3230' },
       head: [46, 46, 17, 15], top: [46, 31], mouth: [8, 58],
       shapes: [BODY(), P('M16 80 Q42 70 68 80 L64 87 Q42 78 20 87 Z', 'dark'), L('M20 87 Q42 78 64 87'),
@@ -108,11 +104,6 @@
       head: [42, 48, 22, 21], top: [42, 28], neck: 69,
       shapes: [BODY(), C(24, 30, 7), C(60, 30, 7), C(24, 30, 3.5, 'accent'), C(60, 30, 3.5, 'accent'), E(42, 48, 22, 21),
         E(42, 58, 10, 7.5, 'light'), C(34, 44, 2.9, 'eye'), C(50, 44, 2.9, 'eye'), E(42, 54.5, 4.5, 3, 'nose'), L('M38 61 Q42 64 46 61')] },
-    { id: 'beaver', pal: { main: '#8a5a3a', light: '#d8b08a', dark: '#5a3a24', accent: '#3b2a20' },
-      head: [42, 48, 21, 20], mouth: [42, 64],
-      shapes: [P('M2 84 Q2 74 10 74 Q18 74 18 84 L18 100 L2 100 Z', 'accent'), L('M4 80 L16 92 M4 90 L14 80 M8 98 L18 86'), BODY(), ...CC(24, 32, 5.5),
-        ...CC(24, 32, 2.6, 'dark'), E(42, 48, 21, 20), E(42, 58, 11, 7, 'light'), E(42, 54, 4, 2.6, 'nose'),
-        P('M38.5 61 L45.5 61 L45.5 67 Q42 68 38.5 67 Z', 'white'), L('M42 61 L42 67.5'), ...eyes(45, 8, 2.8), whiskers] },
     { id: 'beetle', pal: { main: '#4a6e8a', light: '#9cc3d9', dark: '#2c3e50', accent: '#6fd0a0' }, paw: 'bug',
       head: [42, 50, 15, 13], top: [42, 37], neck: 64, mouth: [42, 57],
       shapes: [L('M18 76 L8 72 M16 88 L6 90 M66 76 L76 72'), E(42, 82, 27, 22), L('M42 62 L42 100'), E(30, 74, 6, 3.5, 'light'), E(54, 74, 6, 3.5, 'light'),
@@ -129,11 +120,6 @@
       shapes: [...PP('M28 46 Q12 22 24 16 Q36 20 36 42 Z', 'accent'), E(42, 66, 28, 30),
         P('M15 70 Q42 78 69 70 L67 79 Q42 87 17 79 Z', 'dark'), P('M22 90 Q42 96 62 90 L55 98 Q42 101 29 98 Z', 'dark'),
         L('M36 38 Q32 26 27 23 M48 38 Q52 26 57 23'), C(27, 23, 2.6, 'dark'), C(57, 23, 2.6, 'dark'), ...eyes(51, 8, 3.2), smile(58), ...blush(57, 16)] },
-    { id: 'camel', pal: { main: '#d6a96a', light: '#f1d9b0', dark: '#a37a42', accent: '#c0574a' },
-      head: [42, 46, 15, 19], top: [42, 27], neck: 72, mouth: [42, 63],
-      shapes: [P('M4 100 Q2 72 18 74 Q26 60 36 76 Z', 'main'), NECKBODY(), ...PP('M29 34 L24 26 L33 30 Z'), E(42, 46, 15, 19),
-        P('M34 29 Q38 22 42 26 Q46 22 50 29 Q42 32 34 29 Z', 'dark'), E(42, 58, 12, 9, 'light'), L('M36 62 Q42 66 48 62 M37 56 l2 1 M47 56 l-2 1'),
-        C(36, 45, 2.6, 'eye'), C(48, 45, 2.6, 'eye'), L('M32 43 L40 43 M44 43 L52 43'), ...blush(52, 12)] },
     { id: 'chameleon', pal: { main: '#7cc46a', light: '#d6f0a8', dark: '#4e8f42', accent: '#f08a5a' },
       head: [43, 45, 22, 18], top: [44, 26], neck: 66, mouth: [44, 58],
       shapes: [T('M16 98 Q2 92 5 82 Q9 74 15 80 Q17 86 11 86', 'main'), BODY(), P('M22 84 Q42 76 62 84', 'accent'), L('M22 84 Q42 76 62 84'),
@@ -181,22 +167,11 @@
       head: [42, 46, 20, 20], top: [42, 27], neck: 67, mouth: [42, 60],
       shapes: [BODY(), P('M40 27 Q41 17 47 20 Q44 23 45 28'), E(42, 46, 20, 20), C(35, 42, 2.9, 'eye'), C(49, 42, 2.9, 'eye'),
         P('M29 54 Q42 47 55 54 Q55 62 42 63 Q29 62 29 54 Z', 'accent'), L('M31 55 Q42 58 53 55'), E(28, 47, 3, 2, 'blush'), E(56, 47, 3, 2, 'blush')] },
-    { id: 'emu', pal: { main: '#7a6a5a', light: '#b9a48c', dark: '#4a3e33', accent: '#6fa8c8', x1: '#e8833f' },
-      head: [42, 40, 13, 13], top: [42, 27], neck: 64, mouth: [42, 50], paw: 'wing',
-      shapes: [P('M8 100 Q6 78 24 73 Q31 66 42 70 Q53 66 60 73 Q78 78 76 100 Z'), L('M20 84 Q24 92 22 100 M32 78 Q34 90 33 100 M52 78 Q50 90 51 100 M64 84 Q60 92 62 100'),
-        P('M36 74 L36 50 L48 50 L48 74 Z', 'accent'), E(42, 40, 13, 13, 'accent'), P('M31 34 Q32 24 38 28 Q42 22 46 28 Q52 24 53 34 Q42 30 31 34 Z', 'dark'),
-        C(36, 39, 3.6, 'x1'), C(48, 39, 3.6, 'x1'), C(36, 39, 2, 'eye'), C(48, 39, 2, 'eye'), P('M36 45 L48 45 L42 53 Z', 'dark')] },
     { id: 'flamingo', pal: { main: '#f4a0b5', light: '#fcd3dd', dark: '#d96e8a', accent: '#2b2420', x1: '#fbfbf8' }, paw: 'wing',
       head: [42, 43, 14, 13], top: [42, 30], neck: 62, mouth: [46, 58],
       shapes: [P('M10 100 Q14 78 42 76 Q70 78 74 100 Z'), P('M20 90 Q34 80 52 86', 'dark'), L('M20 90 Q34 80 52 86'),
         P('M37 80 Q29 66 36 54 L47 54 Q41 66 48 80 Z'), E(42, 43, 14, 13), C(36, 31, 4, 'light'),
         P('M40 49 Q49 50 51 57 Q51 64 47 64 Q45 58 40 55 Z', 'x1'), P('M49 59 Q51 62 47 64 Q46.5 61 48 59 Z', 'accent'), ...eyes(41, 6, 2.5), ...blush(47, 10)] },
-    { id: 'fox', pal: { main: '#e27a3c', light: '#fbefe0', dark: '#3b2a22', accent: '#3b2a22' },
-      head: [42, 48, 24, 22], top: [42, 30], neck: 70, mouth: [42, 67],
-      shapes: [BODY(), P('M22 34 L18 10 L37 26 Z'), P('M62 34 L66 10 L47 26 Z'), P('M24 30 L22 16 L32 26 Z', 'dark'), P('M60 30 L62 16 L52 26 Z', 'dark'),
-        P('M17 36 Q20 64 42 70 Q64 64 67 36 Q54 29 42 29 Q30 29 17 36 Z'),
-        P('M21 47 Q30 66 42 70 Q54 66 63 47 Q52 56 42 56 Q32 56 21 47 Z', 'light'),
-        C(34, 46, 2.8, 'eye'), C(50, 46, 2.8, 'eye'), C(42, 64, 3.2, 'nose')] },
     { id: 'gecko', pal: { main: '#9bd36a', light: '#e3f5b8', dark: '#5f9a3e', accent: '#f3a14a' },
       head: [42, 48, 24, 18], top: [42, 31], mouth: [42, 60],
       shapes: [BODY(), ...CC(26, 86, 3, 'accent'), C(50, 92, 2.5, 'accent'), E(42, 48, 24, 18), ...CC(27, 41, 8.5, 'light'),
@@ -206,11 +181,6 @@
       shapes: [NECKBODY(), P('M36 64 Q40 62 41 68 Q36 70 35 67 Z', 'dark'), P('M45 72 Q50 70 50 76 Q46 78 44 75 Z', 'dark'), P('M22 88 Q28 84 32 90 Q26 94 22 92 Z', 'dark'), P('M54 86 Q60 84 62 90 Q56 92 54 90 Z', 'dark'),
         L('M35 31 L33 17 M49 31 L51 17'), C(33, 15, 3.2, 'accent'), C(51, 15, 3.2, 'accent'), ...PP('M25 37 Q12 33 14 28 Q22 28 29 33 Z'),
         E(42, 46, 16, 18), E(42, 58, 12, 9, 'light'), ...CC(38, 57, 1.5, 'nose'), ...eyes(44, 7, 2.8), L('M32 41 l-1 -2 M52 41 l1 -2'), P('M46 34 Q52 32 53 38 Q49 40 46 37 Z', 'dark')] },
-    { id: 'goat', pal: { main: '#efeae0', light: '#fffdf8', dark: '#b7ab98', accent: '#8a7a64' }, paw: 'hoof',
-      head: [42, 48, 16, 20], top: [42, 28], mouth: [42, 63],
-      shapes: [BODY(), ...PP('M33 31 Q28 12 41 15 Q35 19 37 29 Z', 'accent'), ...PP('M25 44 Q10 42 10 37 Q18 35 29 40 Z'),
-        E(42, 48, 16, 20), P('M37 64 Q42 82 47 64 Z', 'dark'), E(42, 59, 9, 6.5, 'light'), ...CC(39, 58, 1.3, 'nose'),
-        ...CC(35, 46, 3.2, 'white'), E(35, 46, 2, 1, 'eye'), E(49, 46, 2, 1, 'eye')] },
     { id: 'goldfish', pal: { main: '#f59a3c', light: '#ffd08a', dark: '#d06a1a' }, paw: 'fin',
       head: [42, 58, 30, 26], top: [42, 33], neck: 84, mouth: [42, 71],
       shapes: [P('M33 34 Q42 20 53 34 Z', 'dark'), P('M20 90 Q12 98 6 100 L30 100 Q26 96 28 90 Z', 'dark'), P('M64 90 Q72 98 78 100 L54 100 Q58 96 56 90 Z', 'dark'),
@@ -234,11 +204,6 @@
       head: [42, 52, 17, 17], top: [42, 36], neck: 70, mouth: [24, 56],
       shapes: [...PP('M26 72 Q4 56 6 46 Q18 50 31 66 Z', 'light'), P('M18 100 Q20 80 42 76 Q64 80 66 100 Z'), E(42, 52, 17, 17),
         P('M30 60 Q42 74 54 60 Q42 65 30 60 Z', 'accent'), P('M27 53 L3 57 L27 57 Z', 'dark'), ...eyes(49, 6, 2.8), ...blush(57, 11)] },
-    { id: 'iguana', pal: { main: '#6fb06a', light: '#c8e8a0', dark: '#3e7a4a', accent: '#e8c45a' },
-      head: [42, 48, 22, 18], top: [42, 26], mouth: [42, 61],
-      shapes: [BODY(), P('M30 33 L33 23 L36 31 L39 20 L42 30 L45 20 L48 31 L51 23 L54 33 Z', 'dark'), P('M33 64 Q42 84 51 64 Z', 'accent'),
-        P('M20 50 Q20 32 42 30 Q64 32 64 50 Q62 64 42 66 Q22 64 20 50 Z'), ...CC(32, 46, 4.2, 'light'), ...eyes(46, 10, 2.4),
-        ...CC(39, 55, 1.2, 'nose'), L('M26 59 Q42 64 58 59'), C(28, 37, 1.5, 'dark'), C(57, 37, 1.5, 'dark'), C(50, 34, 1.2, 'dark')] },
     { id: 'jellyfish', pal: { main: '#c9a3e8', light: '#ecdcfa', dark: '#9a6fc9', accent: '#f5b3d0' }, paw: 'tentacle',
       head: [42, 40, 28, 20], top: [42, 22], neck: 56, mouth: [42, 51],
       shapes: [T('M22 56 Q16 70 22 82 Q28 92 22 100', 'accent'), T('M34 58 Q30 72 36 84 Q40 94 36 100', 'light'), T('M50 58 Q54 72 48 84 Q44 94 48 100', 'light'), T('M62 56 Q68 70 62 82 Q56 92 60 100', 'accent'),
@@ -332,11 +297,6 @@
       head: [42, 42, 16, 16], top: [42, 26], neck: 78, mouth: [42, 62],
       shapes: [BODY(), P('M38 27 Q40 18 46 22 Q44 24 44 28 Z', 'dark'), E(42, 42, 16, 16),
         P('M35 46 L49 46 L47 52 Q57 60 53 72 Q42 81 31 71 Q27 61 37 52 Z', 'accent'), L('M36 51 L48 51'), ...eyes(40, 6, 2.6), ...blush(46, 12)] },
-    { id: 'penguin', pal: { main: '#2f3946', light: '#fbfbf8', dark: '#2f3946', accent: '#f0a030' }, paw: 'wing',
-      head: [42, 46, 21, 21], top: [42, 26], neck: 67, mouth: [42, 56],
-      shapes: [P('M12 100 Q14 76 42 71 Q70 76 72 100 Z', 'dark'), P('M28 100 Q30 80 42 76 Q54 80 56 100 Z', 'white'), E(42, 46, 21, 21, 'dark'),
-        P('M26 48 Q26 34 36 34 Q42 38 48 34 Q58 34 58 48 Q58 62 42 64 Q26 62 26 48 Z', 'white'),
-        C(35, 45, 2.9, 'eye'), C(49, 45, 2.9, 'eye'), P('M37 52 L47 52 L42 59 Z', 'accent'), E(30, 53, 3, 2, 'blush'), E(54, 53, 3, 2, 'blush')] },
     { id: 'pig', pal: { main: '#f5b5c0', light: '#fbd8de', dark: '#e08a9a', accent: '#d96a80' }, paw: 'hoof',
       head: [42, 48, 21, 19], top: [42, 30], mouth: [42, 64],
       shapes: [L('M12 92 Q4 90 6 84 Q10 80 12 86'), BODY(), ...PP('M24 37 L19 22 L34 30 Z'), ...PP('M25 33 L23 26 L30 30 Z', 'dark'), E(42, 48, 21, 19),
@@ -351,11 +311,6 @@
       shapes: [P(star(42, 57, 34, 26, 18), 'dark'), C(42, 57, 27), P('M18 64 Q42 90 66 64 Q62 82 42 84 Q22 82 18 64 Z', 'light'),
         C(36, 76, 1.2, 'dark'), C(48, 78, 1.2, 'dark'), C(42, 80, 1.2, 'dark'),
         ...bigEyes(52, 10, 5.2), C(42, 67, 3.2, 'dark'), ...blush(62, 18)] },
-    { id: 'rabbit', pal: { main: '#cdb9a5', light: '#fbf6ee', dark: '#9c8672', accent: '#f0a3ae' },
-      head: [42, 52, 19, 18], top: [42, 35], neck: 70, mouth: [42, 65],
-      shapes: [BODY(), E(34, 20, 5.5, 17), E(50, 20, 5.5, 17), E(34, 21, 2.6, 12, 'accent'), E(50, 21, 2.6, 12, 'accent'),
-        E(42, 52, 19, 18), C(38.5, 61, 4.5, 'light'), C(45.5, 61, 4.5, 'light'), C(35, 49, 2.9, 'eye'), C(49, 49, 2.9, 'eye'),
-        P('M40 56 L44 56 L42 59 Z', 'accent'), P('M40.5 64 L43.5 64 L43.5 68 L40.5 68 Z', 'white')] },
     { id: 'raccoon', pal: { main: '#8e8e95', light: '#f0ede6', dark: '#2f2d30', accent: '#2f2d30' },
       head: [42, 47, 22, 19], top: [42, 29], neck: 68, mouth: [42, 62],
       shapes: [BODY(), P('M23 36 L21 17 L36 29 Z'), P('M61 36 L63 17 L48 29 Z'), P('M25 32 L24 22 L31 29 Z', 'dark'), P('M59 32 L60 22 L53 29 Z', 'dark'),
@@ -367,10 +322,6 @@
       head: [42, 48, 20, 20], top: [42, 28], mouth: [42, 66],
       shapes: [BODY(), ...PP('M25 35 L22 21 L33 30 Z'), E(42, 48, 20, 20), E(42, 60, 14, 9, 'light'), ...CC(37, 62, 1.6, 'nose'),
         P('M37 55 Q41 30 48 55 Z', 'accent'), P('M40 40 Q42 32 45 40 Z', 'accent'), ...eyes(45, 11, 2.4), L('M24 52 Q28 54 30 52 M54 52 Q56 54 60 52 M38 66 Q42 68 46 66')] },
-    { id: 'seagull', pal: { main: '#fbfbf8', light: '#fffdf8', dark: '#9aa3ad', accent: '#f2b33a', x1: '#e04a3a' }, paw: 'wing', pawRole: 'dark',
-      head: [42, 46, 19, 19], top: [42, 27], mouth: [42, 56],
-      shapes: [BODY(), P('M12 100 Q14 84 26 80 Q28 92 30 100 Z', 'dark'), P('M72 100 Q70 84 58 80 Q56 92 54 100 Z', 'dark'), E(42, 46, 19, 19),
-        P('M33 52 L52 52 L50 56 L35 58 Z', 'accent'), C(47, 55, 1.3, 'x1'), ...eyes(44, 7, 2.7), L('M30 39 L38 41 M54 39 L46 41')] },
     { id: 'seahorse', pal: { main: '#f2a65a', light: '#ffd8a8', dark: '#c8742a', accent: '#9ad0c8' },
       head: [44, 40, 15, 15], top: [44, 24], neck: 56, mouth: [14, 45],
       shapes: [P('M58 62 Q70 70 60 84 Q56 74 52 70 Z', 'accent'), P('M32 52 Q20 66 30 80 Q36 90 32 100 L56 100 Q60 86 52 70 Q60 60 50 50 Z'),
@@ -469,6 +420,90 @@
         P('M36 31 Q42 36 48 31 L47 34 Q42 38 37 34 Z', 'dark'), E(42, 61, 12, 8.5, 'accent'), ...CC(38, 60, 1.6, 'nose'), ...eyes(46, 7, 2.8)] },
   ];
 
+  ANIMALS.push(
+    { id: 'capybara', pal: { main: '#a8754a', light: '#d8a878', dark: '#6e4a2e', accent: '#3b2a20' },
+      head: [42, 48, 20, 20], top: [42, 29], mouth: [42, 64],
+      shapes: [BODY(), ...CC(26, 31, 4.5), ...CC(26, 31, 2, 'dark'), P('M22 42 Q22 28 42 28 Q62 28 62 42 L62 58 Q62 69 42 69 Q22 69 22 58 Z'),
+        P('M26 54 Q26 48 42 48 Q58 48 58 54 L58 60 Q58 68 42 68 Q26 68 26 60 Z', 'light'), E(37, 55, 2, 3, 'accent'), E(47, 55, 2, 3, 'accent'),
+        ...eyes(42, 9, 2.4), L('M30 40 L37 40 M47 40 L54 40 M38 63 Q42 65 46 63'), ...blush(50, 16)] },
+    { id: 'caterpillar', pal: { main: '#8cc84a', light: '#d4ee9a', dark: '#4e8a2a', accent: '#f2c14e' }, paw: 'bug',
+      head: [42, 50, 19, 18], top: [42, 33], neck: 70, mouth: [42, 60],
+      shapes: [C(10, 92, 10), C(24, 88, 11), C(60, 88, 11), C(74, 92, 10), C(42, 86, 12), C(24, 88, 2.4, 'accent'), C(60, 88, 2.4, 'accent'), C(42, 86, 2.6, 'accent'),
+        L('M8 100 L8 104 M22 98 L22 102 M58 98 L58 102 M72 100 L72 104'), L('M34 36 Q30 22 24 20 M50 36 Q54 22 60 20'), C(24, 20, 2.8, 'accent'), C(60, 20, 2.8, 'accent'),
+        E(42, 50, 19, 18, 'light'), ...bigEyes(47, 7, 4), smile(57), ...blush(54, 13)] },
+    { id: 'cricket', pal: { main: '#7aa84a', light: '#c8e08a', dark: '#4a6e2a', accent: '#a8743a' }, paw: 'bug',
+      head: [42, 50, 15, 14], top: [42, 36], neck: 66, mouth: [42, 58],
+      shapes: [...PP('M22 84 L6 66 L2 94 L6 96 L8 74 L20 92 Z', 'dark'), E(42, 84, 22, 19), L('M42 66 L42 100 M28 76 Q34 90 30 100 M56 76 Q50 90 54 100'),
+        L('M36 38 Q22 14 6 10 M48 38 Q62 14 78 10'), E(42, 50, 15, 14, 'light'), ...bigEyes(48, 7, 4.2), L('M38 56 Q42 58 46 56'), ...blush(54, 11)] },
+    { id: 'ferret', pal: { main: '#efe4cf', light: '#fffaf0', dark: '#6e5038', accent: '#f0a3ae' },
+      head: [42, 48, 19, 17], top: [42, 32], mouth: [42, 63],
+      shapes: [BODY('dark'), P('M28 100 Q30 82 42 78 Q54 82 56 100 Z', 'main'), ...CC(26, 35, 5.5), ...CC(26, 35, 2.8, 'accent'), E(42, 48, 19, 17),
+        P('M24 46 Q32 38 40 46 L44 46 Q52 38 60 46 Q56 52 48 50 L42 52 L36 50 Q28 52 24 46 Z', 'dark'), ...eyes(46, 8, 2.4),
+        E(42, 57, 7, 5, 'light'), E(42, 55, 3, 2.2, 'accent'), L('M39 60 Q42 62 45 60'), whiskers] },
+    { id: 'firefly', pal: { main: '#3a3f52', light: '#cfe6f5', dark: '#23262d', accent: '#f6d64a' }, paw: 'bug',
+      head: [42, 50, 15, 13], top: [42, 37], neck: 64, mouth: [42, 57],
+      shapes: [C(42, 88, 22, 'glow'), ...PP('M34 70 Q10 58 10 46 Q24 46 38 64 Z', 'light'), E(42, 76, 13, 12), E(42, 92, 15, 11, 'accent'), L('M30 90 Q42 96 54 90'),
+        L('M36 39 Q32 26 26 22 M48 39 Q52 26 58 22'), C(26, 22, 2.4, 'accent'), C(58, 22, 2.4, 'accent'), E(42, 50, 15, 13, 'dark'), ...bigEyes(48, 6, 4), P('M38 55 Q42 58 46 55', 'accent')] },
+    { id: 'frog', pal: { main: '#6fae55', light: '#dcebb0', dark: '#4b7d3a', accent: '#e98a8a' },
+      head: [42, 52, 24, 16], top: [42, 33], neck: 68, mouth: [42, 60],
+      shapes: [BODY(), E(43, 92, 16, 10, 'light'), C(30, 38, 8.5), C(54, 38, 8.5), E(42, 52, 24, 16),
+        C(30, 38, 5.5, 'white'), C(54, 38, 5.5, 'white'), C(30.5, 39, 2.8, 'eye'), C(53.5, 39, 2.8, 'eye'),
+        L('M26 55 Q42 66 58 55'), E(25, 58, 3.5, 2.2, 'blush'), E(59, 58, 3.5, 2.2, 'blush')] },
+    { id: 'hamster', pal: { main: '#e0a860', light: '#fbefd8', dark: '#b07a3a', accent: '#f0a3ae' },
+      head: [42, 52, 24, 21], top: [42, 33], mouth: [42, 66],
+      shapes: [BODY(), ...CC(25, 34, 6), ...CC(25, 34, 3, 'accent'), E(42, 52, 24, 21), P('M24 58 Q24 46 34 50 L42 56 L50 50 Q60 46 60 58 Q58 72 42 72 Q26 72 24 58 Z', 'light'),
+        ...EE(29, 61, 8, 7, 'light'), ...eyes(48, 9, 2.8), E(42, 56, 2.6, 2, 'accent'), P('M40 62 L44 62 L44 66 L40 66 Z', 'white'), L('M42 62 L42 66'), ...blush(58, 16)] },
+    { id: 'kiwi', pal: { main: '#9a7448', light: '#c8a070', dark: '#6a4a2a', accent: '#e8c890' }, paw: 'wing',
+      head: [44, 46, 15, 14], top: [44, 32], neck: 62, mouth: [26, 64],
+      shapes: [E(44, 78, 32, 25), L('M22 74 Q26 80 24 86 M34 66 Q38 74 36 82 M54 66 Q50 74 52 82 M66 74 Q62 80 64 86 M42 88 Q44 94 42 100'),
+        E(44, 46, 16, 15), E(44, 49, 10, 8, 'light'), P('M35 52 Q22 60 12 76 L15.5 77.5 Q26 64 38 56 Z', 'accent'), ...bigEyes(45, 6, 3.6), E(32, 50, 2.6, 1.7, 'blush'), E(54, 50, 2.6, 1.7, 'blush')] },
+    { id: 'lobster', pal: { main: '#d6452f', light: '#f08a6a', dark: '#9a2a1a' }, paw: 'claw',
+      head: [42, 54, 17, 18], top: [42, 34], neck: 74, mouth: [42, 64],
+      shapes: [L('M34 40 Q22 18 4 10 M50 40 Q62 18 80 10'), P('M30 74 L54 74 L52 84 L32 84 Z'), P('M32 84 L52 84 L50 92 L34 92 Z'), P('M34 92 L50 92 L56 100 L28 100 Z', 'dark'),
+        L('M24 66 L12 64 M24 72 L12 74 M60 66 L72 64'), P('M20 58 Q4 54 4 40 Q12 46 18 44 L12 34 Q26 36 26 54 Z'),
+        L('M36 40 L34 32 M48 40 L50 32'), C(34, 30, 3.4, 'eye'), C(50, 30, 3.4, 'eye'), E(42, 56, 17, 19), E(42, 64, 10, 7, 'light'), smile(60, 5), ...blush(56, 12)] },
+    { id: 'magpie', pal: { main: '#24262e', light: '#f6f4ee', dark: '#14161c', accent: '#3a3f4a', x1: '#3a6ec8' }, paw: 'wing', pawRole: 'x1',
+      head: [42, 46, 19, 19], top: [42, 27], mouth: [42, 58],
+      shapes: [BODY(), P('M24 100 Q26 80 42 76 Q58 80 60 100 Z', 'light'), P('M12 100 Q14 82 24 78 Q22 90 24 100 Z', 'x1'), E(42, 46, 19, 19),
+        ...bigEyes(44, 8, 4), P('M36 51 L48 51 L42 60 Z', 'accent'), E(30, 52, 2.6, 1.6, 'blush'), E(54, 52, 2.6, 1.6, 'blush')] },
+    { id: 'moth', pal: { main: '#e8dcc0', light: '#c8b08a', dark: '#8a7050', accent: '#5a4a38' }, paw: 'bug',
+      head: [42, 50, 15, 14], top: [42, 36], neck: 66, mouth: [42, 58],
+      shapes: [...PP('M36 72 Q2 60 4 32 Q22 28 38 58 Z', 'light'), ...PP('M36 76 Q8 84 12 100 L34 100 Z', 'light'), ...CC(18, 46, 5, 'main'), ...CC(18, 46, 2.4, 'dark'),
+        E(42, 80, 11, 20), L('M34 74 L50 74 M33 82 L51 82 M34 90 L50 90'),
+        L('M36 40 Q26 24 18 22 M30 32 l-4 -1 M26 28 l-3 -2 M48 40 Q58 24 66 22 M54 32 l4 -1 M58 28 l3 -2'),
+        E(42, 50, 15, 14), ...bigEyes(48, 6, 4.2), smile(56), ...blush(54, 11)] },
+    { id: 'narwhal', pal: { main: '#8aa4b8', light: '#dbe6ee', dark: '#5a7488', accent: '#f4ecd8' }, paw: 'fin',
+      head: [42, 48, 22, 20], top: [42, 28], mouth: [42, 64],
+      shapes: [BODY(), P('M28 100 Q30 82 42 78 Q54 82 56 100 Z', 'light'), C(20, 88, 2, 'dark'), C(62, 86, 2.4, 'dark'), C(56, 94, 1.6, 'dark'),
+        P('M39.5 31 L44.5 31 L42 1 Z', 'accent'), L('M40 26 L44 24 M40.5 20 L43.5 18 M41 14 L43 12 M41.5 8 L42.5 7'),
+        E(42, 48, 22, 20), C(30, 38, 1.6, 'dark'), C(54, 36, 2, 'dark'), C(50, 32, 1.3, 'dark'), E(42, 61, 10, 6.5, 'light'), L('M33 61 Q42 66 51 61'), ...eyes(46, 10, 2.9), ...blush(55, 16)] },
+    { id: 'owl', pal: { main: '#86684d', light: '#f3e6cf', dark: '#5a4331', accent: '#e8a53a' }, paw: 'wing',
+      head: [42, 48, 24, 24], top: [42, 28], neck: 70, mouth: [42, 58],
+      shapes: [BODY(), P('M22 34 L17 15 L33 28 Z'), P('M62 34 L67 15 L51 28 Z'), E(42, 48, 24, 23),
+        C(33, 46, 10, 'light'), C(51, 46, 10, 'light'), C(33, 46, 4.6, 'eye'), C(51, 46, 4.6, 'eye'),
+        P('M38 54 L42 61 L46 54 Z', 'accent'), L('M35 65 l3 3 l3 -3 M43 65 l3 3 l3 -3')] },
+    { id: 'parrot', pal: { main: '#d6402f', light: '#fbf3e6', dark: '#2f2b2b', accent: '#e8e0d0', x1: '#3a7ac8', x2: '#4ea84a', x3: '#f2c14e' }, paw: 'wing', pawRole: 'x1',
+      head: [42, 46, 19, 20], top: [42, 27], mouth: [42, 60],
+      shapes: [BODY(), P('M12 100 Q14 84 26 80 Q24 92 26 100 Z', 'x2'), P('M72 100 Q70 84 58 80 Q60 92 58 100 Z', 'x3'), P('M36 28 Q38 16 44 22 Q48 14 50 28 Z'),
+        E(42, 46, 19, 20), ...EE(33, 44, 7, 8, 'light'), L('M28 40 l2 1 M28 46 l2 0 M56 40 l-2 1 M56 46 l-2 0'), ...eyes(44, 9, 2.7),
+        P('M36 50 Q42 46 50 50 Q54 58 46 64 Q46 58 42 56 Q38 56 36 50 Z', 'accent'), P('M38 55 Q42 54 45 56 Q44 62 40 60 Z', 'dark')] },
+    { id: 'peacock', pal: { main: '#2f6ab8', light: '#7ac4b8', dark: '#1d4a8a', accent: '#e8b040', x1: '#4ea84a', x2: '#2f6ab8' }, paw: 'wing',
+      head: [42, 48, 14, 15], top: [42, 33], neck: 66, mouth: [42, 54],
+      shapes: [P('M5 76 Q3 20 42 12 Q81 20 79 76 Z', 'x1'), ...[[14, 46], [22, 30], [42, 22], [62, 30], [70, 46], [28, 58], [56, 58], [42, 38]].flatMap(([x, y]) => [E(x, y, 5, 6, 'accent'), C(x, y + 0.5, 2.6, 'x2')]),
+        BODY(), E(42, 48, 14, 15), L('M38 34 L34 22 M42 33 L42 20 M46 34 L50 22'), C(34, 21, 1.8, 'x1'), C(42, 19, 1.8, 'x1'), C(50, 21, 1.8, 'x1'),
+        P('M30 44 Q36 40 40 46 Q34 48 30 44 Z', 'light'), P(mir('M30 44 Q36 40 40 46 Q34 48 30 44 Z'), 'light'), ...eyes(46, 5.5, 2.3), P('M39 51 L45 51 L42 56 Z', 'accent')] },
+    { id: 'seal', pal: { main: '#9a9ca4', light: '#d6d8dc', dark: '#6a6c74' }, paw: 'fin',
+      head: [42, 48, 21, 19], top: [42, 30], mouth: [42, 64],
+      shapes: [BODY(), C(22, 88, 2, 'dark'), C(60, 84, 2.4, 'dark'), C(54, 94, 1.5, 'dark'), E(42, 48, 21, 19), C(30, 36, 1.5, 'dark'), C(54, 34, 1.8, 'dark'),
+        ...EE(37, 57, 6, 5, 'light'), E(42, 53, 3.6, 2.6, 'nose'), C(34, 57, 0.8, 'eye'), C(50, 57, 0.8, 'eye'), L('M28 56 L18 54 M28 59 L18 60 M56 56 L66 54 M56 59 L66 60'),
+        ...bigEyes(45, 9, 4.4), L('M39 62 Q42 64 45 62')] },
+    { id: 'yak', pal: { main: '#4a3626', light: '#8a6a4a', dark: '#2b1e14', accent: '#efe6d6' }, paw: 'hoof',
+      head: [42, 50, 16, 18], top: [42, 28], mouth: [42, 66],
+      shapes: [P('M8 100 Q4 70 22 62 L30 82 L36 66 L42 84 L48 66 L54 82 L62 62 Q80 70 76 100 Z', 'dark'), ...PP('M28 36 Q14 34 12 20 Q20 28 30 30 Z', 'accent'),
+        E(42, 50, 16, 18), P('M26 44 Q24 30 34 32 Q38 26 42 30 Q46 26 50 32 Q60 30 58 44 Q50 38 42 42 Q34 38 26 44 Z', 'dark'),
+        ...PP('M26 44 Q20 60 24 74 Q30 64 30 50 Z', 'dark'), E(42, 62, 10, 7, 'light'), ...CC(38, 62, 1.5, 'nose'), ...eyes(49, 6.5, 2.3), L('M38 67 Q42 69 46 67')] },
+  );
+
   // ---------- things
   // kind: hand (held; drawn around the grip at 0/0, which sits at the paw), top (worn on the head,
   // 0/0 = top of the head), neck (0/0 = centre of the neck), mouth (0/0 = mouth), reach (from the
@@ -546,26 +581,18 @@
         P('M-6 6 Q-17 2 -13 -8 Q-11 -14 -4 -14 Q-6 -22 2 -24 Q11 -24 11 -16 Q17 -12 15 -4 Q13 6 -6 6 Z', 'light'), C(1, -8, 3, 'dark'), L('M-2 2 L22 -52 M1 3 L24 -51')])] },
     { id: 'pumpkin', kind: 'hand', pal: { main: '#f08a24', light: '#ffc070', dark: '#b85a10', accent: '#4e9a4a' },
       s: () => [P('M3 -26 Q2 -32 6 -34 L8 -32 Q5 -30 6 -26 Z', 'accent'), E(4, -14, 15, 12), E(4, -14, 7, 12, 'light'), L('M4 -26 L4 -2 M-6 -24 Q-14 -14 -6 -4 M14 -24 Q22 -14 14 -4')] },
-    { id: 'scarf', kind: 'neck', pal: { main: '#d64545', light: '#f4d35e', accent: '#f4d35e', dark: '#a83232' },
-      s: () => [P('M8 6 L14 27 L23 24 L17 4 Z'), L('M11 12 L18 10 M13 19 L20 17'),
-        P('M-21 -1 Q0 7 21 -1 L23 7 Q0 16 -23 7 Z'), L('M-12 3 L-13 11 M0 5 L0 13 M12 3 L13 11')] },
     { id: 'sponge', kind: 'hand', pal: { main: '#f4d35e', light: '#fff1b8', dark: '#c9a43a', accent: '#4e9a4a' },
       s: () => [G('rotate(-12 4 -12)', [P('M-10 -26 L18 -26 L18 2 L-10 2 Z'), P('M-10 -30 L18 -30 L18 -24 L-10 -24 Z', 'accent'),
         C(-4, -18, 2, 'dark'), C(8, -16, 2.5, 'dark'), C(2, -8, 1.8, 'dark'), C(13, -6, 1.6, 'dark'), C(-5, -4, 1.4, 'dark')])] },
     { id: 'tractor', kind: 'ride', pal: { main: '#d64545', light: '#cfe6f5', dark: '#2f2b2b', accent: '#f4d35e' },
       s: () => [P('M64 62 L66 46 L70 46 L68 62 Z', 'dark'), P('M10 74 L80 74 L84 90 L8 90 Z'), P('M58 66 L78 66 L80 74 L58 74 Z'), L('M64 66 L64 74'),
         C(24, 88, 12, 'dark'), C(24, 88, 5, 'accent'), C(74, 92, 7.5, 'dark'), C(74, 92, 3, 'accent')] },
-    { id: 'comb', kind: 'hand', pal: { main: '#e2557a', light: '#f7a8bd' },
-      s: () => [G('rotate(-22)', [P('M-12 -10 L26 -10 L26 -4 L-12 -4 Z'), P('M-12 -10 L-12 -2 L-8 -2 L-8 -10 Z'),
-        L('M-6 -4 L-6 4 M-2 -4 L-2 4 M2 -4 L2 4 M6 -4 L6 4 M10 -4 L10 4 M14 -4 L14 4 M18 -4 L18 4 M22 -4 L22 4')])] },
     { id: 'sweater', kind: 'body', pal: { main: '#6b8fd6', light: '#c9d8f5', dark: '#3f5fa8', accent: '#f4d35e' },
       s: () => [P('M12 100 Q14 76 42 71 Q70 76 72 100 Z'), P('M29 74 Q42 81 55 74 L56 79 Q42 86 28 79 Z', 'light'),
         P('M16 90 L22 85 L28 90 L34 85 L40 90 L46 85 L52 90 L58 85 L64 90 L70 85 L71 90 L64 95 L58 90 L52 95 L46 90 L40 95 L34 90 L28 95 L22 90 L16 95 Z', 'accent')] },
     { id: 'teapot', kind: 'hand', pal: { main: '#5f98c4', light: '#a9d3ee', accent: '#fbfbf8', dark: '#3f6f94' },
       s: () => [L('M-8 -22 Q-18 -20 -10 -8'), P('M18 -18 Q26 -20 27 -32 L23 -32 Q22 -22 17 -22 Z'), P('M-10 -12 Q-12 -28 4 -30 Q20 -28 18 -12 Q16 -2 4 -2 Q-8 -2 -10 -12 Z'),
         P('M-4 -28 Q4 -36 12 -28 Z', 'light'), C(4, -35, 2.5, 'light'), C(-1, -16, 2, 'accent'), C(8, -13, 2, 'accent'), C(4, -22, 1.6, 'accent')] },
-    { id: 'whisk', kind: 'hand', pal: { main: '#c9a06a', light: '#d6dee3', dark: '#9aa7b0' },
-      s: () => [bar(0, 6, 2, -14, 4.5), L('M2 -14 Q-10 -36 2 -48 Q14 -36 2 -14 M2 -14 Q-4 -36 2 -48 Q8 -36 2 -14 M2 -14 L2 -48')] },
     { id: 'coconut', kind: 'hand', pal: { main: '#8a5a34', light: '#fbf6ec', dark: '#5a3a20', accent: '#e2557a', x1: '#7ac4b8' },
       s: () => [T('M8 -12 L18 -40', 'accent'), P('M14 -38 Q22 -48 30 -38 Z', 'x1'), L('M22 -42 L18 -40'),
         P('M-12 -12 Q-12 6 4 6 Q20 6 20 -12 Z'), E(4, -12, 16, 4, 'light'), L('M-6 -4 L-4 0 M8 -2 L10 2 M14 -6 L16 -2')] },
@@ -629,8 +656,6 @@
     { id: 'trombone', kind: 'hand', pal: { main: '#f2c14e', light: '#fff1b8', dark: '#c99a2e' },
       s: () => [G('translate(-5 0)', [T('M-4 6 L-4 -44 Q-4 -50 2 -50 Q8 -50 8 -44 L8 -6', 'main'), T('M2 -6 L2 -36', 'main'), T('M-4 -10 L8 -10', 'main'),
         P('M6 -8 L20 -30 Q26 -28 26 -22 L10 -4 Z'), E(23, -26, 4, 6, 'light')])] },
-    { id: 'pickle', kind: 'hand', pal: { main: '#7ab04a', light: '#c8e08a', dark: '#4e7a2a' },
-      s: () => [G('rotate(16)', [P('M-6 4 Q-11 -12 -6 -32 Q0 -42 6 -32 Q11 -12 6 4 Q0 9 -6 4 Z'), C(-2, -26, 1.3, 'light'), C(2, -16, 1.3, 'light'), C(-3, -8, 1.3, 'light'), C(3, -2, 1.3, 'light'), C(3, -30, 1.1, 'light')])] },
     { id: 'saucepan', kind: 'top', h: 17, pal: { main: '#c8ccd6', light: '#eef0f5', dark: '#2f2b2b' },
       s: () => [P('M15 -2 L36 -9 L37 -4 L16 3 Z', 'dark'), P('M-15 4 L-13 -12 Q0 -16 13 -12 L15 4 Z'), P('M-17 1 L17 1 L17 6 L-17 6 Z'), P('M-9 -10 Q-4 -12 0 -11 L-1 -2 L-10 -2 Z', 'light')] },
     { id: 'backpack', kind: 'back', pal: { main: '#e2a03a', light: '#f6d28a', dark: '#a8701e', accent: '#5a3a20' },
@@ -644,8 +669,6 @@
         P('M16 78 L23 78 L23 100 L16 100 Z', 'light'), P('M25 79 L32 79 L32 99 L25 99 Z', 'x1'), P('M34 80 L41 80 L41 98 L34 98 Z', 'x2'),
         P('M43 81 L50 81 L50 97 L43 97 Z', 'x3'), P('M52 82 L59 82 L59 96 L52 96 Z', 'x4'), P('M61 83 L68 83 L68 95 L61 95 Z', 'x5'),
         bar(22, 76, 30, 64, 1.8, 'dark'), C(31, 63, 2.5, 'x2'), bar(62, 76, 54, 64, 1.8, 'dark'), C(53, 63, 2.5, 'x2')] },
-    { id: 'lollipop', kind: 'hand', pal: { main: '#e2557a', light: '#fbfbf8', dark: '#b8365a', accent: '#f4d35e' },
-      s: () => [bar(0, 4, 3, -26, 2.8, 'light'), C(4, -37, 12), L('M4 -37 Q8 -37 8 -33 Q8 -29 3 -29 Q-3 -30 -4 -36 Q-4 -44 4 -45 Q13 -45 14 -36'), P('M-2 -43 Q2 -47 6 -45', 'accent')] },
     { id: 'pillow', kind: 'front', paws: [[22, 80], [62, 80]], pal: { main: '#9ad0f0', light: '#d6f0fa', dark: '#5fa8d6', accent: '#fbfbf8' },
       s: () => [P('M18 76 Q42 72 66 76 Q70 88 66 100 L18 100 Q14 88 18 76 Z'), P('M18 76 L13 72 L20 74 Z'), P('M66 76 L71 72 L64 74 Z'),
         L('M26 84 Q42 90 58 84'), C(42, 88, 1.5, 'dark'), P(star(32, 94, 3, 1.4), 'accent'), P(star(54, 94, 3, 1.4), 'accent')] },
@@ -706,208 +729,472 @@
         L('M15 -12 Q22 -12 21 -7 Q20 -3 14 -4'), E(4, -15, 12, 2.6, 'accent'), C(4, -8, 2, 'dark')] },
   ];
 
+  ITEMS.push(
+    { id: 'hairbrush', kind: 'hand', pal: { main: '#b5713a', light: '#f7a8bd', dark: '#2f2b2b' },
+      s: () => [G('rotate(14)', [P('M-2 6 L-2 -22 L4 -22 L4 6 Z'), E(1, -34, 9, 13), E(1, -34, 6.5, 10, 'light'),
+        ...[-38, -32, -26].flatMap((y) => [C(-2, y, 0.9, 'dark'), C(1, y - 3, 0.9, 'dark'), C(4, y, 0.9, 'dark')])])] },
+    { id: 'doormat', kind: 'ride', pal: { main: '#c98a4a', light: '#e8c890', dark: '#8a5a2e', accent: '#d64545' },
+      s: () => [P('M2 86 L82 86 L96 100 L-12 100 Z'), P('M8 89 L76 89 L84 97 L0 97 Z', 'light'), L('M14 89 L10 97 M26 89 L24 97 M38 89 L37 97 M50 89 L51 97 M62 89 L64 97 M72 89 L76 97'),
+        P(star(42, 93, 3.4, 1.6), 'accent')] },
+    { id: 'clock', kind: 'hand', pal: { main: '#d64545', light: '#fbf6ec', dark: '#2f2b2b', accent: '#f2c14e' },
+      s: () => [C(-4, -32, 5, 'accent'), C(14, -32, 5, 'accent'), L('M-1 -28 L1 -25 M11 -28 L9 -25'), L('M-2 -2 L-5 4 M12 -2 L15 4'), C(5, -14, 13),
+        C(5, -14, 10, 'light'), L('M5 -14 L5 -21 M5 -14 L10 -11'), C(5, -14, 1.2, 'dark'), C(5, -22, 0.8, 'dark'), C(5, -6, 0.8, 'dark'), C(-3, -14, 0.8, 'dark'), C(13, -14, 0.8, 'dark')] },
+    { id: 'yoyo', kind: 'hand', pal: { main: '#3a7ac8', light: '#f2c14e', dark: '#1d4a8a' },
+      s: () => [L('M0 -4 Q12 -16 14 -30'), C(16, -38, 9), C(16, -38, 4, 'light'), C(16, -38, 1.4, 'dark')] },
+    { id: 'croissant', kind: 'hand', pal: { main: '#e0a050', light: '#f6d090', dark: '#a8682a' },
+      s: () => [P('M-14 -6 Q-12 -28 6 -30 Q24 -28 26 -6 Q20 -14 14 -12 Q10 -22 6 -22 Q2 -22 -2 -12 Q-8 -14 -14 -6 Z'),
+        L('M-2 -12 Q0 -22 6 -22 M14 -12 Q12 -22 6 -22 M-8 -13 Q-6 -24 2 -27 M20 -13 Q18 -24 10 -27'), E(6, -26, 3, 1.5, 'light')] },
+    { id: 'blanket', kind: 'body', pal: { main: '#c85a4a', light: '#f2c14e', dark: '#8a3a2a', accent: '#f6efe0' },
+      s: () => [P('M10 100 Q10 78 26 72 Q42 80 58 72 Q74 78 74 100 Z'), L('M18 100 L22 78 M30 100 L32 76 M42 100 L42 78 M54 100 L52 76 M66 100 L62 78'),
+        P('M12 86 Q42 94 72 86 L72 90 Q42 98 12 90 Z', 'light'), P('M26 72 Q42 82 58 72 L56 78 Q42 86 28 78 Z', 'accent')] },
+    { id: 'rake', kind: 'hand', pal: { main: '#9b6b3f', light: '#c8ccd6', dark: '#6a6c74', accent: '#e07a3a' },
+      s: () => [bar(-6, 16, 10, -46, 3), P('M-6 -46 L26 -54 L27 -50 L-5 -42 Z', 'light'), L('M-4 -43 L-6 -36 M2 -45 L0 -38 M8 -46 L6 -39 M14 -48 L12 -41 M20 -49 L18 -42 M26 -51 L24 -44'),
+        P('M20 -64 Q28 -66 30 -58 Q24 -56 20 -64 Z', 'accent')] },
+    { id: 'wheelbarrow', kind: 'ride', paws: [[16, 80]], pal: { main: '#4e8a5a', light: '#c8ccd6', dark: '#2f2b2b', accent: '#8a5a34' },
+      s: () => [bar(2, 78, 20, 84, 3, 'accent'), P('M14 76 L78 76 L70 94 L22 94 Z'), P('M12 74 L80 74 L80 78 L12 78 Z', 'light'), L('M24 80 L68 80'),
+        bar(30, 94, 26, 100, 2.5, 'dark'), C(74, 94, 7, 'dark'), C(74, 94, 2.6, 'light')] },
+  );
+
+  // ---------- how a thing is used
+  // A use places the thing where the animal actually does something with it (eats it, plays it,
+  // sweeps with it, wears it …) and says where the paws go and how the animal looks while doing it.
+  // fit(A, B, T, P) moves a thing so that its own point A lands on T and B on P.
+  const fit = (A, B, T, P) => {
+    const la = Math.atan2(B[1] - A[1], B[0] - A[0]);
+    const lb = Math.atan2(P[1] - T[1], P[0] - T[0]);
+    const r = lb - la;
+    const s = Math.hypot(P[0] - T[0], P[1] - T[1]) / (Math.hypot(B[0] - A[0], B[1] - A[1]) || 1);
+    const c = Math.cos(r), n = Math.sin(r);
+    const f = (v) => +v.toFixed(2);
+    const pt = ([x, y]) => {
+      const dx = (x - A[0]) * s, dy = (y - A[1]) * s;
+      return [f(T[0] + dx * c - dy * n), f(T[1] + dx * n + dy * c)];
+    };
+    const tr = `translate(${f(T[0])} ${f(T[1])}) rotate(${f((r * 180) / Math.PI)}) scale(${f(s)}) translate(${f(-A[0])} ${f(-A[1])})`;
+    return { tr, pt };
+  };
+  // The same with a plain scale and turn around A.
+  const at = (A, T, deg = 0, s = 1) => {
+    const r = (deg * Math.PI) / 180;
+    return fit(A, [A[0] + Math.cos(r), A[1] + Math.sin(r)], T, [T[0] + Math.cos(r) * s, T[1] + Math.sin(r) * s]);
+  };
+  const place = (t, an, x, extra = {}, flip = false) => ['g', { transform: x.tr, ...extra }, flip ? [G('scale(-1 1)', t.s(an))] : t.s(an)];
+  const BITE = { mask: 'url(#vlp-bite)' };
+  // Little effects that are not part of the thing: music notes, motion and sound lines, steam, crumbs.
+  const note = (x, y, k = 1) => [C(x, y, 1.5 * k, 'gold'), P(`M${x + 1.3 * k} ${y} L${x + 1.3 * k} ${y - 6 * k} L${x + 4 * k} ${y - 4.5 * k}`, 'fx')];
+  const notes = (x, y) => [...note(x, y), ...note(x + 7, y - 7, 0.8)];
+  const zz = (x, y) => [P(`M${x} ${y} l3 0 l-3 3 l3 0`, 'pale'), P(`M${x + 5} ${y - 6} l2.2 0 l-2.2 2.2 l2.2 0`, 'pale')];
+  const shake = (x, y, r = 10) => [P(`M${x - r} ${y - r * 0.4} q-2 ${r * 0.4} 0 ${r * 0.8}`, 'fx'), P(`M${x + r} ${y - r * 0.4} q2 ${r * 0.4} 0 ${r * 0.8}`, 'fx'),
+    P(`M${x - r - 3} ${y - r * 0.6} q-3 ${r * 0.6} 0 ${r * 1.2}`, 'fx'), P(`M${x + r + 3} ${y - r * 0.6} q3 ${r * 0.6} 0 ${r * 1.2}`, 'fx')];
+  const steam = (x, y) => [P(`M${x} ${y} q-3 -4 0 -8 q3 -4 0 -8`, 'pale'), P(`M${x + 5} ${y - 2} q-3 -4 0 -8 q3 -4 0 -8`, 'pale')];
+  const crumbs = (x, y) => [C(x, y, 0.9, 'dark'), C(x + 2.5, y + 2, 0.7, 'dark'), C(x - 1, y + 3.5, 0.6, 'dark')];
+  const bubbles = (pts) => pts.map(([x, y, r]) => C(x, y, r, 'bubble'));
+
+  // Food is held at the mouth with a bite taken out of it.
+  const eat = (A = [4, -14], s = 0.62, deg = -8) => (an) => {
+    const [mx, my] = an.mouth;
+    const T = [mx + 12, my - 2];
+    return { over: [place(I[an.tid], an, at(A, T, deg, s * 1.2), BITE), ...crumbs(mx + 2, my + 5)], paws: [[T[0] + 4, T[1] + 10]], mood: 'sly' };
+  };
+  const USE = {
+    // ---- eaten
+    marshmallow: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([10, -36], [0, 4], [mx + 10, my - 2], [mx + 24, my + 24]);
+      return { over: [place(I.marshmallow, an, x, BITE), ...crumbs(mx + 2, my + 5)], paws: [x.pt([2, -6])], mood: 'sly' };
+    },
+    taco: eat([6, -12], 0.58), pretzel: eat([4, -16], 0.58), turnip: eat([4, -12], 0.6), dumpling: eat([4, -10], 0.66),
+    pineapple: eat([4, -18], 0.5), waffle: eat([4, -14], 0.55), muffin: eat([2, -14], 0.6), cheese: eat([6, -8], 0.62),
+    donut: eat([4, -12], 0.62), biscuit: eat([4, -12], 0.6), avocado: eat([5, -14], 0.58), radish: eat([4, -14], 0.6),
+    sandwich: eat([5, -12], 0.6), croissant: eat([6, -16], 0.6), pancake: eat([4, -10], 0.55),
+    burrito: eat([2, -18], 0.55, -40),
+    meatball: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([4, -34], [0, 4], [mx + 10, my - 1], [mx + 26, my + 22]);
+      return { over: [place(I.meatball, an, x, BITE), ...crumbs(mx + 2, my + 5)], paws: [x.pt([1, -2])], mood: 'sly' };
+    },
+    popcorn: (an) => {
+      const [mx, my] = an.mouth;
+      return { over: [place(I.popcorn, an, at([2, -10], [60, 88], -6, 0.8)), C(mx + 4, my - 6, 2.4, 'light'), C(mx + 10, my - 14, 2, 'light'), C(mx + 15, my - 6, 2.2, 'light'),
+        P(`M${mx + 18} ${my + 8} q-4 -10 -10 -12`, 'pale')], paws: [[52, 90], [68, 90]], mood: 'sly' };
+    },
+    coconut: (an) => {
+      const [mx, my] = an.mouth;
+      return { over: [P('M44 86 Q44 102 58 102 Q72 102 72 86 Z'), E(58, 86, 14, 3.6, 'light'), L('M50 92 L52 95 M62 94 L64 97'),
+        T(`M62 85 L${mx + 8} ${my + 2} L${mx + 1} ${my + 1}`, 'accent'), P('M66 86 Q72 76 80 84 Z', 'x1')], paws: [[46, 92], [72, 94]], mood: 'sly' };
+    },
+    // ---- drunk or put in the mouth
+    teacup: (an) => {
+      const [mx, my] = an.mouth;
+      const x = at([4, -9], [mx + 9, my + 2], -24, 0.66);
+      return { over: [place(I.teacup, an, x), ...steam(mx + 14, my - 10)], paws: [x.pt([20, -6])], mood: 'smug' };
+    },
+    ladle: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([6, -33], [0, 4], [mx + 6, my + 2], [mx + 26, my + 28]);
+      return { over: [place(I.ladle, an, x), ...steam(mx + 10, my - 8)], paws: [x.pt([2, -8])], mood: 'sly' };
+    },
+    teaspoon: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([9.2, -36.9], [-1.5, 6], [mx + 1, my + 1], [mx + 22, my + 12]);
+      return { over: [place(I.teaspoon, an, x)], mood: 'sly' };
+    },
+    teapot: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([-25, -32], [-4, -16], [mx + 2, my], [mx + 24, my - 6]);
+      return { over: [place(I.teapot, an, x, {}, true), ...steam(mx + 30, my - 22)], paws: [x.pt([14, -13])], mood: 'sly' };
+    },
+    frisbee: (an) => {
+      const [mx, my] = an.mouth;
+      return { over: [place(I.frisbee, an, at([4, -12], [mx + 8, my + 3], 14, 0.8)), P(`M${mx + 30} ${my - 8} l6 -3 M${mx + 31} ${my - 2} l7 0`, 'fx')], mood: 'smug' };
+    },
+    slipper: (an) => {
+      const [mx, my] = an.mouth;
+      return { over: [place(I.slipper, an, at([4, -12], [mx + 8, my + 3], -6, 0.62))], mood: 'sly' };
+    },
+    pencil: (an) => {
+      const [mx, my] = an.mouth;
+      const x = fit([4.96, -17.3], [-2.8, 9.6], [mx + 1, my + 1], [mx + 20, my + 3]);
+      return { over: [place(I.pencil, an, x)], mood: 'sly' };
+    },
+    kazoo: (an) => ({ over: [G(`translate(${an.mouth[0]} ${an.mouth[1]})`, I.kazoo.s(an)), ...notes(an.mouth[0] + 32, an.mouth[1] - 6)], mood: 'smug' }),
+    noodle: (an) => ({ over: [G(`translate(${an.mouth[0]} ${an.mouth[1]})`, I.noodle.s(an)), P(`M${an.mouth[0] + 7} ${an.mouth[1] + 4} q4 1 6 -2 M${an.mouth[0] + 8} ${an.mouth[1] + 9} q4 1 6 -2`, 'pale')], mood: 'sly' }),
+    toothbrush: (an) => ({ over: I.toothbrush.s(an).concat(bubbles([[an.mouth[0] - 6, an.mouth[1] + 4, 1.6], [an.mouth[0] - 9, an.mouth[1] + 1, 1.1]])), paws: [HAND], mood: 'grumpy' }),
+    // ---- played
+    trombone: (an) => {
+      const [mx, my] = an.mouth;
+      const tr = `translate(${mx} ${my}) rotate(12)`;
+      const x = fit([0, 0], [1, 0], [mx, my], [mx + Math.cos(0.21), my + Math.sin(0.21)]);
+      return {
+        over: [G(tr, [T('M2 -1 L24 -6', 'main'), T('M2 1.5 L34 1.5', 'main'), T('M2 6.5 L34 6.5', 'main'), T('M34 1.5 Q40 4 34 6.5', 'main'), T('M22 1.5 L22 6.5', 'main'),
+          P('M22 -8.5 L28 -9 L44 -19 Q48 -9 44 1 L28 -5 Z'), E(44, -9, 3, 10, 'light'), E(44, -9, 1.6, 7, 'dark'), C(1, 0, 2.6, 'dark')]),
+        ...notes(x.pt([50, -16])[0], x.pt([50, -16])[1])],
+        paws: [x.pt([22, 4])], mood: 'smug',
+      };
+    },
+    bagpipe: (an) => {
+      const [mx, my] = an.mouth;
+      return { over: [T('M70 72 L84 44', 'accent'), T('M74 74 L92 52', 'accent'), C(84, 43, 2.2, 'x1'), C(92, 51, 2.2, 'x1'),
+        T(`M58 80 Q${mx + 14} ${my + 10} ${mx + 1} ${my + 1}`, 'accent'), E(68, 86, 14, 11), L('M56 82 L80 82 M55 90 L81 90 M62 76 L62 96 M74 76 L74 96'),
+        T('M60 94 L52 100', 'accent'), ...notes(86, 32)], paws: [[56, 90], [78, 92]], mood: 'smug' };
+    },
+    banjo: (an) => {
+      const x = fit([2, -5], [19, -70], [54, 88], [12, 64]);
+      return { over: [place(I.banjo, an, x), ...notes(80, 70)], paws: [x.pt([6, 2]), x.pt([12, -42])], mood: 'smug' };
+    },
+    ukulele: (an) => {
+      const x = fit([-5, -6], [18, -56], [54, 88], [14, 66]);
+      return { over: [place(I.ukulele, an, x), ...notes(78, 70)], paws: [x.pt([-2, 0]), x.pt([10, -36])], mood: 'smug' };
+    },
+    tambourine: () => {
+      const x = at([6, -16], [76, 58], 18, 0.8);
+      return { over: [place(I.tambourine, {}, x), ...shake(76, 58, 13)], paws: [x.pt([6, -4])], mood: 'smug' };
+    },
+    xylophone: (an) => ({ over: [...I.xylophone.s(an), ...notes(80, 64)], paws: I.xylophone.paws, mood: 'smug' }),
+    accordion: (an) => ({ over: [...I.accordion.s(an), ...notes(80, 64)], paws: I.accordion.paws, mood: 'smug' }),
+    bongo: (an) => ({ over: [...I.bongo.s(an), P('M22 74 l-3 -4 M30 73 l2 -5 M52 76 l-2 -5 M60 76 l3 -4', 'fx')], paws: I.bongo.paws, mood: 'grumpy' }),
+    cowbell: (an) => ({ over: [G(`translate(42 ${an.neck})`, I.cowbell.s(an)), P(`M30 ${an.neck + 22} l-4 2 M54 ${an.neck + 22} l4 2 M31 ${an.neck + 27} l-5 0 M53 ${an.neck + 27} l5 0`, 'fx')], mood: 'grumpy' }),
+    // ---- on or at the head
+    umbrella: (an) => {
+      const x = fit([0, -72], [0, 0], [30, Math.max(4, an.top[1] - 12)], [78, 98]);
+      return { under: [place(I.umbrella, an, x)], over: [P('M8 34 l-2 6 M16 44 l-2 6 M88 30 l-2 6 M94 44 l-2 6 M6 58 l-2 6', 'pale')], paws: [x.pt([0, -14])], mood: 'grumpy' };
+    },
+    plunger: (an) => ({ over: [G(`translate(${an.head[0] + 3} ${an.top[1] + 3}) rotate(18) scale(.85)`, [bar(0, -10, 0, -38, 3.2, 'main'), C(0, -39, 2.2, 'main'),
+      P('M-10 3 Q-10 -11 0 -12 Q10 -11 10 3 Z', 'dark'), E(0, 3, 11, 2.6, 'dark'), P('M-6 -6 Q-3 -10 1 -10', 'light')]), P(`M${an.head[0] - 12} ${an.top[1] - 4} l-3 -3 M${an.head[0] + 16} ${an.top[1] - 2} l4 -2`, 'fx')], mood: 'grumpy' }),
+    hairbrush: (an) => {
+      const [hx, hy, rx] = an.head;
+      const x = fit([9.2, -32.8], [0, 0], [hx + 6, an.top[1] + 3], [hx + rx + 14, hy + 2]);
+      return { over: [place(I.hairbrush, an, x), P(`M${hx - 8} ${an.top[1] - 4} q8 -6 16 -4 M${hx - 4} ${an.top[1] - 9} q6 -4 12 -2`, 'fx')], paws: [x.pt([1, -4])], mood: 'smug' };
+    },
+    marble: (an) => {
+      const e = an.eyes.length ? an.eyes.reduce((m, v) => (v.cx > m.cx ? v : m)) : { cx: an.head[0] + 8, cy: an.head[1] - 2 };
+      return { over: [C(e.cx + 1, e.cy, 6.5, 'lens'), P(`M${e.cx - 2} ${e.cy - 3} q2 -2 5 -1`, 'pale')], paws: [[e.cx + 4, e.cy + 11]], mood: 'wary', lens: true };
+    },
+    clock: (an) => {
+      const [hx, hy, rx, ry] = an.head;
+      const c = [Math.min(86, hx + rx + 6), hy - ry * 0.5];
+      const x = at([5, -14], c, 14, 0.75);
+      return { over: [place(I.clock, an, x), ...shake(c[0], c[1], 12)], paws: [x.pt([5, 0])], mood: 'grumpy' };
+    },
+    lantern: (an) => {
+      const x = fit([2, -46], [2, -4], [74, 30], [74, 64]);
+      return { over: [place(I.lantern, an, x)], paws: [[74, 30]], mood: 'wary' };
+    },
+    lamp: (an) => ({ over: [place(I.lamp, an, at([4, 0], [72, 92], 0, 1))], paws: [[72, 80]], mood: 'wary' }),
+    ruler: (an) => {
+      const [hx, , rx] = an.head;
+      const xr = Math.min(90, hx + rx + 10);
+      const x = fit([16.1, -49.5], [-2.5, 7.6], [xr, an.top[1] - 4], [xr, 98]);
+      return { over: [place(I.ruler, an, x), P(`M${hx} ${an.top[1] - 4} L${xr - 3} ${an.top[1] - 4}`, 'fx')], paws: [x.pt([5, -18])], mood: 'wary' };
+    },
+    paperclip: (an) => {
+      const [hx, , rx] = an.head;
+      return { over: [place(I.paperclip, an, fit([6, -20], [6, -41], [hx - rx * 0.55, an.top[1] + 6], [hx - rx * 0.55 - 6, an.top[1] - 8]))], mood: 'smug' };
+    },
+    domino: (an) => {
+      const [hx] = an.head;
+      return { over: [place(I.domino, an, fit([4, 8], [4, -36], [hx + 3, an.top[1] + 2], [hx + 7, an.top[1] - 24])), P(`M${hx - 10} ${an.top[1] - 14} l-3 -2 M${hx + 18} ${an.top[1] - 14} l3 -2`, 'fx')], mood: 'wary' };
+    },
+    sponge: (an) => {
+      const [hx, hy, rx] = an.head;
+      const c = [Math.min(84, hx + rx - 2), hy + 6];
+      return { over: [place(I.sponge, an, at([4, -12], c, -20, 0.7)), ...bubbles([[c[0] - 10, c[1] - 14, 2.4], [c[0] + 8, c[1] - 16, 1.8], [c[0] - 4, c[1] - 22, 1.4], [hx - rx + 2, hy - 8, 2]])],
+        paws: [[c[0] + 2, c[1] + 9]], mood: 'grumpy' };
+    },
+    eraser: () => ({ over: [place(I.eraser, {}, at([4, -10], [62, 88], -24, 0.8)), C(52, 96, 1, 'dark'), C(48, 93, 0.8, 'dark'), C(55, 99, 0.8, 'dark'), P('M40 88 l4 6 M44 86 l3 7', 'pale')], paws: [[64, 84]], mood: 'grumpy' }),
+    postcard: (an) => {
+      const [hx, hy, , ry] = an.head;
+      return { over: [place(I.postcard, an, at([6, -16], [hx + 2, Math.min(84, hy + ry + 8)], -6, 0.9))], paws: [[hx - 16, Math.min(92, hy + ry + 14)], [hx + 20, Math.min(92, hy + ry + 14)]], mood: 'wary' };
+    },
+    potato: (an) => {
+      const [hx, hy, rx] = an.head;
+      const c = [Math.min(84, hx + rx + 6), hy + 4];
+      return { over: [place(I.potato, an, at([4, -12], c, 0, 0.8))], paws: [[c[0], c[1] + 10]], mood: 'wary' };
+    },
+    toaster: () => ({ over: [place(I.toaster, {}, at([11, -14], [58, 88], 0, 0.85)), P('M66 46 L74 44 L76 52 L68 54 Z', 'toast'), P('M78 34 L85 30 L89 37 L82 41 Z', 'toast'),
+      P('M64 58 l-2 4 M72 58 l0 5 M80 56 l2 4', 'fx')], paws: [[46, 86]], mood: 'wary' }),
+    kettle: (an) => ({ over: [G(`translate(${HAND[0] - 2} ${HAND[1]}) scale(.9)`, I.kettle.s(an)), ...steam(82, 44), ...steam(88, 34)], paws: [HAND], mood: 'grumpy' }),
+    yoyo: (an) => {
+      const x = fit([0, -4], [16, -38], [72, 62], [74, 94]);
+      return { over: [place(I.yoyo, an, x), P('M84 86 q4 4 0 10 M88 84 q5 6 0 14', 'fx')], paws: [[72, 62]], mood: 'smug' };
+    },
+    mitten: () => ({ over: [place(I.mitten, {}, at([0, -10], [74, 60], 12, 0.85)), P('M88 48 q4 6 0 12 M92 44 q6 9 0 18', 'fx')], mood: 'smug' }),
+    cactus: () => ({ over: [place(I.cactus, {}, at([4, -20], [60, 84], -4, 0.85)), P('M48 66 l-3 -4 M70 62 l3 -4 M74 74 l5 -1', 'fx')], paws: [[52, 88], [68, 90]], mood: 'grumpy' }),
+    pumpkin: () => ({ over: [place(I.pumpkin, {}, at([4, -14], [58, 86], 0, 1.05)), P('M48 82 L52 78 L55 83 Z', 'carve'), P('M60 82 L64 78 L67 83 Z', 'carve'),
+      P('M49 90 L53 88 L56 91 L59 88 L62 91 L65 88 L68 90 L64 94 L54 94 Z', 'carve')], paws: [[42, 88], [74, 90]], mood: 'sly' }),
+    // ---- tools in use
+    broom: () => {
+      const x = fit([11.1, -54.3], [-13.2, 22.2], [16, 94], [82, 52]);
+      return { over: [place(I.broom, {}, x), C(8, 96, 3, 'dust'), C(4, 90, 2, 'dust'), C(26, 98, 2.4, 'dust')], paws: [x.pt([0, -6]), x.pt([-8, 10])], mood: 'grumpy' };
+    },
+    rake: () => {
+      const x = fit([10, -50], [-6, 16], [18, 94], [80, 52]);
+      return { over: [place(I.rake, {}, x), P('M6 98 q3 -4 6 0 q-3 3 -6 0 Z', 'leaf'), P('M30 99 q3 -4 6 0 q-3 3 -6 0 Z', 'leaf')], paws: [x.pt([0, -10]), x.pt([-4, 6])], mood: 'grumpy' };
+    },
+    shovel: () => {
+      const x = fit([8, -50], [-8, 16], [20, 94], [80, 54]);
+      return { over: [place(I.shovel, {}, x), C(8, 92, 2.4, 'dirt'), C(14, 86, 1.8, 'dirt'), C(4, 84, 1.4, 'dirt')], paws: [x.pt([0, -12]), x.pt([-5, 6])], mood: 'grumpy' };
+    },
+    skateboard: () => ({ over: [P('M4 90 Q2 86 8 87 L76 87 Q82 86 80 90 L78 93 L6 93 Z'), P('M10 88 L74 88', 'light'), C(18, 97, 3, 'dark'), C(66, 97, 3, 'dark'),
+      P('M84 70 l8 0 M86 78 l8 0', 'fx')], mood: 'smug' }),
+    pillow: (an) => ({ over: [...I.pillow.s(an), ...zz(an.head[0] + an.head[2] + 2, an.top[1] + 6)], paws: I.pillow.paws, mood: 'sleepy' }),
+  };
+  // Moods the thing gives when it has no use of its own.
+  const MOOD = { blanket: 'sleepy', sweater: 'smug', bathtub: 'grumpy', sock: 'grumpy', bucket: 'grumpy', saucepan: 'grumpy', bowtie: 'smug', flowerpot: 'smug', beanie: 'sly',
+    suitcase: 'wary', rocket: 'smug', tractor: 'smug', scooter: 'smug', doormat: 'grumpy', wheelbarrow: 'sly', balloon: 'wary', kite: 'smug', backpack: 'wary' };
+
   // ---------- names: [English, German]
   const ANIMAL_NAMES = {
-    aardvark: ['Aardvark','Erdferkel'],
-    alpaca: ['Alpaca','Alpaka'],
-    anteater: ['Anteater','Ameisenbär'],
-    armadillo: ['Armadillo','Gürteltier'],
-    axolotl: ['Axolotl','Axolotl'],
-    badger: ['Badger','Dachs'],
-    bat: ['Bat','Fledermaus'],
-    bear: ['Bear','Bär'],
-    beaver: ['Beaver','Biber'],
-    beetle: ['Beetle','Käfer'],
-    bison: ['Bison','Bison'],
-    bumblebee: ['Bumblebee','Hummel'],
-    camel: ['Camel','Kamel'],
-    chameleon: ['Chameleon','Chamäleon'],
-    chicken: ['Chicken','Huhn'],
-    chinchilla: ['Chinchilla','Chinchilla'],
-    cow: ['Cow','Kuh'],
-    crab: ['Crab','Krabbe'],
-    crocodile: ['Crocodile','Krokodil'],
-    crow: ['Crow','Krähe'],
-    dolphin: ['Dolphin','Delfin'],
-    donkey: ['Donkey','Esel'],
-    duck: ['Duck','Ente'],
-    emu: ['Emu','Emu'],
-    flamingo: ['Flamingo','Flamingo'],
-    fox: ['Fox','Fuchs'],
-    gecko: ['Gecko','Gecko'],
-    giraffe: ['Giraffe','Giraffe'],
-    goat: ['Goat','Ziege'],
-    goldfish: ['Goldfish','Goldfisch'],
-    goose: ['Goose','Gans'],
-    hedgehog: ['Hedgehog','Igel'],
-    hippo: ['Hippo','Nilpferd'],
-    hummingbird: ['Hummingbird','Kolibri'],
-    iguana: ['Iguana','Leguan'],
-    jellyfish: ['Jellyfish','Qualle'],
-    kangaroo: ['Kangaroo','Känguru'],
-    koala: ['Koala','Koala'],
-    ladybug: ['Ladybug','Marienkäfer'],
-    lemur: ['Lemur','Lemur'],
-    llama: ['Llama','Lama'],
-    lynx: ['Lynx','Luchs'],
-    manatee: ['Manatee','Seekuh'],
-    meerkat: ['Meerkat','Erdmännchen'],
-    mole: ['Mole','Maulwurf'],
-    mongoose: ['Mongoose','Mungo'],
-    moose: ['Moose','Elch'],
-    newt: ['Newt','Molch'],
-    octopus: ['Octopus','Krake'],
-    orca: ['Orca','Orca'],
-    ostrich: ['Ostrich','Strauß'],
-    otter: ['Otter','Otter'],
-    panda: ['Panda','Panda'],
-    pelican: ['Pelican','Pelikan'],
-    penguin: ['Penguin','Pinguin'],
-    pig: ['Pig','Schwein'],
-    platypus: ['Platypus','Schnabeltier'],
-    pufferfish: ['Pufferfish','Kugelfisch'],
-    rabbit: ['Rabbit','Kaninchen'],
-    raccoon: ['Raccoon','Waschbär'],
-    rhino: ['Rhino','Nashorn'],
-    seagull: ['Seagull','Möwe'],
-    seahorse: ['Seahorse','Seepferdchen'],
-    sheep: ['Sheep','Schaf'],
-    shrimp: ['Shrimp','Garnele'],
-    sloth: ['Sloth','Faultier'],
-    snail: ['Snail','Schnecke'],
-    squid: ['Squid','Tintenfisch'],
-    squirrel: ['Squirrel','Eichhörnchen'],
-    starfish: ['Starfish','Seestern'],
-    swan: ['Swan','Schwan'],
-    tapir: ['Tapir','Tapir'],
-    toad: ['Toad','Kröte'],
-    tortoise: ['Tortoise','Schildkröte'],
-    toucan: ['Toucan','Tukan'],
-    turkey: ['Turkey','Truthahn'],
-    walrus: ['Walrus','Walross'],
-    wolf: ['Wolf','Wolf'],
-    wombat: ['Wombat','Wombat'],
-    woodpecker: ['Woodpecker','Specht'],
-    zebra: ['Zebra','Zebra'],
+    aardvark: ['Aardvark', 'Erdferkel'],
+    anteater: ['Anteater', 'Ameisenbär'],
+    armadillo: ['Armadillo', 'Gürteltier'],
+    axolotl: ['Axolotl', 'Axolotl'],
+    badger: ['Badger', 'Dachs'],
+    bat: ['Bat', 'Fledermaus'],
+    bear: ['Bear', 'Bär'],
+    beetle: ['Beetle', 'Käfer'],
+    bison: ['Bison', 'Bison'],
+    bumblebee: ['Bumblebee', 'Hummel'],
+    capybara: ['Capybara', 'Capybara'],
+    caterpillar: ['Caterpillar', 'Raupe'],
+    chameleon: ['Chameleon', 'Chamäleon'],
+    chicken: ['Chicken', 'Huhn'],
+    chinchilla: ['Chinchilla', 'Chinchilla'],
+    cow: ['Cow', 'Kuh'],
+    crab: ['Crab', 'Krabbe'],
+    cricket: ['Cricket', 'Grille'],
+    crocodile: ['Crocodile', 'Krokodil'],
+    crow: ['Crow', 'Krähe'],
+    dolphin: ['Dolphin', 'Delfin'],
+    donkey: ['Donkey', 'Esel'],
+    duck: ['Duck', 'Ente'],
+    ferret: ['Ferret', 'Frettchen'],
+    firefly: ['Firefly', 'Glühwürmchen'],
+    flamingo: ['Flamingo', 'Flamingo'],
+    frog: ['Frog', 'Frosch'],
+    gecko: ['Gecko', 'Gecko'],
+    giraffe: ['Giraffe', 'Giraffe'],
+    goldfish: ['Goldfish', 'Goldfisch'],
+    goose: ['Goose', 'Gans'],
+    hamster: ['Hamster', 'Hamster'],
+    hedgehog: ['Hedgehog', 'Igel'],
+    hippo: ['Hippo', 'Nilpferd'],
+    hummingbird: ['Hummingbird', 'Kolibri'],
+    jellyfish: ['Jellyfish', 'Qualle'],
+    kangaroo: ['Kangaroo', 'Känguru'],
+    kiwi: ['Kiwi', 'Kiwi'],
+    koala: ['Koala', 'Koala'],
+    ladybug: ['Ladybug', 'Marienkäfer'],
+    lemur: ['Lemur', 'Lemur'],
+    llama: ['Llama', 'Lama'],
+    lobster: ['Lobster', 'Hummer'],
+    lynx: ['Lynx', 'Luchs'],
+    magpie: ['Magpie', 'Elster'],
+    manatee: ['Manatee', 'Seekuh'],
+    meerkat: ['Meerkat', 'Erdmännchen'],
+    mole: ['Mole', 'Maulwurf'],
+    mongoose: ['Mongoose', 'Mungo'],
+    moose: ['Moose', 'Elch'],
+    moth: ['Moth', 'Motte'],
+    narwhal: ['Narwhal', 'Narwal'],
+    newt: ['Newt', 'Molch'],
+    octopus: ['Octopus', 'Krake'],
+    orca: ['Orca', 'Orca'],
+    ostrich: ['Ostrich', 'Strauß'],
+    otter: ['Otter', 'Otter'],
+    owl: ['Owl', 'Eule'],
+    panda: ['Panda', 'Panda'],
+    parrot: ['Parrot', 'Papagei'],
+    peacock: ['Peacock', 'Pfau'],
+    pelican: ['Pelican', 'Pelikan'],
+    pig: ['Pig', 'Schwein'],
+    platypus: ['Platypus', 'Schnabeltier'],
+    pufferfish: ['Pufferfish', 'Kugelfisch'],
+    raccoon: ['Raccoon', 'Waschbär'],
+    rhino: ['Rhino', 'Nashorn'],
+    seahorse: ['Seahorse', 'Seepferdchen'],
+    seal: ['Seal', 'Robbe'],
+    sheep: ['Sheep', 'Schaf'],
+    shrimp: ['Shrimp', 'Garnele'],
+    sloth: ['Sloth', 'Faultier'],
+    snail: ['Snail', 'Schnecke'],
+    squid: ['Squid', 'Tintenfisch'],
+    squirrel: ['Squirrel', 'Eichhörnchen'],
+    starfish: ['Starfish', 'Seestern'],
+    swan: ['Swan', 'Schwan'],
+    tapir: ['Tapir', 'Tapir'],
+    toad: ['Toad', 'Kröte'],
+    tortoise: ['Tortoise', 'Schildkröte'],
+    toucan: ['Toucan', 'Tukan'],
+    turkey: ['Turkey', 'Truthahn'],
+    walrus: ['Walrus', 'Walross'],
+    wolf: ['Wolf', 'Wolf'],
+    wombat: ['Wombat', 'Wombat'],
+    woodpecker: ['Woodpecker', 'Specht'],
+    yak: ['Yak', 'Yak'],
+    zebra: ['Zebra', 'Zebra'],
   };
   const THING_NAMES = {
-    marshmallow: ['Marshmallow','Marshmallow'],
-    kite: ['Kite','Drachen'],
-    frisbee: ['Frisbee','Frisbee'],
-    lantern: ['Lantern','Laterne'],
-    mitten: ['Mitten','Fäustling'],
-    taco: ['Taco','Taco'],
-    toothbrush: ['Toothbrush','Zahnbürste'],
-    pretzel: ['Pretzel','Brezel'],
-    balloon: ['Balloon','Luftballon'],
-    bathtub: ['Bathtub','Badewanne'],
-    turnip: ['Turnip','Rübe'],
-    bongo: ['Bongo','Bongo'],
-    dumpling: ['Dumpling','Knödel'],
-    flowerpot: ['Flowerpot','Blumentopf'],
-    pineapple: ['Pineapple','Ananas'],
-    ruler: ['Ruler','Lineal'],
-    paperclip: ['Paperclip','Büroklammer'],
-    waffle: ['Waffle','Waffel'],
-    banjo: ['Banjo','Banjo'],
-    tambourine: ['Tambourine','Tamburin'],
-    meatball: ['Meatball','Frikadelle'],
-    sock: ['Sock','Socke'],
-    ukulele: ['Ukulele','Ukulele'],
-    pumpkin: ['Pumpkin','Kürbis'],
-    scarf: ['Scarf','Schal'],
-    sponge: ['Sponge','Schwamm'],
-    tractor: ['Tractor','Traktor'],
-    comb: ['Comb','Kamm'],
-    sweater: ['Sweater','Pullover'],
-    teapot: ['Teapot','Teekanne'],
-    whisk: ['Whisk','Schneebesen'],
-    coconut: ['Coconut','Kokosnuss'],
-    noodle: ['Noodle','Nudel'],
-    accordion: ['Accordion','Akkordeon'],
-    kettle: ['Kettle','Wasserkocher'],
-    muffin: ['Muffin','Muffin'],
-    cheese: ['Cheese','Käse'],
-    kazoo: ['Kazoo','Kazoo'],
-    marble: ['Marble','Murmel'],
-    postcard: ['Postcard','Postkarte'],
-    domino: ['Domino','Dominostein'],
-    popcorn: ['Popcorn','Popcorn'],
-    rocket: ['Rocket','Rakete'],
-    suitcase: ['Suitcase','Koffer'],
-    umbrella: ['Umbrella','Regenschirm'],
-    donut: ['Donut','Donut'],
-    teaspoon: ['Teaspoon','Teelöffel'],
-    biscuit: ['Biscuit','Keks'],
-    burrito: ['Burrito','Burrito'],
-    avocado: ['Avocado','Avocado'],
-    bowtie: ['Bowtie','Fliege'],
-    trombone: ['Trombone','Posaune'],
-    pickle: ['Pickle','Gewürzgurke'],
-    saucepan: ['Saucepan','Kochtopf'],
-    backpack: ['Backpack','Rucksack'],
-    pancake: ['Pancake','Pfannkuchen'],
-    xylophone: ['Xylophone','Xylofon'],
-    lollipop: ['Lollipop','Lutscher'],
-    pillow: ['Pillow','Kissen'],
-    beanie: ['Beanie','Mütze'],
-    ladle: ['Ladle','Schöpfkelle'],
-    slipper: ['Slipper','Hausschuh'],
-    radish: ['Radish','Radieschen'],
-    bucket: ['Bucket','Eimer'],
-    bagpipe: ['Bagpipe','Dudelsack'],
-    lamp: ['Lamp','Lampe'],
-    cowbell: ['Cowbell','Kuhglocke'],
-    broom: ['Broom','Besen'],
-    skateboard: ['Skateboard','Skateboard'],
-    cactus: ['Cactus','Kaktus'],
-    potato: ['Potato','Kartoffel'],
-    sandwich: ['Sandwich','Butterbrot'],
-    scooter: ['Scooter','Roller'],
-    plunger: ['Plunger','Pömpel'],
-    eraser: ['Eraser','Radiergummi'],
-    toaster: ['Toaster','Toaster'],
-    pencil: ['Pencil','Bleistift'],
-    shovel: ['Shovel','Schaufel'],
-    teacup: ['Teacup','Teetasse'],
+    balloon: ['Balloon', 'Luftballon'],
+    plunger: ['Plunger', 'Pömpel'],
+    sweater: ['Sweater', 'Pullover'],
+    cowbell: ['Cowbell', 'Kuhglocke'],
+    dumpling: ['Dumpling', 'Knödel'],
+    hairbrush: ['Hairbrush', 'Haarbürste'],
+    xylophone: ['Xylophone', 'Xylofon'],
+    flowerpot: ['Flowerpot', 'Blumentopf'],
+    pillow: ['Pillow', 'Kissen'],
+    broom: ['Broom', 'Besen'],
+    teapot: ['Teapot', 'Teekanne'],
+    donut: ['Donut', 'Donut'],
+    lamp: ['Lamp', 'Lampe'],
+    sponge: ['Sponge', 'Schwamm'],
+    eraser: ['Eraser', 'Radiergummi'],
+    ladle: ['Ladle', 'Schöpfkelle'],
+    coconut: ['Coconut', 'Kokosnuss'],
+    doormat: ['Doormat', 'Fußmatte'],
+    cheese: ['Cheese', 'Käse'],
+    radish: ['Radish', 'Radieschen'],
+    noodle: ['Noodle', 'Nudel'],
+    rocket: ['Rocket', 'Rakete'],
+    sock: ['Sock', 'Socke'],
+    cactus: ['Cactus', 'Kaktus'],
+    beanie: ['Beanie', 'Mütze'],
+    muffin: ['Muffin', 'Muffin'],
+    clock: ['Clock', 'Wecker'],
+    postcard: ['Postcard', 'Postkarte'],
+    tractor: ['Tractor', 'Traktor'],
+    biscuit: ['Biscuit', 'Keks'],
+    scooter: ['Scooter', 'Roller'],
+    yoyo: ['Yo-Yo', 'Jojo'],
+    pancake: ['Pancake', 'Pfannkuchen'],
+    popcorn: ['Popcorn', 'Popcorn'],
+    mitten: ['Mitten', 'Fäustling'],
+    accordion: ['Accordion', 'Akkordeon'],
+    meatball: ['Meatball', 'Frikadelle'],
+    toaster: ['Toaster', 'Toaster'],
+    croissant: ['Croissant', 'Croissant'],
+    kite: ['Kite', 'Drachen'],
+    waffle: ['Waffle', 'Waffel'],
+    pencil: ['Pencil', 'Bleistift'],
+    slipper: ['Slipper', 'Hausschuh'],
+    bagpipe: ['Bagpipe', 'Dudelsack'],
+    blanket: ['Blanket', 'Kuscheldecke'],
+    domino: ['Domino', 'Dominostein'],
+    paperclip: ['Paperclip', 'Büroklammer'],
+    skateboard: ['Skateboard', 'Skateboard'],
+    trombone: ['Trombone', 'Posaune'],
+    banjo: ['Banjo', 'Banjo'],
+    kettle: ['Kettle', 'Wasserkocher'],
+    umbrella: ['Umbrella', 'Regenschirm'],
+    sandwich: ['Sandwich', 'Butterbrot'],
+    suitcase: ['Suitcase', 'Koffer'],
+    pretzel: ['Pretzel', 'Brezel'],
+    marble: ['Marble', 'Murmel'],
+    pineapple: ['Pineapple', 'Ananas'],
+    lantern: ['Lantern', 'Laterne'],
+    bathtub: ['Bathtub', 'Badewanne'],
+    potato: ['Potato', 'Kartoffel'],
+    avocado: ['Avocado', 'Avocado'],
+    rake: ['Rake', 'Harke'],
+    burrito: ['Burrito', 'Burrito'],
+    marshmallow: ['Marshmallow', 'Marshmallow'],
+    teaspoon: ['Teaspoon', 'Teelöffel'],
+    ruler: ['Ruler', 'Lineal'],
+    toothbrush: ['Toothbrush', 'Zahnbürste'],
+    saucepan: ['Saucepan', 'Kochtopf'],
+    shovel: ['Shovel', 'Schaufel'],
+    backpack: ['Backpack', 'Rucksack'],
+    bongo: ['Bongo', 'Bongo'],
+    tambourine: ['Tambourine', 'Tamburin'],
+    bowtie: ['Bowtie', 'Fliege'],
+    turnip: ['Turnip', 'Rübe'],
+    bucket: ['Bucket', 'Eimer'],
+    frisbee: ['Frisbee', 'Frisbee'],
+    teacup: ['Teacup', 'Teetasse'],
+    kazoo: ['Kazoo', 'Kazoo'],
+    taco: ['Taco', 'Taco'],
+    wheelbarrow: ['Wheelbarrow', 'Schubkarre'],
+    pumpkin: ['Pumpkin', 'Kürbis'],
+    ukulele: ['Ukulele', 'Ukulele'],
   };
-  // The 200 combinations, drawn once by lot from every animal × thing of the old name lists
-  // (only words that work in both languages and names of at most 28 characters).
+  // The 200 combinations, drawn once by lot from the animal and thing name lists
+  // (only words that work in English and German, names of at most 28 characters).
   const COMBOS = [
-    'aardvark-marshmallow', 'alpaca-kite', 'anteater-frisbee', 'anteater-lantern', 'armadillo-mitten', 'armadillo-taco',
-    'armadillo-toothbrush', 'axolotl-kite', 'badger-pretzel', 'bat-balloon', 'bat-bathtub', 'bat-turnip',
-    'bear-bongo', 'bear-dumpling', 'bear-flowerpot', 'beaver-pineapple', 'beaver-ruler', 'beetle-paperclip',
-    'beetle-waffle', 'bison-banjo', 'bison-tambourine', 'bumblebee-flowerpot', 'bumblebee-meatball', 'bumblebee-sock',
-    'bumblebee-ukulele', 'camel-pumpkin', 'camel-scarf', 'chameleon-sponge', 'chameleon-tractor', 'chicken-comb',
-    'chinchilla-sponge', 'chinchilla-sweater', 'chinchilla-teapot', 'chinchilla-whisk', 'cow-bongo', 'cow-coconut',
-    'cow-noodle', 'cow-turnip', 'crab-accordion', 'crab-flowerpot', 'crab-kettle', 'crab-muffin',
-    'crab-ukulele', 'crocodile-ruler', 'crocodile-sweater', 'crocodile-tractor', 'crocodile-waffle', 'crocodile-whisk',
-    'crow-balloon', 'crow-cheese', 'dolphin-flowerpot', 'dolphin-kazoo', 'dolphin-marble', 'dolphin-postcard',
-    'donkey-domino', 'duck-noodle', 'duck-popcorn', 'duck-rocket', 'duck-suitcase', 'emu-cheese',
-    'emu-umbrella', 'flamingo-cheese', 'flamingo-donut', 'flamingo-noodle', 'flamingo-popcorn', 'fox-scarf',
-    'gecko-teaspoon', 'giraffe-biscuit', 'giraffe-pumpkin', 'goat-sock', 'goldfish-burrito', 'goldfish-marshmallow',
-    'goldfish-mitten', 'goldfish-rocket', 'goose-rocket', 'hedgehog-avocado', 'hedgehog-bowtie', 'hippo-biscuit',
-    'hummingbird-frisbee', 'hummingbird-muffin', 'hummingbird-trombone', 'iguana-pickle', 'jellyfish-noodle', 'kangaroo-teaspoon',
-    'koala-saucepan', 'ladybug-backpack', 'lemur-dumpling', 'lemur-pancake', 'lemur-xylophone', 'llama-ukulele',
-    'lynx-lollipop', 'lynx-mitten', 'lynx-suitcase', 'manatee-bathtub', 'manatee-pillow', 'manatee-ruler',
-    'manatee-tambourine', 'meerkat-beanie', 'meerkat-frisbee', 'meerkat-ladle', 'mole-beanie', 'mole-coconut',
-    'mole-kettle', 'mole-mitten', 'mole-teapot', 'mongoose-lantern', 'mongoose-slipper', 'mongoose-suitcase',
-    'moose-slipper', 'moose-suitcase', 'moose-teapot', 'newt-radish', 'newt-rocket', 'newt-ruler',
-    'newt-xylophone', 'octopus-avocado', 'octopus-bucket', 'octopus-rocket', 'orca-ladle', 'orca-lantern',
-    'orca-saucepan', 'orca-teaspoon', 'ostrich-bagpipe', 'ostrich-biscuit', 'ostrich-lamp', 'ostrich-trombone',
-    'otter-banjo', 'otter-coconut', 'otter-cowbell', 'otter-donut', 'panda-bagpipe', 'pelican-burrito',
-    'penguin-kite', 'penguin-lamp', 'pig-ukulele', 'platypus-bucket', 'platypus-frisbee', 'platypus-muffin',
-    'platypus-pancake', 'pufferfish-broom', 'pufferfish-kazoo', 'pufferfish-turnip', 'rabbit-frisbee', 'rabbit-kite',
-    'rabbit-noodle', 'rabbit-skateboard', 'rabbit-toothbrush', 'raccoon-cactus', 'raccoon-kettle', 'raccoon-noodle',
-    'raccoon-turnip', 'rhino-comb', 'rhino-noodle', 'rhino-pillow', 'rhino-ukulele', 'seagull-meatball',
-    'seagull-pillow', 'seahorse-accordion', 'seahorse-potato', 'seahorse-sandwich', 'seahorse-scooter', 'seahorse-skateboard',
-    'sheep-pineapple', 'sheep-postcard', 'shrimp-teaspoon', 'sloth-marshmallow', 'sloth-xylophone', 'snail-kite',
-    'snail-plunger', 'squid-pillow', 'squid-saucepan', 'squid-skateboard', 'squirrel-ladle', 'squirrel-lamp',
-    'starfish-accordion', 'starfish-donut', 'starfish-lollipop', 'swan-banjo', 'swan-dumpling', 'swan-lollipop',
-    'tapir-skateboard', 'toad-eraser', 'toad-kite', 'tortoise-cheese', 'tortoise-dumpling', 'tortoise-toaster',
-    'toucan-popcorn', 'turkey-bongo', 'turkey-pencil', 'turkey-umbrella', 'walrus-kettle', 'walrus-saucepan',
-    'walrus-shovel', 'walrus-teacup', 'wolf-potato', 'wombat-lollipop', 'woodpecker-broom', 'woodpecker-whisk',
-    'zebra-lantern', 'zebra-potato',
+    'aardvark-balloon', 'aardvark-plunger', 'aardvark-sweater', 'anteater-cowbell', 'anteater-dumpling', 'armadillo-hairbrush',
+    'armadillo-xylophone', 'axolotl-dumpling', 'axolotl-flowerpot', 'axolotl-pillow', 'badger-broom', 'badger-flowerpot',
+    'badger-teapot', 'bat-donut', 'bat-teapot', 'bear-lamp', 'beetle-sponge', 'bison-eraser',
+    'bison-ladle', 'bison-teapot', 'bumblebee-coconut', 'bumblebee-doormat', 'capybara-cheese', 'capybara-radish',
+    'capybara-sweater', 'caterpillar-noodle', 'caterpillar-pillow', 'caterpillar-rocket', 'chameleon-radish', 'chameleon-sock',
+    'chicken-cactus', 'chicken-eraser', 'chinchilla-beanie', 'chinchilla-cheese', 'chinchilla-muffin', 'cow-beanie',
+    'cow-clock', 'cow-postcard', 'cow-tractor', 'crab-biscuit', 'crab-eraser', 'crab-scooter',
+    'crab-yoyo', 'cricket-pancake', 'cricket-popcorn', 'crocodile-biscuit', 'crocodile-mitten', 'crow-teapot',
+    'dolphin-accordion', 'donkey-meatball', 'donkey-toaster', 'duck-clock', 'ferret-croissant', 'ferret-donut',
+    'ferret-tractor', 'firefly-kite', 'firefly-waffle', 'flamingo-pencil', 'flamingo-slipper', 'frog-bagpipe',
+    'gecko-blanket', 'gecko-sweater', 'giraffe-blanket', 'giraffe-domino', 'giraffe-lamp', 'giraffe-paperclip',
+    'giraffe-skateboard', 'giraffe-sweater', 'giraffe-trombone', 'goldfish-accordion', 'goldfish-banjo', 'goldfish-beanie',
+    'goldfish-plunger', 'goose-kettle', 'hamster-waffle', 'hedgehog-umbrella', 'hippo-sandwich', 'hippo-skateboard',
+    'hummingbird-suitcase', 'jellyfish-balloon', 'jellyfish-yoyo', 'kangaroo-pretzel', 'kiwi-xylophone', 'koala-trombone',
+    'koala-xylophone', 'ladybug-biscuit', 'ladybug-cowbell', 'ladybug-marble', 'ladybug-pineapple', 'lemur-banjo',
+    'lemur-radish', 'llama-doormat', 'llama-mitten', 'lobster-meatball', 'lobster-pencil', 'lynx-lantern',
+    'lynx-scooter', 'lynx-tractor', 'magpie-bathtub', 'magpie-potato', 'manatee-balloon', 'manatee-paperclip',
+    'meerkat-avocado', 'meerkat-noodle', 'meerkat-rake', 'mole-burrito', 'mole-marshmallow', 'mole-rocket',
+    'mole-teaspoon', 'mongoose-paperclip', 'mongoose-umbrella', 'moose-ruler', 'moose-scooter', 'moose-toothbrush',
+    'moth-eraser', 'narwhal-accordion', 'newt-clock', 'newt-noodle', 'newt-tractor', 'newt-waffle',
+    'octopus-muffin', 'octopus-saucepan', 'orca-banjo', 'orca-shovel', 'ostrich-domino', 'ostrich-flowerpot',
+    'otter-broom', 'otter-paperclip', 'otter-ruler', 'otter-xylophone', 'owl-backpack', 'panda-bongo',
+    'panda-cactus', 'parrot-bagpipe', 'parrot-mitten', 'parrot-scooter', 'parrot-umbrella', 'peacock-clock',
+    'pelican-blanket', 'pelican-lantern', 'pelican-mitten', 'pelican-rocket', 'pelican-waffle', 'pig-bagpipe',
+    'platypus-broom', 'pufferfish-avocado', 'raccoon-blanket', 'raccoon-ruler', 'raccoon-tambourine', 'rhino-bongo',
+    'rhino-bowtie', 'rhino-ruler', 'rhino-tractor', 'rhino-turnip', 'seahorse-bucket', 'seahorse-frisbee',
+    'seal-broom', 'seal-domino', 'seal-marshmallow', 'sheep-tractor', 'sheep-waffle', 'shrimp-balloon',
+    'sloth-balloon', 'sloth-hairbrush', 'snail-suitcase', 'snail-trombone', 'squid-bagpipe', 'squid-plunger',
+    'squid-sock', 'squid-teacup', 'squirrel-biscuit', 'squirrel-cactus', 'squirrel-eraser', 'squirrel-sock',
+    'starfish-balloon', 'starfish-clock', 'swan-kazoo', 'swan-rocket', 'tapir-dumpling', 'tapir-pretzel',
+    'tapir-saucepan', 'toad-dumpling', 'toad-xylophone', 'tortoise-sandwich', 'toucan-mitten', 'turkey-bathtub',
+    'turkey-ruler', 'walrus-marshmallow', 'walrus-radish', 'walrus-taco', 'walrus-xylophone', 'wolf-wheelbarrow',
+    'wombat-muffin', 'woodpecker-hairbrush', 'yak-cactus', 'yak-pumpkin', 'yak-trombone', 'yak-ukulele',
+    'zebra-teapot', 'zebra-umbrella',
   ];
 
   const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
@@ -919,17 +1206,115 @@
   });
   const IDS = new Set(COMBOS);
 
-  // A soft background colour per avatar, picked from its id.
-  const BGS = ['#f3d9b1', '#cfe3c1', '#c9dcef', '#e6d3ef', '#f5cfcf', '#d6ece6', '#f2e3a8', '#d9d4f2', '#f7d6bd', '#c6e4ea', '#e8e0d0', '#dfe8b8'];
-  const bgOf = (id) => {
-    let h = 0;
-    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return BGS[h % BGS.length];
-  };
+  // A dark jewel tone per avatar, like the app's own background, picked from its id.
+  const TONES = ['#3b1822', '#0f3036', '#171c38', '#18301f', '#2d1838', '#33200f', '#1d2734', '#3a2c10', '#26122a', '#10292a'];
+  const hashOf = (id) => { let h = 7; for (const ch of id) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return h; };
+  const bgOf = (id) => TONES[hashOf(id) % TONES.length];
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const GOLD = '#e7c06a';
+  const INK = '#1f1915';
+
+  // ---------- eyes and moods
+  const num = (v) => Number(v);
+  const bbox = (d) => {
+    const n = (d.match(/-?\d*\.?\d+/g) || []).map(Number);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); }
+    return [x0, y0, x1, y1];
+  };
+  const contains = ([tag, at], x, y) => {
+    if (tag === 'circle') return (x - at.cx) ** 2 + (y - at.cy) ** 2 <= at.r ** 2;
+    if (tag === 'ellipse') return ((x - at.cx) / at.rx) ** 2 + ((y - at.cy) / at.ry) ** 2 <= 1;
+    if (tag === 'path' && !/[a-z]/.test(at.d.replace(/[zZ]/g, ''))) { const [x0, y0, x1, y1] = bbox(at.d); return x >= x0 && x <= x1 && y >= y0 && y <= y1; }
+    return false;
+  };
+  const SKIN = (r) => !['line', 'eye', 'nose', 'glow', 'blush', 'smile', 'white', 'hole'].includes(r) && !String(r).startsWith('thick');
+  // The eyes of an animal: each with its size and the colour of the face around it (for the lids).
+  function eyesOf(a) {
+    const out = [];
+    const seen = new Set();
+    a.shapes.forEach((s, i) => {
+      const [tag, at, role] = s;
+      if (role !== 'eye' || (tag !== 'circle' && tag !== 'ellipse')) return;
+      const cx = num(at.cx), cy = num(at.cy);
+      const rx = num(at.r || at.rx), ry = num(at.r || at.ry);
+      if (rx < 1.4) return;
+      const before = a.shapes.slice(0, i).reverse();
+      const white = before.find((b) => b[2] === 'white' && (b[0] === 'circle' || b[0] === 'ellipse') && contains(b, cx, cy));
+      let e = { cx, cy, rx, ry };
+      let from = before;
+      if (white) {
+        if (seen.has(white)) return;
+        seen.add(white);
+        const w = white[1];
+        e = { cx: num(w.cx), cy: num(w.cy), rx: num(w.r || w.rx), ry: num(w.r || w.ry) };
+        from = a.shapes.slice(0, a.shapes.indexOf(white)).reverse();
+      }
+      const face = from.find((b) => SKIN(b[2]) && contains(b, e.cx, e.cy));
+      e.face = a.lid || (face ? face[2] : 'main');
+      out.push(e);
+    });
+    return out;
+  }
+  // f: how far the lid comes down (0 open … 1 shut); m: its slant (positive = lower towards the nose).
+  const MOODS = { sly: { f: 0.5, m: 0 }, smug: { f: 0.46, m: -0.32 }, grumpy: { f: 0.42, m: 0.5, brow: 1 }, wary: { f: 0.18, m: 0, brow: 2 }, sleepy: { f: 0.88, m: 0, lash: 1 } };
+  const MOOD_ROLL = ['sly', 'smug', 'grumpy', 'wary'];
+  const f2 = (v) => +v.toFixed(2);
+  function lids(eyes, mood) {
+    const M = MOODS[mood] || MOODS.sly;
+    const out = [];
+    for (const e of eyes) {
+      const m = e.cx < 42 ? M.m : -M.m;
+      const line = (x) => e.cy - e.ry + M.f * 2 * e.ry + m * (x - e.cx);
+      const N = 44;
+      const pts = [];
+      for (let i = 0; i < N; i++) { const t = (2 * Math.PI * i) / N; pts.push([e.cx + e.rx * Math.cos(t), e.cy + e.ry * Math.sin(t)]); }
+      const poly = [];
+      const edge = [];
+      for (let i = 0; i < N; i++) {
+        const p = pts[i], q = pts[(i + 1) % N];
+        const gp = p[1] - line(p[0]), gq = q[1] - line(q[0]);
+        if (gp < 0) poly.push(p);
+        if ((gp < 0) !== (gq < 0)) {
+          const k = gp / (gp - gq);
+          const c = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+          poly.push(c);
+          edge.push(c);
+        }
+      }
+      if (poly.length < 3) continue;
+      out.push(['path', { d: 'M' + poly.map(([x, y]) => `${f2(x)} ${f2(y)}`).join(' L') + ' Z' }, `lid:${e.face}`]);
+      if (edge.length === 2) {
+        const [p, q] = edge;
+        out.push(['path', { d: `M${f2(p[0])} ${f2(p[1])} L${f2(q[0])} ${f2(q[1])}` }, 'brow']);
+        if (M.lash) {
+          const lx = (p[0] + q[0]) / 2, ly = (p[1] + q[1]) / 2;
+          out.push(['path', { d: `M${f2(lx - e.rx * 0.5)} ${f2(ly + 0.4)} l-.6 1.4 M${f2(lx)} ${f2(ly + 0.6)} l0 1.5 M${f2(lx + e.rx * 0.5)} ${f2(ly + 0.4)} l.6 1.4` }, 'line']);
+        }
+      }
+      const r = Math.max(e.rx, 2.6);
+      const inner = e.cx < 42 ? 1 : -1;
+      if (M.brow === 1) out.push(['path', { d: `M${f2(e.cx - inner * r * 1.3)} ${f2(e.cy - e.ry - r * 1.05)} L${f2(e.cx + inner * r * 1.15)} ${f2(e.cy - e.ry - r * 0.25)}` }, 'brow']);
+      if (M.brow === 2 && e.cx > 42) out.push(['path', { d: `M${f2(e.cx - r * 1.2)} ${f2(e.cy - e.ry - r * 0.7)} Q${f2(e.cx)} ${f2(e.cy - e.ry - r * 1.7)} ${f2(e.cx + r * 1.2)} ${f2(e.cy - e.ry - r * 0.8)}` }, 'brow']);
+    }
+    return out;
+  }
+  // The mouth line, reshaped by the mood.
+  function mouthOf(d, mood) {
+    const m = d.match(/M(-?[\d.]+) (-?[\d.]+) Q(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)/);
+    if (!m) return d;
+    const x0 = +m[1], y = +m[2], cx = +m[3], x1 = +m[5];
+    const w = (x1 - x0) / 2;
+    switch (mood) {
+      case 'grumpy': return `M${x0} ${y + 1.6} Q${cx} ${y - 1.2} ${x1} ${y + 1.6}`;
+      case 'sleepy': return `M${f2(cx - w * 0.5)} ${y + 1} Q${cx} ${y + 1.8} ${f2(cx + w * 0.5)} ${y + 1}`;
+      case 'wary': return `M${x0} ${y + 1} q${f2(w / 2)} -1.6 ${f2(w)} 0 q${f2(w / 2)} 1.6 ${f2(w)} 0`;
+      default: return `M${x0} ${y + 0.6} Q${cx} ${y + 1.8} ${x1} ${y - 1.8} M${x1 - 0.4} ${y - 2.8} l1.2 1.6`;
+    }
+  }
 
   // The layers of one avatar: under (behind the animal), the animal (with worn things slotted in
-  // after its body), over (in front) and the paws on top. Each entry is [shape, palette].
+  // after its body), its lids and brows, over (in front) and the paws on top. Each entry is [shape, palette].
   function compose(id) {
     if (!IDS.has(id)) return null;
     const [aid, iid] = id.split('-');
@@ -937,66 +1322,153 @@
     const t = I[iid];
     if (!a || !t) return null;
     const head = a.head || [42, 48, 22, 20];
-    const anchors = { head, top: a.top || [42, 28], neck: a.neck || 69, mouth: a.mouth || [42, 61] };
+    const eyes = eyesOf(a);
+    const anchors = { head, top: a.top || [42, 28], neck: a.neck || 69, mouth: a.mouth || [42, 61], eyes, tid: iid };
     const ap = a.pal, tp = t.pal;
-    const under = [], over = [];
-    let worn = [];
-    let paws = [];
-    const items = t.s(anchors);
-    switch (t.kind) {
-      case 'hand': over.push(G(`translate(${HAND[0]} ${HAND[1]})`, items)); if (!t.nopaw) paws = [HAND]; break;
-      case 'top': {
-        const s = clamp(head[2] / 22, 0.65, 0.95);
-        const y = Math.max(anchors.top[1], (t.h || 0) * s + 2);
-        over.push(G(`translate(${anchors.top[0]} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, items)); break;
+    let under = [], over = [], worn = [], paws = [];
+    let mood = MOOD[iid] || MOOD_ROLL[hashOf(aid) % MOOD_ROLL.length];
+    const use = USE[iid];
+    if (use) {
+      const u = use(anchors);
+      under = u.under || [];
+      over = u.over || [];
+      paws = u.paws || [];
+      mood = u.mood || mood;
+    } else {
+      const items = t.s(anchors);
+      switch (t.kind) {
+        case 'hand': over.push(G(`translate(${HAND[0]} ${HAND[1]})`, items)); if (!t.nopaw) paws = [HAND]; break;
+        case 'top': {
+          const s = clamp(head[2] / 22, 0.65, 0.95);
+          const y = Math.max(anchors.top[1], (t.h || 0) * s + 2);
+          over.push(G(`translate(${anchors.top[0]} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, items)); break;
+        }
+        case 'neck': {
+          const s = clamp(head[2] / 22, 0.75, 1.1);
+          over.push(G(`translate(42 ${anchors.neck}) scale(${s.toFixed(2)})`, items)); break;
+        }
+        case 'mouth': over.push(G(`translate(${anchors.mouth[0]} ${anchors.mouth[1]})`, items)); break;
+        case 'reach': case 'float': over.push(...items); paws = [HAND]; break;
+        case 'ride': case 'front': over.push(...items); paws = t.paws || []; break;
+        case 'body': worn = items; break;
+        case 'back': under.push(...t.under(anchors)); worn = items; break;
       }
-      case 'neck': {
-        const s = clamp(head[2] / 22, 0.75, 1.1);
-        over.push(G(`translate(42 ${anchors.neck}) scale(${s.toFixed(2)})`, items)); break;
-      }
-      case 'mouth': over.push(G(`translate(${anchors.mouth[0]} ${anchors.mouth[1]})`, items)); break;
-      case 'reach': case 'float': over.push(...items); paws = [HAND]; break;
-      case 'ride': case 'front': over.push(...items); paws = t.paws || []; break;
-      case 'body': worn = items; break;
-      case 'back': under.push(...t.under(anchors)); worn = items; break;
     }
     const cut = a.bodyEnd ?? 1;
     const animal = [...a.shapes.slice(0, cut).map((s) => [s, ap]), ...worn.map((s) => [s, tp]), ...a.shapes.slice(cut).map((s) => [s, ap])];
+    const face = lids(eyes, mood).map((s) => [s, ap]);
     const pawShapes = paws.flatMap(([x, y]) => PAWS[a.paw || 'paw'](x, y, a.pawRole || 'main')).map((s) => [s, ap]);
-    return { a, t, head, anchors, bg: bgOf(id), under: under.map((s) => [s, tp]), animal, over: over.map((s) => [s, tp]), paws: pawShapes };
+    return { a, t, head, anchors, mood, bg: bgOf(id), under: under.map((s) => [s, tp]), animal, face, over: over.map((s) => [s, tp]), paws: pawShapes };
   }
 
   // ---------- rendering
-  const INK = '#2b2420';
   const PENCIL = '#2f2b26';
   const PAPER = '#f6f0e2';
   const attrs = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ');
 
-  function paintAvatar(shape, pal, bg) {
+  // Painted style: rich colour with light and shade on every shape, wobbly ink lines and hatching,
+  // a gold rim light, set in front of a dark jewel-toned night like the rest of the app.
+  const SHADE = 'url(#vlp-shade)';
+  const FX = { tea: '#b8743a', toast: '#e0a868', carve: '#ffd36a', leaf: '#d9782e', dirt: '#5a3a22', gold: GOLD };
+  const ROUND = 'stroke-linecap="round" stroke-linejoin="round"';
+  function paintAvatar(shape, pal, bg, layer, mood) {
     const [tag, at, role] = shape;
-    if (tag === 'g') return `<g ${attrs(at)}>${role.map((s) => paintAvatar(s, pal, bg)).join('')}</g>`;
-    const a = attrs(at);
-    const stroke = `stroke="${INK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+    if (tag === 'g') return `<g ${attrs(at)}>${role.map((s) => paintAvatar(s, pal, bg, layer, mood)).join('')}</g>`;
+    const a = role === 'smile' ? attrs({ d: mouthOf(at.d, mood) }) : attrs(at);
     if (role.startsWith('thick:')) {
-      const c = pal[role.slice(6)] || pal.main;
-      return `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>` +
-        `<${tag} ${a} fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const c = pal[role.slice(6)] || FX[role.slice(6)] || pal.main;
+      return layer === 'ink' ? `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="4.4" ${ROUND}/>` +
+        `<${tag} ${a} fill="none" stroke="${c}" stroke-width="2.4" ${ROUND}/>` : '';
+    }
+    if (role.startsWith('lid:')) {
+      const r = role.slice(4);
+      const c = r === 'dark' ? pal.dark || pal.main : pal[r] || pal.main;
+      return layer === 'ink' ? `<${tag} ${a} fill="none" stroke="${INK}" stroke-width=".8" ${ROUND}/>` : `<${tag} ${a} fill="${c}"/><${tag} ${a} fill="${SHADE}"/>`;
+    }
+    if (layer === 'ink') {
+      switch (role) {
+        case 'glow': case 'blush': case 'dust': case 'pale': case 'fx': return '';
+        case 'bubble': return `<${tag} ${a} fill="none" stroke="#e8f4ff" stroke-width=".7" opacity=".85"/>`;
+        case 'eye': case 'nose': {
+          let s = `<${tag} ${a} fill="${INK}"/>`;
+          const r = Number(at.r || at.rx);
+          if (role === 'eye' && r >= 2.2) s += `<circle cx="${(Number(at.cx) + r * 0.35).toFixed(2)}" cy="${(Number(at.cy) - r * 0.38).toFixed(2)}" r="${(r * 0.3).toFixed(2)}" fill="#fff4d8"/>`;
+          return s;
+        }
+        case 'line': case 'smile': return `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="1.5" ${ROUND}/>`;
+        case 'brow': return `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="1.7" ${ROUND}/>`;
+        case 'lens': return `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="1.3"/><circle cx="${Number(at.cx) - 2}" cy="${Number(at.cy) - 2.4}" r="1.4" fill="#fff"/>`;
+        default: return `<${tag} ${a} fill="none" stroke="${INK}" stroke-width="${role === 'white' ? 1 : 1.4}" ${ROUND}/>`;
+      }
     }
     switch (role) {
-      case 'line': return `<${tag} ${a} fill="none" ${stroke}/>`;
-      case 'glow': return `<${tag} ${a} fill="${pal.light}" opacity=".35"/>`;
-      case 'blush': return `<${tag} ${a} fill="#ff6b81" opacity=".35"/>`;
-      case 'hole': return `<${tag} ${a} fill="${bg}" ${stroke}/>`;
-      case 'white': return `<${tag} ${a} fill="#fffdf8" ${stroke.replace('2"', '1.4"')}/>`;
-      case 'eye': case 'nose': {
-        let s = `<${tag} ${a} fill="${INK}"/>`;
-        const r = Number(at.r || at.rx);
-        if (role === 'eye' && r >= 2.4) s += `<circle cx="${Number(at.cx) + r * 0.35}" cy="${Number(at.cy) - r * 0.38}" r="${(r * 0.36).toFixed(2)}" fill="#fff"/>`;
-        return s;
+      case 'line': case 'eye': case 'nose': case 'smile': case 'brow': case 'blush': case 'bubble': return '';
+      case 'fx': return `<${tag} ${a} fill="none" stroke="${GOLD}" stroke-width="1.2" ${ROUND} opacity=".9"/>`;
+      case 'pale': return `<${tag} ${a} fill="none" stroke="#d8e6ee" stroke-width="1" ${ROUND} opacity=".7"/>`;
+      case 'dust': return `<${tag} ${a} fill="#d9cbb0" opacity=".3"/>`;
+      case 'lens': return `<${tag} ${a} fill="#d6f0fa" opacity=".28"/>`;
+      case 'glow': return `<${tag} ${a} fill="${pal.light}" opacity=".5" filter="url(#vlp-bloom)"/>`;
+      case 'hole': return `<${tag} ${a} fill="${bg}"/>`;
+      case 'white': return `<${tag} ${a} fill="#f6eedc"/><${tag} ${a} fill="${SHADE}"/>`;
+      case 'dark': {
+        const c = pal.dark || pal.main;
+        return `<${tag} ${a} fill="${c}"/><${tag} ${a} fill="${SHADE}"/><${tag} ${a} fill="url(#vlp-hatch)" opacity=".5"/><${tag} ${a} fill="url(#vlp-cross)" mask="url(#vlp-side)" opacity=".65"/>`;
       }
-      default: return `<${tag} ${a} fill="${pal[role] || pal.main}" ${stroke}/>`;
+      default: {
+        const c = FX[role] || pal[role] || pal.main;
+        return `<${tag} ${a} fill="${c}"/><${tag} ${a} fill="${SHADE}"/><${tag} ${a} fill="url(#vlp-hatch)" mask="url(#vlp-side)" opacity=".9"/>`;
+      }
     }
   }
+  // The outline of the whole figure in one colour, for the rim light and the cast shadow.
+  const NOSIL = new Set(['line', 'eye', 'nose', 'glow', 'blush', 'smile', 'fx', 'pale', 'bubble', 'dust', 'brow', 'lens']);
+  function silhouette(shape, col) {
+    const [tag, at, role] = shape;
+    if (tag === 'g') return `<g ${attrs(at)}>${role.map((s) => silhouette(s, col)).join('')}</g>`;
+    if (NOSIL.has(role) || role.startsWith('lid:')) return '';
+    if (role.startsWith('thick:')) return `<${tag} ${attrs(at)} fill="none" stroke="${col}" stroke-width="4.4" ${ROUND}/>`;
+    return `<${tag} ${attrs(at)}/>`;
+  }
+
+  // The night behind: a candle glow behind the head, a faint gold ring, a few gold sparks, the
+  // figure's shadow on the ground and darker corners.
+  const SPOTS = [[8, 10], [20, 6], [90, 10], [94, 30], [6, 34], [86, 50], [12, 56], [70, 6], [32, 8], [4, 72], [94, 70]];
+  const SPARK = (x, y, k) => `<path d="M${x} ${y - 3 * k} Q${x + 0.4 * k} ${y - 0.4 * k} ${x + 3 * k} ${y} Q${x + 0.4 * k} ${y + 0.4 * k} ${x} ${y + 3 * k} Q${x - 0.4 * k} ${y + 0.4 * k} ${x - 3 * k} ${y} Q${x - 0.4 * k} ${y - 0.4 * k} ${x} ${y - 3 * k} Z" fill="${GOLD}"/>`;
+  function background(id, bg) {
+    let h = hashOf(id);
+    const next = () => (h = (h * 1103515245 + 12345) >>> 0) / 4294967296;
+    let s = `<rect width="100" height="100" fill="${bg}"/><rect width="100" height="100" fill="url(#vlp-vig)"/>`;
+    s += `<circle cx="44" cy="42" r="46" fill="url(#vlp-glow)"/>`;
+    s += `<circle cx="44" cy="46" r="43" fill="none" stroke="${GOLD}" stroke-width=".5" stroke-dasharray="1 2.2" opacity=".35"/>`;
+    s += `<circle cx="44" cy="46" r="39.5" fill="none" stroke="${GOLD}" stroke-width=".35" opacity=".22"/>`;
+    const n = 4 + Math.floor(next() * 3);
+    const spots = SPOTS.slice().sort(() => next() - 0.5).slice(0, n);
+    for (const [x, y] of spots) {
+      const k = 0.5 + next() * 0.6;
+      s += next() < 0.7 ? `<g opacity="${(0.45 + next() * 0.45).toFixed(2)}">${SPARK(x, y, k)}</g>` : `<circle cx="${x}" cy="${y}" r=".7" fill="${GOLD}" opacity=".55"/>`;
+    }
+    s += `<ellipse cx="44" cy="99" rx="40" ry="7" fill="#000" opacity=".45" filter="url(#vlp-bloom)"/>`;
+    return s;
+  }
+
+  const PAINT_DEFS = '<defs>' +
+    '<linearGradient id="vlp-shade" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff3d6" stop-opacity=".34"/><stop offset=".42" stop-color="#fff3d6" stop-opacity="0"/>' +
+    '<stop offset=".62" stop-color="#1a0c06" stop-opacity="0"/><stop offset="1" stop-color="#1a0c06" stop-opacity=".45"/></linearGradient>' +
+    '<radialGradient id="vlp-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6d488" stop-opacity=".5"/><stop offset=".55" stop-color="#e7a64a" stop-opacity=".16"/><stop offset="1" stop-color="#e7a64a" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="vlp-vig" cx=".46" cy=".44" r=".72"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>' +
+    '<pattern id="vlp-hatch" width="1.9" height="1.9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.9" stroke="#1f1915" stroke-width=".4"/></pattern>' +
+    '<pattern id="vlp-cross" width="1.9" height="1.9" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="1.9" stroke="#1f1915" stroke-width=".4"/></pattern>' +
+    '<linearGradient id="vlp-sideg" x1="0" y1="0" x2="1" y2="1"><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".95" stop-color="#fff" stop-opacity=".95"/></linearGradient>' +
+    '<mask id="vlp-side" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#vlp-sideg)"/></mask>' +
+    '<mask id="vlp-bite" maskContentUnits="objectBoundingBox" x="-.2" y="-.2" width="1.4" height="1.4"><rect x="-.2" y="-.2" width="1.4" height="1.4" fill="#fff"/>' +
+    '<circle cx=".02" cy=".34" r=".2" fill="#000"/><circle cx=".12" cy=".14" r=".13" fill="#000"/></mask>' +
+    '<filter id="vlp-bloom" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>' +
+    '<filter id="vlp-wash" x="-4%" y="-4%" width="108%" height="108%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3" result="n"/>' +
+    '<feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" xChannelSelector="R" yChannelSelector="G" result="d"/>' +
+    '<feColorMatrix in="d" type="matrix" values=".84 .1 .04 0 0  .05 .8 .06 0 0  .03 .08 .72 0 0  0 0 0 1 0" result="m"/>' +
+    '<feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="5" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 .2  0 0 0 0 .12  0 0 0 0 .05  0 0 0 -1.2 .6" result="gg"/>' +
+    '<feComposite in="gg" in2="d" operator="in" result="grain"/><feMerge><feMergeNode in="m"/><feMergeNode in="grain"/></feMerge></filter>' +
+    '</defs>';
 
   function paintSketch(shape) {
     const [tag, at, role] = shape;
@@ -1006,9 +1478,10 @@
       return `<${tag} ${a} fill="none" stroke="${PENCIL}" stroke-width="3.6"/><${tag} ${a} fill="none" stroke="${PAPER}" stroke-width="1.6"/>`;
     }
     switch (role) {
-      case 'glow': case 'blush': return '';
+      case 'glow': case 'blush': case 'dust': return '';
       case 'eye': case 'nose': return `<${tag} ${a} fill="${PENCIL}"/>`;
-      case 'line': return `<${tag} ${a} fill="none" stroke="${PENCIL}"/>`;
+      case 'line': case 'smile': case 'fx': case 'pale': case 'brow': return `<${tag} ${a} fill="none" stroke="${PENCIL}"/>`;
+      case 'bubble': case 'lens': return `<${tag} ${a} fill="none" stroke="${PENCIL}" stroke-width=".6"/>`;
       case 'white': case 'hole': return `<${tag} ${a} fill="${PAPER}" stroke="${PENCIL}"/>`;
       case 'dark': return `<${tag} ${a} fill="url(#vl-hatch)" stroke="${PENCIL}"/>`;
       default: return `<${tag} ${a} fill="${PAPER}" fill-opacity=".82" stroke="${PENCIL}"/>`;
@@ -1018,20 +1491,24 @@
   function avatarBody(id) {
     const c = compose(id);
     if (!c) return null;
-    const [hx, hy, hrx, hry] = c.head;
-    const sx = hx - hrx * 0.38, sy = hy - hry * 0.48;
-    const shine = `<ellipse cx="${sx}" cy="${sy}" rx="${(hrx * 0.32).toFixed(1)}" ry="${(hry * 0.16).toFixed(1)}" fill="#fff" opacity=".28" transform="rotate(-20 ${sx} ${sy})"/>`;
-    const paint = (list) => list.map(([s, pal]) => paintAvatar(s, pal, c.bg)).join('');
-    return `<rect width="100" height="100" fill="${c.bg}"/><circle cx="50" cy="44" r="40" fill="#fff" opacity=".22"/>` +
-      paint(c.under) + paint(c.animal) + shine + paint(c.over) + paint(c.paws);
+    const all = [...c.under, ...c.animal, ...c.face, ...c.over, ...c.paws];
+    // Each shape gets its colour, then its ink, so outlines behind a shape stay hidden.
+    const one = ([s, pal]) => paintAvatar(s, pal, c.bg, 'fill', c.mood) + paintAvatar(s, pal, c.bg, 'ink', c.mood);
+    const sil = all.map(([s]) => silhouette(s, '#000')).join('');
+    const rim = all.map(([s]) => silhouette(s, GOLD)).join('');
+    const layered = `<g filter="url(#vlp-wash)"><g transform="translate(1.8 2)" fill="#000" opacity=".4">${sil}</g>` +
+      `<g transform="translate(-1 -1.1)" fill="${GOLD}" opacity=".85">${rim}</g>${all.map(one).join('')}</g>`;
+    return PAINT_DEFS + background(id, c.bg) + layered;
   }
 
+  // German names join animal and thing with the word that fits: "Truthahn in Badewanne".
+  const PREP = { bathtub: 'in', wheelbarrow: 'in', rocket: 'in', blanket: 'in', skateboard: 'auf', scooter: 'auf', tractor: 'auf', doormat: 'auf', umbrella: 'unter' };
   const name = (id, lang = 'en') => {
     if (!IDS.has(String(id))) return '';
     const [aid, iid] = String(id).split('-');
     const a = ANIMAL_NAMES[aid];
     const t = THING_NAMES[iid];
-    return lang === 'de' ? `${a[1]} mit ${t[1]}` : `${t[0]} ${a[0]}`;
+    return lang === 'de' ? `${a[1]} ${PREP[iid] || 'mit'} ${t[1]}` : `${t[0]} ${a[0]}`;
   };
   // Case-insensitive, with ß and ss treated alike ("STRAUSS" is "Strauß").
   const fold = (s) => String(s || '').trim().toLowerCase().replace(/ß/g, 'ss');
@@ -1044,7 +1521,7 @@
     items: ITEMS.map(({ id, kind }) => ({ id, kind, en: THING_NAMES[id][0], de: THING_NAMES[id][1] })),
     list: LIST,
     ids: COMBOS.slice(),
-    // The player name for an avatar id: "Lantern Otter" / "Otter mit Laterne".
+    // The player name for an avatar id: "Umbrella Parrot" / "Papagei unter Regenschirm".
     name,
     // The avatar id whose name this is (in either language), or null.
     byName: (n) => byLowerName.get(fold(n)) || null,
@@ -1079,6 +1556,8 @@
     sketchDefs: '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
       '<filter id="vl-pencil" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="7" result="n"/>' +
       '<feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter>' +
+      '<mask id="vlp-bite" maskContentUnits="objectBoundingBox" x="-.2" y="-.2" width="1.4" height="1.4"><rect x="-.2" y="-.2" width="1.4" height="1.4" fill="#fff"/>' +
+      '<circle cx=".02" cy=".34" r=".2" fill="#000"/><circle cx=".12" cy=".14" r=".13" fill="#000"/></mask>' +
       '<pattern id="vl-hatch" width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="2.6" stroke="#2f2b26" stroke-width=".45"/></pattern>' +
       '</defs></svg>',
   };
