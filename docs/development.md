@@ -70,13 +70,14 @@ pick it up again.
 
 | Sender | Events |
 |--------|--------|
-| Phone | `player:hello`, `join`, `update`, `leave`, `life`, `cmd` (`slot` 2 = second commander), `partner`, `confirmOrder`, `endTurn`, `claim` |
+| Phone | `player:hello`, `join`, `update`, `leave`, `life`, `cmd` (`slot` 2 = second commander), `partner`, `confirmOrder`, `combat`, `endTurn`, `claim` |
 | Dashboard | `display:hello` |
-| Game master | `admin:auth`, `admin:setupPin` (first start, local only); with login: `admin:changePin`, `start`, `restart`, `rerollStart`, `toLobby`, `resetAll`, `restore`, `settings`, `edit`, `team`, `kick`, `life`, `cmd`, `partner`, `seat`, `seatPos`, `table`, `turn`, `claimCode` |
+| Game master | `admin:auth`, `admin:setupPin` (first start, local only); with login: `admin:changePin`, `start`, `restart`, `rerollStart`, `toLobby`, `resetAll`, `restore`, `settings`, `edit`, `team`, `kick`, `life`, `cmd`, `partner`, `seat`, `seatPos`, `table`, `turn`, `claimCode`, `log` |
 | Server | `state`, `claimed`, `replaced`, `kicked`, `resession`, `admin:revoked` |
 
-Routes: `/`, `/dash`, `/admin` → `index.html`; `/play` → `play.html`; `/api/join-info` (join URL,
-QR SVG, dashboard URL); `/fonts/…` from `node_modules/@fontsource`; everything else from `public/`.
+Routes: `/`, `/dash`, `/admin` → `index.html`; `/play` → `play.html`; `/about` → `about.html`;
+`/api/join-info` (join URL, QR SVG, dashboard URL); `/healthz` (JSON with app, version and local name,
+used by the Android TV app to recognise a server); `/fonts/…` from `node_modules/@fontsource`; everything else from `public/`.
 
 ## Security design
 
