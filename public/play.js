@@ -24,7 +24,7 @@
   let editing = !!SEAT && params.get('edit') === '1';
   let selectedColor = null;
   let selectedAvatar = null;
-  let avatarChoices = null; // the 16 avatars offered, the selected one first
+  let avatarChoices = null; // the 16 avatars offered, the suggested one first
   let lastLife = null;
   let clockOffset = 0; // server time − local time
   let wasMyTurn = false;
@@ -214,20 +214,24 @@
       b.onclick = () => { selectedColor = b.dataset.color; buzz(); renderForm(me()); };
     });
 
-    // Avatars are unique like colours. 16 from the collection are offered, picked at random; the
-    // selected one always comes first.
+    // Avatars are unique like colours. 16 from the collection are offered, picked at random, the
+    // suggested one (when editing: the player's own) first. They stay in place while picking, so
+    // the first one can always be picked again.
     const takenAv = new Set(state.players.filter((o) => !p || o.id !== p.id).map((o) => o.avatar));
-    if (!selectedAvatar || takenAv.has(selectedAvatar)) {
+    const offered = (id) => !!avatarChoices && avatarChoices.includes(id);
+    if (!selectedAvatar || (takenAv.has(selectedAvatar) && !offered(selectedAvatar))) {
       const match = VLAvatars.byName($('nameInput').value);
       selectAvatar(match && !takenAv.has(match) ? match : VL.randomAvatars(1, [...takenAv])[0]);
     }
-    if (!avatarChoices || avatarChoices.some((id) => takenAv.has(id))) {
-      avatarChoices = [selectedAvatar, ...VL.randomAvatars(15, [...takenAv, selectedAvatar])];
-    }
-    // A picked avatar swaps places with the first one, the others stay where they are.
-    const at = avatarChoices.indexOf(selectedAvatar);
-    if (at > 0) avatarChoices[at] = avatarChoices[0];
-    avatarChoices[0] = selectedAvatar;
+    if (!avatarChoices) avatarChoices = [selectedAvatar, ...VL.randomAvatars(15, [...takenAv, selectedAvatar])];
+    // Only an avatar that somebody else took is replaced.
+    avatarChoices.forEach((id, i) => {
+      if (!takenAv.has(id)) return;
+      avatarChoices[i] = VL.randomAvatars(1, [...takenAv, ...avatarChoices, selectedAvatar])[0];
+      if (id === selectedAvatar) selectAvatar(avatarChoices[i]);
+    });
+    // Selected by typing its name, but not offered yet: it takes the last place.
+    if (!offered(selectedAvatar)) avatarChoices[avatarChoices.length - 1] = selectedAvatar;
     $('avatarName').textContent = VL.avatarName(selectedAvatar);
     $('avatarGrid').innerHTML = avatarChoices.map((id) => `
       <button type="button" class="av-pick ${id === selectedAvatar ? 'sel' : ''}" data-avatar="${id}"
@@ -291,7 +295,6 @@
     if (match && match !== selectedAvatar && !state.players.some((o) => o.avatar === match && (!me() || o.id !== me().id))) {
       selectedAvatar = match;
       generatedName = VL.avatarName(match);
-      avatarChoices = null;
       renderForm(me());
     }
   });

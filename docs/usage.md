@@ -70,8 +70,8 @@ is out as soon as one of its players is out.
 
 1. Enter a name, or keep the suggested one (a random name such as "Umbrella Parrot"; tapping the
    field clears it, 🎲 next to it picks another). Every suggested name has its own avatar.
-   Below are 16 avatars to pick from, the selected one always first. Without a name of your own, the
-   name changes with the avatar. Pick a free colour, **Join**. Before the start **Edit** and **Leave**
+   Below are 16 avatars to pick from, the suggested one first. Without a name of your own, the name
+   changes with the avatar. Pick a free colour, **Join**. Before the start **Edit** and **Leave**
    are possible.
 2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
    opponent. **I play two commanders** gives opponents two counters for you.
