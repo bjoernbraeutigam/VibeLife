@@ -692,7 +692,7 @@
           ${avatar(p, 'ap-av')}
           <input type="text" maxlength="${state.maxName}" value="${VL.esc(p.name)}" data-name="${p.id}">
           <select data-color="${p.id}">${colorOpts}</select>
-          <select data-avatar="${p.id}" title="${t('adm.avatar')}">${state.avatars.map((a) => {
+          <select data-avatar="${p.id}" title="${t('adm.avatar')}">${VLAvatars.list.slice().sort((x, y) => VL.avatarName(x).localeCompare(VL.avatarName(y))).map((a) => {
             const taken = state.players.some((o) => o.avatar === a.id && o.id !== p.id);
             return `<option value="${a.id}" ${a.id === p.avatar ? 'selected' : ''} ${taken ? 'disabled' : ''}>${VL.esc(VL.avatarName(a))}${taken ? t('taken') : ''}</option>`;
           }).join('')}</select>

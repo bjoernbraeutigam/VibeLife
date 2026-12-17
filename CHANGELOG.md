@@ -2,6 +2,11 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Avatars reworked. The suggested name on joining comes with a matching avatar.
+- About: note that all graphics are AI-generated.
+
 ## 0.3.1
 
 - Game settings: a switch for the automatic draw of the starting player (on by default).
