@@ -875,10 +875,21 @@
       const [mx, my] = an.mouth;
       return { over: [place(I.slipper, an, at([4, -12], [mx + 8, my + 3], -6, 0.62))], mood: 'sly' };
     },
+    // drawing a little landscape on a sheet of paper
     pencil: (an) => {
-      const [mx, my] = an.mouth;
-      const x = fit([4.96, -17.3], [-2.8, 9.6], [mx + 1, my + 1], [mx + 20, my + 3]);
-      return { over: [place(I.pencil, an, x)], mood: 'sly' };
+      const x = fit([13.8, -48.1], [-5, 17.3], [80, 90], [68, 60]);
+      return { over: [P('M48 84 L92 79 L95 99 L50 100 Z', 'paper'), L('M54 95 L60 88 L64 92 L70 84 L76 93 M57 85 a2.5 2.5 0 1 0 .1 0'), place(I.pencil, an, x)],
+        paws: [x.pt([-1, 2])], mood: 'wary' };
+    },
+    // a sock puppet on the paw
+    sock: () => ({ over: [P('M63 97 L65 66 Q65 53 76 51 Q89 51 89 64 L87 97 Z'), P('M65 64 Q65 53 76 51 Q89 51 89 64 Q78 59 65 64 Z', 'accent'),
+      L('M67 71 Q77 76 87 71'), C(71, 62, 2.8, 'light'), C(82, 61, 2.8, 'light'), C(71.5, 62.3, 1.3, 'eye'), C(81.5, 61.3, 1.3, 'eye'),
+      P('M62 88 L88 88 L88 97 L62 97 Z', 'light'), L('M66 88 L66 97 M71 88 L71 97 M76 88 L76 97 M81 88 L81 97 M86 88 L86 97'), P('M92 64 l5 -3 M93 70 l6 0', 'fx')], mood: 'smug' }),
+    // riding a rocket through the night
+    rocket: (an) => {
+      const r = I.rocket.s(an);
+      return { over: [P('M-4 86 l-10 -2 M-2 94 l-12 2 M2 74 l-10 -4', 'fx'), G('translate(4 4) rotate(-9 48 88)', [...r, P('M10 84 Q-10 80 -14 88 Q-10 96 10 92 Z', 'x1'), P('M10 86 Q-2 84 -4 88 Q-2 92 10 90 Z', 'accent')]),
+        P('M4 70 l-8 -1 M6 62 l-9 -2 M2 78 l-7 0', 'fx')], paws: [[28, 80], [60, 74]], mood: 'smug' };
     },
     kazoo: (an) => ({ over: [G(`translate(${an.mouth[0]} ${an.mouth[1]})`, I.kazoo.s(an)), ...notes(an.mouth[0] + 32, an.mouth[1] - 6)], mood: 'smug' }),
     noodle: (an) => ({ over: [G(`translate(${an.mouth[0]} ${an.mouth[1]})`, I.noodle.s(an)), P(`M${an.mouth[0] + 7} ${an.mouth[1] + 4} q4 1 6 -2 M${an.mouth[0] + 8} ${an.mouth[1] + 9} q4 1 6 -2`, 'pale')], mood: 'sly' }),
@@ -1406,7 +1417,7 @@
   // Painted style: rich colour with light and shade on every shape, wobbly ink lines and hatching,
   // a gold rim light, set in front of a dark jewel-toned night like the rest of the app.
   const SHADE = 'url(#vlp-shade)';
-  const FX = { tea: '#b8743a', toast: '#e0a868', carve: '#ffd36a', leaf: '#d9782e', dirt: '#5a3a22', gold: GOLD };
+  const FX = { paper: '#efe4cc', tea: '#b8743a', toast: '#e0a868', carve: '#ffd36a', leaf: '#d9782e', dirt: '#5a3a22', gold: GOLD };
   const ROUND = 'stroke-linecap="round" stroke-linejoin="round"';
   function paintAvatar(shape, pal, bg, layer, mood) {
     const [tag, at, role] = shape;
@@ -1539,7 +1550,7 @@
   }
 
   // German names join animal and thing with the word that fits: "Truthahn in Badewanne".
-  const PREP = { bathtub: 'in', wheelbarrow: 'in', rocket: 'in', blanket: 'in', skateboard: 'auf', scooter: 'auf', tractor: 'auf', doormat: 'auf', umbrella: 'unter' };
+  const PREP = { bathtub: 'in', wheelbarrow: 'in', rocket: 'auf', blanket: 'in', skateboard: 'auf', scooter: 'auf', tractor: 'auf', doormat: 'auf', umbrella: 'unter' };
   const name = (id, lang = 'en') => {
     if (!IDS.has(String(id))) return '';
     const [aid, iid] = String(id).split('-');
