@@ -22,6 +22,43 @@ test/                 automated tests (below)
 scripts/              stage-server.mjs, runtime-files.mjs, prune-deps.mjs, licenses.mjs (below); licenses/: desktop and Android runtime texts
 ```
 
+## Data flow
+
+```mermaid
+flowchart TB
+  subgraph clients["Devices in the local network"]
+    direction LR
+    P["📱 Phones<br/>/play"]
+    D["📺 Dashboard<br/>/dash (browser or TV app)"]
+    A["🎲 Console<br/>/admin"]
+  end
+
+  S[("VibeLife server<br/>game state in memory")]
+
+  subgraph disk["Data folder"]
+    direction LR
+    F["state.json<br/>game and settings"]
+    K["admin.json<br/>PIN as hash"]
+    L["logs/<br/>action log"]
+  end
+
+  G["gamemodes/*.json"]
+
+  P <-- "↑ player:* with token<br/>↓ state" --> S
+  D <-- "↑ display:hello<br/>↓ state" --> S
+  A <-- "↑ admin:* after PIN login<br/>↓ state, log" --> S
+
+  G -- "read at start" --> S
+  S <-- "saved after 300 ms,<br/>loaded at start" --> F
+  S <-- "PIN check" --> K
+  S -- "one line per action" --> L
+```
+
+Every device talks to the server over Socket.IO. Phones, dashboard and console send events, and after
+each change the server sends the whole public state back to everyone. Tokens and the PIN never leave
+the server. The game state lives in memory and is written to `state.json` shortly after each change,
+so a restart can pick it up again.
+
 ## State and events
 
 - `publicState()` is sent as `state` to everyone: players without tokens, settings, table, turn,
