@@ -78,7 +78,7 @@ mkdirSync(dataDir, { recursive: true });
 process.env.STATE_FILE ??= join(dataDir, "state.json");
 
 // Menu texts follow the language chosen in the console (read once at start).
-// Saves from before the language setting were German, like in the server.
+// Without a saved language: English, like the server.
 const TEXT = {
 	en: {
 		cantStart: "VibeLife cannot start.",
@@ -119,7 +119,7 @@ function savedLanguage(): "en" | "de" {
 	try {
 		const s = JSON.parse(readFileSync(process.env.STATE_FILE as string, "utf8"));
 		const lang = s && s.settings && s.settings.language;
-		return lang === "en" || lang === "de" ? lang : "de";
+		return lang === "de" ? "de" : "en";
 	} catch {
 		return "en"; // first start
 	}
@@ -192,10 +192,7 @@ async function confirmQuit() {
 			defaultId: 1,
 			cancelId: 1,
 		});
-		if (response === 0) {
-			server.flushSave(); // changes from the last moment
-			Utils.quit(0);
-		}
+		if (response === 0) quitApp();
 	} finally {
 		asking = false;
 	}
@@ -233,7 +230,7 @@ tray.on("tray-clicked", (event: any) => {
 			Utils.openPath(dataDir);
 			break;
 		case "quit":
-			Utils.quit(0);
+			quitApp();
 			break;
 		case undefined:
 		case "":
@@ -275,6 +272,12 @@ ApplicationMenu.setApplicationMenu([
 ApplicationMenu.on("application-menu-clicked", (event: any) => {
 	if (event?.data?.action === "console") openConsole();
 });
+
+// Quit from the dialog or the tray: save, tell the network that vibelife.local is gone, then quit.
+function quitApp() {
+	server.flushSave();
+	server.mdnsGoodbye(() => Utils.quit(0));
+}
 
 // Every way of quitting (dialog, tray, menu): write the latest game state first.
 Electrobun.events.on("before-quit", () => server.flushSave());

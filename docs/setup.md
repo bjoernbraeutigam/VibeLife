@@ -148,7 +148,7 @@ local network:
 - Sockets are only accepted from the app's own origin (or `PUBLIC_URL`), so other web pages cannot
   connect through a visitor's browser.
 - The first PIN can only be set on the server itself (local address and `localhost` Host header).
-- Content Security Policy (scripts only from the app), `nosniff`, framing only by the app itself.
+- Content Security Policy (scripts only from the app), `nosniff`, no framing (no page can embed VibeLife).
 - Max. 20 socket events per second per connection, messages up to 64 KB; invalid input is rejected
   without stopping the server.
 

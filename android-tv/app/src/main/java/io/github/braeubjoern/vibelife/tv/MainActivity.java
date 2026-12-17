@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
         else if (saved == null && last != null) {
             status.setText(getString(R.string.checking, last.replaceFirst("^https?://", "")));
             worker.execute(() -> {
-                Server s = Discovery.probe(last, false, 2500);
+                Server s = Discovery.probe(last, 2500);
                 main.post(() -> {
                     if (s != null && !isFinishing()) open(s.url);
                 });
@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
 
     private void checkLocal() {
         worker.execute(() -> {
-            boolean up = Discovery.probe(ServerService.LOCAL_URL, false, 800) != null;
+            boolean up = Discovery.probe(ServerService.LOCAL_URL, 800) != null;
             main.post(() -> setLocalRunning(up));
         });
     }
@@ -239,7 +239,7 @@ public class MainActivity extends Activity {
             Server s = null;
             boolean ended = false;
             for (int i = 0; i < LOCAL_WAIT_S && s == null && !ended && !isFinishing(); i++) {
-                s = Discovery.probe(ServerService.LOCAL_URL, false, 800);
+                s = Discovery.probe(ServerService.LOCAL_URL, 800);
                 ended = s == null && ServerService.ended(this);
                 if (s == null && !ended) SystemClock.sleep(1000);
             }
@@ -319,7 +319,7 @@ public class MainActivity extends Activity {
         String shown = url.replaceFirst("^https?://", "");
         status.setText(getString(R.string.checking, shown));
         worker.execute(() -> {
-            Server s = Discovery.probe(url, false, 3000);
+            Server s = Discovery.probe(url, 3000);
             main.post(() -> {
                 if (s != null) open(s.url);
                 else error.setText(getString(R.string.not_vibelife, shown));

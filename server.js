@@ -575,7 +575,7 @@ app.use((req, res, next) => {
 });
 
 // Security headers. Scripts only from the app itself; inline styles are needed (colours are set
-// per element). Frames only from the app (the shared-phone mode frames /play).
+// per element). No framing at all.
 app.use((_req, res, next) => {
   res.set({
     'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self' ws: wss:; frame-src 'none'; frame-ancestors 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
@@ -1599,7 +1599,7 @@ server.listen(PORT, () => {
   console.log(`  Players:               ${base}/play`);
   if (ENV_PIN) console.log('  Admin PIN:             from the environment variable ADMIN_PIN');
   else if (pinRecord) console.log(`  Admin PIN:             set (forgot it? delete ${PIN_FILE} and restart)`);
-  else if (IN_CONTAINER) console.log('  Admin PIN:             none – set the environment variable ADMIN_PIN (it cannot be set in the console here)');
+  else if (IN_CONTAINER) console.log('  Admin PIN:             none – set the environment variable ADMIN_PIN or INITIAL_PIN (it cannot be set in the console here)');
   else console.log('  Admin PIN:             none yet – set it when you first open the game master console on this computer');
   restartMdns();
   if (OPEN_BROWSER && openBrowser(`http://localhost:${PORT}/admin`)) {
