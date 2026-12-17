@@ -44,9 +44,9 @@ flowchart TB
 
   G["gamemodes/*.json"]
 
-  P <-- "↑ player:* with token<br/>↓ state" --> S
-  D <-- "↑ display:hello<br/>↓ state" --> S
-  A <-- "↑ admin:* after PIN login<br/>↓ state, log" --> S
+  P <-- "↓ player:* with token<br/>↑ state" --> S
+  D <-- "↓ display:hello<br/>↑ state" --> S
+  A <-- "↓ admin:* after PIN login<br/>↑ state, log" --> S
 
   G -- "read at start" --> S
   S <-- "saved after 300 ms,<br/>loaded at start" --> F
@@ -55,9 +55,10 @@ flowchart TB
 ```
 
 Every device talks to the server over Socket.IO. Phones, dashboard and console send events, and after
-each change the server sends the whole public state back to everyone. Tokens and the PIN never leave
-the server. The game state lives in memory and is written to `state.json` shortly after each change,
-so a restart can pick it up again.
+each change the server sends the whole public state back to everyone. That state never contains player
+tokens or the PIN. Each phone only gets its own token, when it joins or moves to another phone. The
+game state lives in memory and is written to `state.json` shortly after each change, so a restart can
+pick it up again.
 
 ## State and events
 
