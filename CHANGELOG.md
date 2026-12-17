@@ -4,7 +4,8 @@ Release notes are taken from the section of the version being released.
 
 ## Unreleased
 
-- New avatars: 200 painted animals, each using a thing ("Umbrella Parrot", "Papagei unter Regenschirm"), in ink and colour on the app's dark background. Each one is also a suggested name and appears next to the name when joining; 16 other avatars below can be picked instead.
+- Avatars reworked. The suggested name on joining comes with a matching avatar.
+- About: note that all graphics are AI-generated.
 
 ## 0.3.1
 
