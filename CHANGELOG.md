@@ -7,6 +7,8 @@ Release notes are taken from the section of the version being released.
 - Game settings: a switch for the automatic draw of the starting player (on by default).
 - The table in the console is square by default.
 - Console: new order. Game, table, game settings (full width), players, system settings and log. **Log out** sits below the log, **About** is a link at the very bottom.
+- Desktop app: quitting from the dialog or the tray removes vibelife.local from the network right away. Menus are English until a language is chosen.
+- Android TV: removed workarounds for servers before 0.2.7.
 
 ## 0.3.0
 

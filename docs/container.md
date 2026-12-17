@@ -29,7 +29,7 @@ docker run -d --name vibelife --restart unless-stopped -p 3000:3000 \
 
 | Variable | Note |
 |----------|------|
-| `ADMIN_PIN` | **Required.** In a container the PIN cannot be set in the console (only "on the server itself" is allowed, and the container sees every browser as remote). `compose.yaml` refuses to start without it. |
+| `ADMIN_PIN` | **Required.** In a container the PIN cannot be set in the console (only "on the server itself" is allowed, and the container sees every browser as remote). `compose.yaml` refuses to start without it. Alternative: `INITIAL_PIN` sets only the first PIN, which can then be changed in the console (remove the `ADMIN_PIN` line from `compose.yaml`). |
 | `PUBLIC_URL` | Address in QR codes and links, e.g. `http://192.168.1.20:3000`. Without it the address the console was opened with is used, so open the console via the server address, not `localhost`. |
 | `ALLOWED_HOSTS` | More host names, see [setup.md](setup.md#settings). |
 | `PORT` | Port inside the container (default `3000`); change the published port in `ports:` instead. |
@@ -68,4 +68,4 @@ docker compose cp vibelife:/data/state.json .     # backup the game state
 docker compose logs -f                            # action log live (also in /data/logs)
 ```
 
-After an update or restart the console offers to continue the saved session.
+After a restart the console offers to continue the saved session. A new version starts a new session.

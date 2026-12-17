@@ -47,7 +47,6 @@ Updating works the same way; `-r` keeps the app's settings.
 - The last server is remembered and opened directly next time, as long as it answers.
 - **Back** on the remote returns from the dashboard to the server list.
 - **↻** in the dashboard's top bar reloads it; it is always selected, so **OK** on the remote is enough.
-  (Servers before 0.2.7 do not have it; the app then shows its own one top right.)
 - The dashboard has no fullscreen button in the app (it is full screen already), and its
   addresses and links are plain text: the TV only shows the dashboard.
 - If the connection drops the app keeps retrying every few seconds.
@@ -74,8 +73,7 @@ Node.js 24 built for Android) and opens its dashboard. Phones join via the QR co
    This needs the local name to be on (see [Setup](setup.md#local-name-vibelifelocal));
    in a container only with host networking.
 2. **Fallback scan:** if routers block multicast, the app also checks the addresses of its own
-   network on ports 3000–3002 for `/healthz`. This also finds servers before 0.2.7, which do not
-   announce the service yet.
+   network on ports 3000–3002 for `/healthz`.
 
 A server on another port or in another subnet can always be entered by hand.
 

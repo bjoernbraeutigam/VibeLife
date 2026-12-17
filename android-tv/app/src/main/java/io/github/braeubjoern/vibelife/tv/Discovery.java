@@ -177,12 +177,12 @@ final class Discovery {
         // IPv4 first: easier to read in the list, and what the server answers with anyway.
         for (InetAddress a : hosts) {
             if (a instanceof Inet4Address) {
-                p.execute(() -> check("http://" + a.getHostAddress() + ":" + port, false, 3000));
+                p.execute(() -> check("http://" + a.getHostAddress() + ":" + port, 3000));
                 return;
             }
         }
         for (InetAddress a : hosts) {
-            p.execute(() -> check("http://[" + a.getHostAddress().replaceFirst("%.*$", "") + "]:" + port, false, 3000));
+            p.execute(() -> check("http://[" + a.getHostAddress().replaceFirst("%.*$", "") + "]:" + port, 3000));
             return;
         }
     }
@@ -206,7 +206,7 @@ final class Discovery {
                     String url = "http://" + prefix + i + ":" + port;
                     ExecutorService p = pool;
                     if (p == null || p.isShutdown()) return;
-                    p.execute(() -> check(url, true, 800));
+                    p.execute(() -> check(url, 800));
                 }
             }
         }
@@ -214,11 +214,11 @@ final class Discovery {
 
     // ------------------------------------------------------------ check
 
-    private void check(String url, boolean strict, int connectTimeout) {
+    private void check(String url, int connectTimeout) {
         synchronized (seen) {
             if (seen.contains(url)) return;
         }
-        Server s = probe(url, strict, connectTimeout);
+        Server s = probe(url, connectTimeout);
         if (s == null || !running) return;
         synchronized (seen) {
             if (!seen.add(url)) return;
@@ -229,12 +229,10 @@ final class Discovery {
     }
 
     /**
-     * Asks url/healthz whether a VibeLife server answers there. Servers up to 0.2.6 only answer
-     * {"ok": true}; strict (used for the scan) then also asks for the web manifest and wants
-     * "VibeLife" in it, so other services that happen to answer /healthz do not show up.
+     * Asks url/healthz whether a VibeLife server answers there ({"ok": true, "app": "vibelife", …}).
      * Blocking: call off the main thread. Returns null if there is none.
      */
-    static Server probe(String url, boolean strict, int connectTimeout) {
+    static Server probe(String url, int connectTimeout) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url + "/healthz").openConnection();
@@ -244,31 +242,12 @@ final class Discovery {
             if (c.getResponseCode() != 200) return null;
             JSONObject j = new JSONObject(read(c.getInputStream()));
             if (!j.optBoolean("ok")) return null;
-            String app = j.optString("app", "");
-            if (!app.isEmpty() && !"vibelife".equals(app)) return null;
-            if (strict && app.isEmpty() && !isVibeLife(url)) return null;
+            if (!"vibelife".equals(j.optString("app"))) return null;
             String name = j.isNull("name") ? null : j.optString("name", null);
             String version = j.isNull("version") ? null : j.optString("version", null);
             return new Server(url, name, version);
         } catch (Exception e) {
             return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    /** Older servers: the web manifest names the app. */
-    private static boolean isVibeLife(String url) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(url + "/manifest.webmanifest").openConnection();
-            c.setConnectTimeout(1500);
-            c.setReadTimeout(2000);
-            c.setUseCaches(false);
-            if (c.getResponseCode() != 200) return false;
-            return "VibeLife".equals(new JSONObject(read(c.getInputStream())).optString("name"));
-        } catch (Exception e) {
-            return false;
         } finally {
             if (c != null) c.disconnect();
         }

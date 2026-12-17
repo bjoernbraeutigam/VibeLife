@@ -18,7 +18,6 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,8 +25,7 @@ import android.widget.Toast;
 /**
  * The dashboard of the chosen server (http://host:port/dash) in full screen. The screen stays on.
  * If the server is gone (restart, update), the page is loaded again every few seconds.
- * Back returns to the server choice. The dashboard has a reload button in its top bar in this app
- * (from 0.2.7); for older servers the app shows its own one top right instead.
+ * Back returns to the server choice. The dashboard has its own reload button in its top bar.
  */
 public class DashActivity extends Activity {
     static final String EXTRA_URL = "url";
@@ -36,7 +34,6 @@ public class DashActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView web;
     private TextView notice;
-    private Button reload;
     private String base;
 
     @SuppressLint("SetJavaScriptEnabled") // the dashboard is a JavaScript page of the chosen server
@@ -77,13 +74,7 @@ public class DashActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 notice.setVisibility(View.GONE);
-                // The dashboard's own reload button, or ours for servers that do not have it yet.
-                view.evaluateJavascript("!!document.getElementById('reloadBtn')", own -> useOwnReload(!"true".equals(own)));
-                // Servers before 0.2.7 do not look at the user agent yet: hide their fullscreen button
-                // and make their links look like plain text here.
-                view.evaluateJavascript("(function(){var b=document.getElementById('fsBtn');if(b)b.style.display='none';"
-                        + "var s=document.createElement('style');s.textContent='a{pointer-events:none;color:inherit!important;text-decoration:none!important}';"
-                        + "document.head.appendChild(s);})()", null);
+                web.requestFocus(); // the dashboard focuses its reload button
             }
 
             @Override
@@ -105,37 +96,10 @@ public class DashActivity extends Activity {
         notice.setVisibility(View.GONE);
         root.addView(notice, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-        // Reload for servers before 0.2.7: only a symbol, top right over the dashboard's top bar.
-        reload = new Button(this, null, 0, R.style.TvButton);
-        reload.setText("↻");
-        reload.setTextSize(26);
-        reload.setPadding(0, 0, 0, 0);
-        reload.setGravity(Gravity.CENTER);
-        reload.setAlpha(0.85f);
-        reload.setContentDescription(getString(R.string.reload));
-        reload.setOnClickListener(v -> {
-            main.removeCallbacksAndMessages(null);
-            load();
-        });
-        int size = Math.round(52 * getResources().getDisplayMetrics().density);
-        int margin = Math.round(14 * getResources().getDisplayMetrics().density);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
-        lp.setMargins(margin, margin, margin, margin);
-        reload.setVisibility(View.GONE);
-        root.addView(reload, lp);
-
         setContentView(root);
         fullScreen();
         load();
         Toast.makeText(this, R.string.back_hint, Toast.LENGTH_LONG).show();
-    }
-
-    /** own: the app's reload button takes the focus; otherwise the page (its button is focused there). */
-    private void useOwnReload(boolean own) {
-        reload.setVisibility(own ? View.VISIBLE : View.GONE);
-        web.setFocusable(!own);
-        if (own) reload.requestFocus();
-        else web.requestFocus();
     }
 
     private void load() {
