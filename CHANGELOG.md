@@ -2,7 +2,7 @@
 
 Release notes are taken from the section of the version being released.
 
-## Unreleased
+## 0.3.2
 
 - Avatars reworked. The suggested name on joining comes with a matching avatar.
 - About: note that all graphics are AI-generated.
