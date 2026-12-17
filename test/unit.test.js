@@ -98,9 +98,39 @@ test('every translation key used in the pages exists', () => {
   assert.deepEqual(missing, []);
 });
 
-test('avatars: unique ids, enough for 8 players', () => {
-  assert.equal(new Set(AVATARS.ids).size, AVATARS.ids.length);
-  assert.ok(AVATARS.ids.length >= 8);
+test('avatars: 200 drawn animal + thing combinations, each one a name in English and German', () => {
+  assert.equal(AVATARS.ids.length, 200);
+  assert.equal(new Set(AVATARS.ids).size, 200);
+  for (const lang of ['en', 'de']) {
+    const names = AVATARS.ids.map((id) => AVATARS.name(id, lang));
+    assert.equal(new Set(names.map((n) => n.toLowerCase())).size, 200, `${lang} names are unique`);
+    for (const [i, n] of names.entries()) {
+      assert.ok(Array.from(n).length <= 28, n);
+      assert.equal(AVATARS.byName(n.toUpperCase()), AVATARS.ids[i], `${n} leads back to its avatar`);
+    }
+  }
+  assert.equal(AVATARS.name('anteater-lantern', 'en'), 'Lantern Anteater');
+  assert.equal(AVATARS.name('anteater-lantern', 'de'), 'Ameisenbär mit Laterne');
+  assert.equal(AVATARS.name('otter-lantern', 'de'), '', 'only the 200 drawn combinations exist');
+  assert.equal(AVATARS.byName('Somebody'), null);
+  for (const id of AVATARS.ids) {
+    assert.match(AVATARS.svg(id), /^<svg [^>]*viewBox="0 0 100 100"/);
+    assert.doesNotMatch(AVATARS.svg(id), /NaN|undefined/, id);
+  }
+  assert.match(AVATARS.sketch('woodpecker-broom'), /url\(#vl-pencil\)/);
+  assert.equal(AVATARS.sketch('otter-lantern'), '');
+});
+
+test('random pick: the name and its avatar belong together, taken ones are left out', () => {
+  const takenAv = AVATARS.ids.slice(0, 190);
+  for (let i = 0; i < 50; i++) {
+    const { name, avatar } = VL.randomPick('de', [], takenAv);
+    assert.equal(AVATARS.name(avatar, 'de'), name);
+    assert.ok(!takenAv.includes(avatar));
+  }
+  const choice = VL.randomAvatars(16, ['anteater-lantern']);
+  assert.equal(new Set(choice).size, 16);
+  assert.ok(!choice.includes('anteater-lantern'));
 });
 
 test('license notices are up to date with the installed dependencies', () => {

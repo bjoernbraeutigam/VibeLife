@@ -24,6 +24,7 @@
   let editing = !!SEAT && params.get('edit') === '1';
   let selectedColor = null;
   let selectedAvatar = null;
+  let avatarChoices = null; // the 16 avatars offered under the name
   let lastLife = null;
   let clockOffset = 0; // server time − local time
   let wasMyTurn = false;
@@ -198,7 +199,7 @@
       $('nameInput').value = p ? p.name : $('nameInput').value || defaultName();
       if (p) generatedName = null;
       selectedColor = p ? p.color : selectedColor;
-      selectedAvatar = p ? p.avatar : selectedAvatar;
+      if (p) { selectedAvatar = p.avatar; avatarChoices = null; }
     }
     $('nameInput').maxLength = state.maxName;
     updateCount();
@@ -213,33 +214,54 @@
       b.onclick = () => { selectedColor = b.dataset.color; buzz(); renderForm(me()); };
     });
 
-    // Avatars are unique like colours; a free one is preselected so joining stays quick.
+    // Avatars are unique like colours. Next to the name sits the avatar of that name (every
+    // suggested name is an avatar); under it 16 others from the collection, picked at random.
     const takenAv = new Set(state.players.filter((o) => !p || o.id !== p.id).map((o) => o.avatar));
+    const match = VLAvatars.byName($('nameInput').value);
+    const nameAv = match && !takenAv.has(match) ? match : null;
     if (selectedAvatar && takenAv.has(selectedAvatar)) selectedAvatar = null;
-    if (!selectedAvatar) {
-      const free = state.avatars.filter((a) => !takenAv.has(a.id));
-      if (free.length) selectedAvatar = free[Math.floor(Math.random() * free.length)].id;
+    if (!selectedAvatar) selectedAvatar = nameAv || VL.randomAvatars(1, [...takenAv])[0] || null;
+    if (!avatarChoices || avatarChoices.some((id) => takenAv.has(id) || id === nameAv)) {
+      const keep = selectedAvatar && selectedAvatar !== nameAv ? [selectedAvatar] : [];
+      avatarChoices = [...keep, ...VL.randomAvatars(16 - keep.length, [...takenAv, ...keep, nameAv])];
     }
-    const cur = state.avatars.find((a) => a.id === selectedAvatar);
-    $('avatarName').textContent = cur ? VL.avatarName(cur) : '';
-    $('avatarGrid').innerHTML = state.avatars.map((a) => `
-      <button type="button" class="av-pick ${a.id === selectedAvatar ? 'sel' : ''} ${takenAv.has(a.id) ? 'taken' : ''}"
-        data-avatar="${a.id}" ${takenAv.has(a.id) ? 'disabled' : ''} aria-label="${VL.esc(VL.avatarName(a))}${takenAv.has(a.id) ? t('taken') : ''}">${VLAvatars.svg(a.id)}</button>`).join('');
+    const shown = nameAv || (avatarChoices.includes(selectedAvatar) ? null : selectedAvatar);
+    $('nameAvatar').innerHTML = shown ? VLAvatars.svg(shown) : '';
+    $('nameAvatar').classList.toggle('sel', !!shown && shown === selectedAvatar);
+    $('nameAvatar').classList.toggle('hidden', !shown);
+    $('nameAvatar').dataset.avatar = shown || '';
+    $('nameAvatar').setAttribute('aria-label', shown ? VL.avatarName(shown) : '');
+    $('avatarName').textContent = selectedAvatar ? VL.avatarName(selectedAvatar) : '';
+    $('avatarGrid').innerHTML = avatarChoices.map((id) => `
+      <button type="button" class="av-pick ${id === selectedAvatar ? 'sel' : ''}" data-avatar="${id}"
+        aria-label="${VL.esc(VL.avatarName(id))}">${VLAvatars.svg(id)}</button>`).join('');
     $('avatarGrid').querySelectorAll('.av-pick').forEach((b) => {
       b.onclick = () => { selectedAvatar = b.dataset.avatar; buzz(); renderForm(me()); };
     });
   }
+  $('nameAvatar').onclick = () => {
+    if (!$('nameAvatar').dataset.avatar) return;
+    selectedAvatar = $('nameAvatar').dataset.avatar;
+    buzz();
+    renderForm(me());
+  };
 
   // New players start with a random name (animal and object); 🎲 picks another one. The suggestion
   // does not stand in the way: tapping the field empties it, and leaving it empty brings it back.
+  // The suggested name brings its avatar along, and 🎲 also deals 16 new avatars to choose from.
   function defaultName() {
-    generatedName = VL.randomName(I18N.lang, state.players.map((o) => o.name), state.maxName);
+    const others = state.players.filter((o) => !me() || o.id !== me().id);
+    const pick = VL.randomPick(I18N.lang, others.map((o) => o.name), others.map((o) => o.avatar), state.maxName);
+    generatedName = pick.name;
+    selectedAvatar = pick.avatar;
+    avatarChoices = null;
     return generatedName;
   }
   $('rerollName').onclick = () => {
     $('nameInput').value = defaultName();
     buzz();
     updateCount();
+    renderForm(me());
   };
   $('nameInput').addEventListener('focus', () => {
     if (generatedName && $('nameInput').value === generatedName) {
@@ -258,7 +280,15 @@
     const n = Array.from($('nameInput').value).length;
     $('nameCount').textContent = `${n}/${state ? state.maxName : 28}`;
   }
-  $('nameInput').addEventListener('input', updateCount);
+  $('nameInput').addEventListener('input', () => {
+    updateCount();
+    const match = VLAvatars.byName($('nameInput').value);
+    if (match && match !== selectedAvatar && !state.players.some((o) => o.avatar === match && (!me() || o.id !== me().id))) {
+      selectedAvatar = match;
+      avatarChoices = null;
+      renderForm(me());
+    }
+  });
 
   $('joinScreen').onsubmit = (e) => {
     e.preventDefault();

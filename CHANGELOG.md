@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- New avatars: 200 cartoon animals, each with a thing ("Lantern Anteater", "Ameisenbär mit Laterne"). Each one is also a suggested name and appears next to the name when joining; 16 other avatars below can be picked instead.
+
 ## 0.3.1
 
 - Game settings: a switch for the automatic draw of the starting player (on by default).

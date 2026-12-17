@@ -28,12 +28,6 @@
     'color.indigo': 'Indigo', 'color.blue': 'Blue', 'color.sky': 'Light blue', 'color.cyan': 'Cyan',
     'color.teal': 'Teal', 'color.green': 'Green', 'color.lightgreen': 'Light green', 'color.lime': 'Lime',
     'color.yellow': 'Yellow', 'color.orange': 'Orange', 'color.brown': 'Brown', 'color.grey': 'Grey',
-    'avatar.vampire': 'Vampire Lord', 'avatar.angel': 'Angel', 'avatar.dragon': 'Elder Dragon',
-    'avatar.elf': 'Elf Druid', 'avatar.goblin': 'Goblin Boss', 'avatar.lich': 'Lich Queen',
-    'avatar.merfolk': 'Merfolk', 'avatar.wizard': 'Archmage', 'avatar.knight': 'Knight',
-    'avatar.dwarf': 'Dwarf Warrior', 'avatar.leonin': 'Leonin Warrior', 'avatar.dino': 'Dinosaur',
-    'avatar.demon': 'Demon Lord', 'avatar.pyro': 'Pyromancer', 'avatar.necro': 'Necromancer',
-    'avatar.faerie': 'Faerie',
 
     // ---------- dashboard
     'top.console': 'Game master console',
@@ -374,12 +368,6 @@
     'color.indigo': 'Indigo', 'color.blue': 'Blau', 'color.sky': 'Hellblau', 'color.cyan': 'Cyan',
     'color.teal': 'Türkis', 'color.green': 'Grün', 'color.lightgreen': 'Hellgrün', 'color.lime': 'Limette',
     'color.yellow': 'Gelb', 'color.orange': 'Orange', 'color.brown': 'Braun', 'color.grey': 'Grau',
-    'avatar.vampire': 'Vampirfürst', 'avatar.angel': 'Engel', 'avatar.dragon': 'Urdrache',
-    'avatar.elf': 'Elfendruide', 'avatar.goblin': 'Goblin-Boss', 'avatar.lich': 'Lichkönigin',
-    'avatar.merfolk': 'Meeresvolk', 'avatar.wizard': 'Erzmagier', 'avatar.knight': 'Ritterin',
-    'avatar.dwarf': 'Zwergenkrieger', 'avatar.leonin': 'Löwenkrieger', 'avatar.dino': 'Dinosaurier',
-    'avatar.demon': 'Dämonenfürst', 'avatar.pyro': 'Pyromantin', 'avatar.necro': 'Nekromantin',
-    'avatar.faerie': 'Fee',
 
     'top.console': 'Spielleiter-Konsole',
     'top.fullscreen': '⛶ Vollbild',

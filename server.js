@@ -384,7 +384,6 @@ function publicState() {
     maxPlayers: MAX_PLAYERS,
     maxTeams: MAX_TEAMS,
     maxName: MAX_NAME,
-    avatars: AVATARS.list,
     palette: PALETTE,
     formats: FORMATS,
     table: state.table,

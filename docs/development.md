@@ -10,7 +10,7 @@ public/index.html     dashboard (/dash), console (/admin), both (/); logic in di
 public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
 public/i18n.js        texts EN/DE        ┐
 public/common.js      shared helpers     ├ used by browser and server
-public/avatars.js     16 SVG avatars     ┘
+public/avatars.js     200 avatars        ┘ (animal with a thing, also the suggested names)
 public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
 public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
