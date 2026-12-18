@@ -43,11 +43,11 @@
     <div id="avatarGrid" class="avatar-grid"></div>
   </div>
   <div class="field">
-    <span data-i18n="join.color">Colour</span>
+    <span><span data-i18n="join.color">Colour</span> <small id="colorName"></small></span>
     <div id="palette" class="palette"></div>
   </div>
   <p id="joinError" class="error"></p>
-  <button id="joinBtn" class="btn primary big-btn" type="submit">Join</button>
+  <div class="join-bar"><button id="joinBtn" class="btn primary big-btn" type="submit">Join</button></div>
   <button id="cancelEdit" class="link-btn hidden" type="button" data-i18n="dlg.cancel">Cancel</button>
   <button class="link-btn seat-add" type="button" data-i18n="seat.add">+ Add another player on this device</button>
   <button class="link-btn seat-remove seat-only" type="button" data-i18n="seat.remove">Remove this seat from the device</button>
@@ -89,7 +89,7 @@
   <p id="waitCount" class="muted"></p>
   <div class="row">
     <button id="editBtn" class="btn" data-i18n="wait.edit">Edit</button>
-    <button id="leaveBtn" class="btn danger" data-i18n="wait.leave">Leave</button>
+    <button id="leaveBtn" class="link-btn leave-link" data-i18n="wait.leave">Leave</button>
   </div>
   <button class="link-btn seat-add" type="button" data-i18n="seat.add">+ Add another player on this device</button>
   <label class="awake-opt"><input type="checkbox" class="partner-toggle"> <span data-i18n="partner">I play two commanders</span></label>

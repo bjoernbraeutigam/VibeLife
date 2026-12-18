@@ -154,8 +154,8 @@ window.VLConsole = {
       const running = page.state.phase === 'running';
       const actions = running
         ? [
-            ['admin:restart', t('act.restart'), 'primary', t('act.restartQ')],
             ['admin:rerollStart', t(page.state.startPlayerId ? 'act.reroll' : 'act.draw'), '', null],
+            ['admin:restart', t('act.restart'), '', t('act.restartQ')],
             ['admin:toLobby', t('act.lobby'), '', t('act.lobbyQ')],
           ]
         : [

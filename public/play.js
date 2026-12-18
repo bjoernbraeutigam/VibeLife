@@ -35,7 +35,11 @@
   if (claimCode) history.replaceState(null, '', location.pathname + (SEAT ? `?seat=${encodeURIComponent(SEAT)}` : ''));
 
   const screens = ['connecting', 'joinScreen', 'closedScreen', 'waitScreen', 'gameScreen', 'noticeScreen', 'restoreScreen'];
-  function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
+  function show(id) {
+    const changed = $(id).classList.contains('hidden');
+    screens.forEach((s) => $(s).classList.toggle('hidden', s !== id));
+    if (changed) window.scrollTo(0, 0); // a new screen starts at the top
+  }
 
   const me = () => state && state.players.find((p) => p.id === myId);
   const buzz = VL.buzz;
@@ -202,6 +206,11 @@
 
     const taken = new Set(state.players.filter((o) => !p || o.id !== p.id).map((o) => o.color));
     if (selectedColor && taken.has(selectedColor)) selectedColor = null;
+    // The first free colour is preselected, so a new player only has to tap "Join".
+    if (!selectedColor) { const free = state.palette.find((c) => !taken.has(c.id)); if (free) selectedColor = free.id; }
+    // The chosen colour's name next to the label.
+    const selC = state.palette.find((c) => c.id === selectedColor);
+    $('colorName').textContent = selC ? VL.colorName(selC) : '';
     $('palette').innerHTML = state.palette.map((c) => `
       <button type="button" class="swatch ${c.id === selectedColor ? 'sel' : ''} ${taken.has(c.id) ? 'taken' : ''}"
         data-color="${c.id}" style="background:${c.hex};color:${VL.textOn(c.hex)}" ${taken.has(c.id) ? 'disabled' : ''}
@@ -391,7 +400,7 @@
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
-    $('gCmdMax').textContent = maxCmd ? ` · max ${maxCmd}` : '';
+    $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
     $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
       + (state.players.some((o) => o.id !== p.id && o.partner) ? ' ' + t('game.cmdPartnerHint') : '');

@@ -226,7 +226,7 @@ const VL = {
     const b = (o, d, slot) => `<button type="button" class="cbtn" ${btn} data-from="${o.id}"${slot ? ` data-slot="${slot}"` : ''} data-d="${d}">${d < 0 ? '−' : '+'}</button>`;
     return state.players.filter((o) => o.id !== p.id).map((o) => {
       const oh = VL.colorHex(state, o.color);
-      const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>`;
+      const who = `<span class="cmd-who" style="--oc:${oh}"><i class="cmd-dot"></i>${VL.esc(o.name)}</span>`;
       if (!o.partner) {
         const v = p.cmd[o.id] || 0;
         return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}${b(o, -1)}<span class="cmd-val">${v}</span>${b(o, 1)}</div>`;
