@@ -8,6 +8,7 @@ Release notes are taken from the section of the version being released.
 - Monarch and Initiative: take or give back the markers on the phone or in the console; the dashboard shows the holder.
 - Last change and undo: the dashboard shows each player's latest change, the phone can undo your own last change.
 - Dice: D6, D20 and coin from the phone or the console, shown big on the dashboard.
+- Android TV: the app always starts with the server choice and no longer opens the last server or starts the server on the TV by itself. The last server is selected, so OK opens it. While the server on the TV runs, **Open the dashboard of this TV** opens it.
 
 ## 0.3.4
 
