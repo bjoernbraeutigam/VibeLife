@@ -79,6 +79,20 @@ test('changeLabel: life, commander damage with name, poison, tax, counter, GM ma
   assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -2, by: 'gm' })), '\u22122 \u00b7 ' + I18N.t('chg.gm'));
 });
 
+test('rollText: dice and coin each have their own wording, in both languages', () => {
+  global.I18N = I18N;
+  const st = { players: [{ id: 'a', name: 'A<na' }] };
+  try {
+    assert.equal(VL.rollText(st, { kind: 'd20', result: 7, by: 'a' }).line, 'A&lt;na rolled: 7');
+    assert.equal(VL.rollText(st, { kind: 'coin', result: 'heads', by: 'a' }).line, 'A&lt;na flipped a coin: Heads');
+    I18N.setLang('de');
+    assert.equal(VL.rollText(st, { kind: 'd6', result: 4, by: 'a' }).line, 'A&lt;na würfelt: 4');
+    assert.equal(VL.rollText(st, { kind: 'coin', result: 'tails', by: 'a' }).byHtml, 'A&lt;na wirft eine Münze');
+  } finally {
+    I18N.setLang('en');
+  }
+});
+
 test('cmdValue reads first and second commander', () => {
   const p = player('a', 40, { b: 3, 'b:2': 5 });
   assert.equal(VL.cmdValue(p, 'b'), 3);

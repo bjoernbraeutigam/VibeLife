@@ -332,7 +332,8 @@ const VL = {
     let who;
     if (roll.by === 'gm') who = I18N.t('chg.gm');
     else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : '?'; }
-    return { result, byHtml: I18N.t('dice.by', { name: VL.esc(who) }), line: `${I18N.t('dice.by', { name: VL.esc(who) })}: ${result}` };
+    const byHtml = I18N.t(roll.kind === 'coin' ? 'dice.byCoin' : 'dice.by', { name: VL.esc(who) });
+    return { result, byHtml, line: `${byHtml}: ${result}` };
   },
   // A roll counts as "latest" on a phone for 5 s.
   ROLL_LINE_MS: 5000,

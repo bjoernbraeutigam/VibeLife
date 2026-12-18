@@ -7,7 +7,7 @@ Release notes are taken from the section of the version being released.
 - Counters on the phone: poison (10 is out, 15 for a Two-Headed Giant team), commander tax per commander, and up to 3 own counters with a name. The dashboard shows them, the console can correct them.
 - Monarch and Initiative: take or give back the markers on the phone or in the console; the dashboard shows the holder.
 - Last change and undo: the dashboard shows each player's latest change, the phone can undo your own last change.
-- Dice: D6, D20 and coin from the phone or the console, rolled on the dashboard.
+- Dice: D6, D20 and coin from the phone or the console, shown big on the dashboard.
 
 ## 0.3.4
 

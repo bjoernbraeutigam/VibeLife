@@ -14,6 +14,9 @@ the game status and **Phones can't connect?** (network help). Below, from top to
 |-------|--------------|
 | **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
 
+During a game, **Roll** with **D6**, **D20** and **Coin** below the game actions rolls a die or flips the coin
+for the game master; the dashboard shows the result.
+
 **Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
 match the real table; shapes square (default), rectangle, round. Play goes clockwise.
 
@@ -45,7 +48,7 @@ per opponent, the two-commander switch, poison, commander tax and own counters (
 around the avatar means the player is not connected.
 
 **Monarch and Initiative**: per player, **👑** and **🏰** give the marker to that player or take it
-back (it moves from whoever holds it). **🎲** during a game rolls D6, D20 or a coin on the dashboard.
+back (it moves from whoever holds it).
 Markers are cleared by a new game, **Back to lobby**, or when the holder leaves.
 
 **New phone**: **New phone** shows a QR code; scanning it moves the player with all
@@ -120,8 +123,8 @@ shows as a small badge for 4 s: "−5", "+3 ⚔ Ben" (commander damage), "+1 ☠
 counter, with "· GM" when the game master console made it. Quick taps within 3 s show as one change.
 A roll animates, then shows the result and who rolled, for 3 s (no animation when animations are off).
 
-Animations: starting-player draw, victory display, blood on damage, sparks on healing, dice (limited so the
-display stays smooth). **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
+Animations: starting-player draw, victory display, blood on damage, sparks on healing, dice. All of them
+are limited so the display stays smooth. **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
 with a **⚙ Game master** button.
 
 ## About (`/about`)

@@ -376,6 +376,7 @@ test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(a
   await ben.click('.dice-sheet [data-roll="d6"]');
   await ben.waitForFunction(() => document.querySelector('#diceErr').textContent.trim() === 'Too fast – wait a moment');
   assert.match(await shown('Ben'), /^(Heads|Tails)$/);
+  assert.equal(await dash.textContent('#rollOv .roll-by'), 'Ben flipped a coin');
   await anna.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
   // Nothing stays on the dashboard.
   await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
