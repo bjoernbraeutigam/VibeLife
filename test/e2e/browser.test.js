@@ -301,6 +301,26 @@ test('turn timer: the active player pauses it for the combat phase', { skip }, (
   await other.waitForSelector('.t-combat', { state: 'detached' });
 }));
 
+test('join form: a free colour is preselected and Join is reachable without scrolling', { skip }, () => run(async () => {
+  const a = await phone('Anna');
+  await join(a, 'Anna');
+  const p = await phone('Ben');
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  // one colour is chosen, it is not Anna's, and its name is shown
+  assert.equal(await p.$$eval('.swatch.sel', (s) => s.length), 1);
+  assert.equal(await p.$$eval('.swatch.sel.taken', (s) => s.length), 0);
+  assert.notEqual((await p.textContent('#colorName')).trim(), '');
+  // the Join button sits inside the first screen
+  const box = await p.locator('#joinBtn').boundingBox();
+  assert.ok(box.y + box.height <= p.viewportSize().height, `Join at ${box.y}`);
+  // joining needs no colour tap
+  await p.fill('#nameInput', 'Ben');
+  await p.click('#joinBtn');
+  await p.waitForSelector('#waitScreen:not(.hidden)');
+  assert.equal(await p.evaluate(() => window.scrollY), 0);
+}));
+
 test('join form: a random default name, 🎲 picks another', { skip }, () => run(async () => {
   const p = await phone('names');
   await p.goto(srv.url + '/play');

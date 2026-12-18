@@ -40,7 +40,12 @@
   #nameInput { @apply min-w-0 flex-1 rounded-xl px-4 py-3.5 font-heading text-xl font-bold text-gold-50; }
   .field > .name-row { @apply flex items-stretch gap-2 font-sans normal-case tracking-normal; }
   .reroll { @apply shrink-0 rounded-xl border border-abyss-500 bg-abyss-850 px-3.5 text-2xl leading-none active:border-gold-400; }
-  .palette, .avatar-grid { @apply grid grid-cols-4 gap-3; }
+  .avatar-grid { @apply grid grid-cols-4 gap-3; }
+  /* 16 colours in two rows; Join stays at the bottom of the screen */
+  .palette { @apply grid grid-cols-8 gap-2; }
+  .palette .swatch { @apply text-sm; }
+  .join-bar { @apply sticky bottom-0 z-10 -mx-4 px-4 pt-3; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--color-abyss-950) 35%); }
+  .join-bar .btn { @apply w-full; }
   .swatch {
     @apply relative aspect-square rounded-full border-0 transition-transform duration-100;
     box-shadow: inset 0 -6px 10px rgb(0 0 0 / 0.35), inset 0 6px 10px rgb(255 255 255 / 0.25), 0 0 0 2px var(--color-gold-700), 0 4px 10px rgb(0 0 0 / 0.5);
@@ -88,9 +93,10 @@
   .g-name { @apply flex min-w-0 items-center gap-2.5 font-heading text-[1.3rem] font-bold text-mist-50; text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); }
   .g-av { @apply size-10 shrink-0 overflow-hidden rounded-full; box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-gold-400); }
   .g-name-text { @apply min-w-0 truncate; }
-  .g-start { @apply max-w-[55%] truncate whitespace-nowrap rounded-full border border-gold-700 px-3 py-1 font-heading text-[0.78rem] font-bold tracking-wide text-gold-200; background: rgb(10 12 19 / 0.7); }
+  /* starting player: status text, not a pill that looks tappable */
+  .g-start { @apply max-w-[55%] truncate whitespace-nowrap font-heading text-[0.85rem] font-bold tracking-wide text-gold-300; }
   .g-start:empty { display: none; }
-  .g-start.me { @apply border-gold-300 text-abyss-950; background: linear-gradient(180deg, var(--color-gold-100), var(--color-gold-400)); }
+  .g-start.me { @apply text-gold-100; }
 
   .life-area { @apply grid grid-cols-2 gap-2.5; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
   .g-life {
@@ -136,14 +142,14 @@
   .g-dead { @apply rounded-rune border border-blood-500 p-2.5 text-center font-heading font-black uppercase tracking-[0.18em] text-blood-300; background: rgb(42 10 9 / 0.85); }
 
   .cmd-panel { @apply plate p-3.5; }
-  .cmd-panel h2 { @apply m-0 mb-3 font-heading text-[0.78rem] font-bold uppercase tracking-[0.12em] text-gold-300; }
+  .cmd-panel h2 { @apply m-0 mb-3 flex items-baseline justify-between gap-3 font-heading text-[0.9rem] font-bold tracking-wide text-gold-300; }
+  .cmd-panel h2 .cmd-max { @apply whitespace-nowrap font-sans text-[0.95rem] font-semibold tabular-nums text-mist-300; }
+  .cmd-panel h2 .cmd-max.lethal { @apply text-blood-300; }
   .cmd-list { @apply flex flex-col gap-2; }
   .cmd-row { @apply grid items-center gap-2; grid-template-columns: 1fr 3rem 2.6rem 3rem; }
-  .cmd-who {
-    @apply truncate rounded-lg px-3 py-2.5 font-bold text-mist-50;
-    border-left: 4px solid var(--oc);
-    background: linear-gradient(90deg, color-mix(in oklab, var(--oc) 35%, transparent), transparent), var(--color-abyss-900);
-  }
+  /* opponent: a label with a colour dot, not a button */
+  .cmd-who { @apply flex min-w-0 items-center gap-2.5 overflow-hidden py-2 pl-1 font-bold text-mist-100; }
+  .cmd-dot { @apply size-3 shrink-0 rounded-full; background: var(--oc); box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 3px color-mix(in oklab, var(--oc) 60%, transparent); }
   .cbtn { @apply h-11 rounded-lg border border-gold-700 font-heading text-[1.4rem] font-bold text-gold-100; background: linear-gradient(180deg, var(--color-abyss-600), var(--color-abyss-700)); }
   .cbtn:active { filter: brightness(1.3); }
   .cmd-val { @apply text-center font-heading text-[1.4rem] font-bold tabular-nums text-mist-50; }
@@ -161,8 +167,10 @@
     .cmd-row.partner { gap: 0.3rem; }
     .cmd-row.partner .cmd-who { @apply px-2; }
   }
-  .awake-opt { @apply flex items-center justify-center gap-2.5 py-2 text-[0.9rem] text-mist-400 cursor-pointer select-none; }
-  .cmd-hint { @apply mt-2.5 mb-0 text-[0.85rem] text-mist-500; }
+  .awake-opt { @apply flex items-center justify-center gap-2.5 py-2 text-[0.95rem] text-mist-300 cursor-pointer select-none; }
+  .cmd-hint { @apply mt-2.5 mb-0 text-[0.95rem] leading-snug text-mist-400; }
+  /* leaving is a quiet link; it still asks first */
+  .leave-link { @apply self-center text-[0.95rem] text-mist-500 decoration-blood-500; }
 
   /* seating confirmation */
   .confirm-box { @apply fixed inset-0 z-20 flex items-center justify-center p-4; background: rgb(3 4 7 / 0.8); backdrop-filter: blur(3px); }

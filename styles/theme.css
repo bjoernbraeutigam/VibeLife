@@ -186,11 +186,11 @@
   :where(input[type=checkbox]):checked { @apply border-gold-400; background: var(--color-gold-800); }
   :where(input[type=checkbox]):checked::before { @apply scale-100; }
 
-  /* avatar portrait with a connection rim (green = connected, red = not) */
+  /* avatar portrait with a gold rim; red = not connected */
   .av {
     @apply inline-block shrink-0 overflow-hidden rounded-full;
     width: 2.4em; height: 2.4em;
-    box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-verdant-400), 0 0 12px rgb(63 207 120 / 0.45);
+    box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 3px var(--color-gold-600);
   }
   .av.off { box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 4px var(--color-blood-400), 0 0 12px rgb(224 87 74 / 0.45); }
   .av svg { @apply block size-full; }
