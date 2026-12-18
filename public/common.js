@@ -263,7 +263,10 @@ const VL = {
     const row = (label, k, step, value, extra = '', cls = '') =>
       `<div class="ctr-row ${cls}"><span class="ctr-name">${label}</span>${b(k, -step, extra)}<span class="cmd-val">${value}</span>${b(k, step, extra)}</div>`;
     const tax = p.tax || [0, 0];
-    const rows = [row(VL.esc(t('ctr.poison')), 'poison', 1, p.poison || 0, '', VL.poisonLethal(p, state) ? 'lethal' : '')];
+    // Two-Headed Giant: the team's total against 15 next to the label.
+    const team = VL.teamOf(p, state)
+      ? ` <small class="ctr-team">${VL.esc(t('ctr.team', { n: VL.poisonOf(p, state), max: VL.POISON_OUT_TEAM }))}</small>` : '';
+    const rows = [row(VL.esc(t('ctr.poison')) + team, 'poison', 1, p.poison || 0, '', VL.poisonLethal(p, state) ? 'lethal' : '')];
     if (p.partner) for (const n of [1, 2]) rows.push(row(VL.esc(t('ctr.taxN', { n })), 'tax', 2, tax[n - 1], ` data-slot="${n}"`));
     else rows.push(row(VL.esc(t('ctr.tax')), 'tax', 2, tax[0], ' data-slot="1"'));
     for (const c of p.counters || []) {
@@ -282,8 +285,8 @@ const VL = {
   // Name field and button to add an own counter (hidden at the limit of 3).
   counterFormHtml(p, btn = '') {
     if ((p.counters || []).length >= 3) return '';
-    return `<div class="ctr-form"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
-      <button type="button" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></div>`;
+    return `<form class="ctr-form" autocomplete="off"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
+      <button type="submit" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></form><p class="ctr-err error"></p>`;
   },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);

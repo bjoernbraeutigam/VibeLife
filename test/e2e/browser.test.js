@@ -156,6 +156,20 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   await p.click('.seat:nth-child(1) .seat-ov .cbtn[data-d="1"]');
   await p.waitForSelector('.seat:nth-child(1) .g-life:text("39")');
   assert.equal(await p.textContent('.seat:nth-child(1) .seat-ov .cmd-val'), '1');
+  // Own counters in the same sheet: typing survives an update from elsewhere, Enter adds,
+  // an error shows in the sheet and keeps it open.
+  await p.fill('.seat:nth-child(1) .ctr-input', 'Energy');
+  const anna = await gm.$eval('[data-name]', (el) => el.dataset.name);
+  await gm.click(`[data-toggle="${anna}"]`);
+  await gm.click(`[data-ctr="poison|${anna}||1"]`);
+  await p.waitForSelector('.seat:nth-child(1) .seat-ov .ctr-row:first-child .cmd-val:text("1")');
+  assert.equal(await p.inputValue('.seat:nth-child(1) .ctr-input'), 'Energy', 'typed text kept');
+  await p.press('.seat:nth-child(1) .ctr-input', 'Enter');
+  await p.waitForSelector('.seat:nth-child(1) .seat-ov .ctr-row:has-text("Energy")');
+  await p.fill('.seat:nth-child(1) .ctr-input', '   ');
+  await p.press('.seat:nth-child(1) .ctr-input', 'Enter');
+  await p.waitForSelector('.seat:nth-child(1) .seat-ov .ctr-err:not(:empty)');
+  assert.equal(await p.isVisible('.seat:nth-child(1) .sheet-close'), true, 'the sheet stays open');
   await p.click('.seat:nth-child(1) .sheet-close');
   assert.equal(await p.isVisible('.seat:nth-child(1) .seat-ov'), false);
 

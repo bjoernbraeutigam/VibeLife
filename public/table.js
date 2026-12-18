@@ -296,7 +296,18 @@
     s.ov.classList.toggle('hidden', !html);
     if (s.ovHtml !== html) {
       s.ovHtml = html;
+      // Keep what is being typed into the counter name field across an update from elsewhere.
+      const input = s.ov.querySelector('.ctr-input');
+      const typed = input ? input.value : '';
+      const focused = input && document.activeElement === input;
+      const err = s.ov.querySelector('.ctr-err');
+      const errText = err ? err.textContent : '';
       s.ov.innerHTML = html;
+      const next = s.ov.querySelector('.ctr-input');
+      if (next && typed) next.value = typed;
+      if (next && focused) next.focus();
+      const nextErr = s.ov.querySelector('.ctr-err');
+      if (nextErr) nextErr.textContent = errText;
     }
   }
 
@@ -308,7 +319,7 @@
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
       <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
-      ${VL.counterFormHtml(p, 'data-act="ctr-add"')}
+      ${VL.counterFormHtml(p)}
     </div>`;
   }
 
@@ -333,6 +344,21 @@
   }
 
   // ---------------------------------------------------------------- actions
+  // Adding an own counter (button or Enter in the name field); errors show in the sheet.
+  root.addEventListener('submit', (e) => {
+    const form = e.target.closest('.ctr-form');
+    if (!form) return;
+    e.preventDefault();
+    const s = seatOf(form.closest('.seat'));
+    if (!s) return;
+    const input = form.querySelector('.ctr-input');
+    s.socket.emit('player:counterAdd', { name: input.value }, (r) => {
+      const err = s.ov.querySelector('.ctr-err');
+      if (err) err.textContent = r && r.error ? t(r.error) : '';
+      if (r && r.ok) { const cur = s.ov.querySelector('.ctr-input'); if (cur) cur.value = ''; }
+    });
+  });
+
   root.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled || b.matches('input')) return;
@@ -357,14 +383,6 @@
           if (c && (await ask(s, t('ctr.removeQ', { name: c.name }), t('ctr.remove')))) so.emit('player:counterRemove', { id: c.id }, () => {});
         } else { buzz(); so.emit(...VL.counterEvent(b), () => {}); }
         break;
-      case 'ctr-add': {
-        const input = s.el.querySelector('.ctr-input');
-        so.emit('player:counterAdd', { name: input ? input.value : '' }, (r) => {
-          if (r && r.ok && input) input.value = '';
-          else if (r && r.error) { s.notice = { title: 'ctr.title', text: r.error }; render(s); }
-        });
-        break;
-      }
       case 'cbtn':
         buzz();
         so.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) });

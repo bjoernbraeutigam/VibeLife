@@ -56,6 +56,14 @@ test('countersHtml: poison, tax per commander, escaped own counters', () => {
   assert.equal((one.match(/data-k="tax"[^>]*data-d="2"/g) || []).length, 1);
 });
 
+test('countersHtml: in Two-Headed Giant the team poison is shown', () => {
+  global.I18N = I18N;
+  const a = { ...player('a', 30, {}, 1), poison: 6, tax: [0, 0], counters: [] };
+  const b = { ...player('b', 30, {}, 1), poison: 9, tax: [0, 0], counters: [] };
+  const html = VL.countersHtml({ settings: { sharedLife: true }, players: [a, b] }, a);
+  assert.match(html, /15\/15/, 'team total against the limit');
+});
+
 test('cmdValue reads first and second commander', () => {
   const p = player('a', 40, { b: 3, 'b:2': 5 });
   assert.equal(VL.cmdValue(p, 'b'), 3);

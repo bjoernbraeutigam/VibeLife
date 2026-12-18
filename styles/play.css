@@ -153,6 +153,7 @@
   .ctr-row { @apply grid items-center gap-2; grid-template-columns: minmax(0, 1fr) 3rem 2.6rem 3rem; }
   .ctr-name { @apply flex min-w-0 items-center gap-1.5 truncate py-2 pl-1 font-bold text-mist-100; }
   .ctr-row.lethal .cmd-val { @apply text-blood-300; }
+  .ctr-team { @apply font-normal text-[0.8em] text-mist-400; }
   .ctr-del { @apply shrink-0 rounded-md border-0 bg-transparent px-2 py-1 text-lg leading-none text-mist-500; }
   .ctr-form { @apply mt-3 flex gap-2; }
   .ctr-input { @apply min-w-0 flex-1 rounded-lg px-3 py-2.5 text-base; }
