@@ -2,9 +2,13 @@
 
 Release notes are taken from the section of the version being released.
 
-## Unreleased
+## 0.3.4
 
 - Joining: without a name of your own, the name follows the picked avatar. The suggested avatar is the first in the list and no longer shown a second time next to the name. The avatars come before the colours.
+- Joining: a free colour is preselected and its name is shown. The colours sit in two rows and **Join** stays at the bottom of the screen.
+- Phone: every screen starts at the top. The commander damage panel shows the highest value as "highest n/21". Opponents are shown with a colour dot.
+- Dashboard: commander damage is larger and only shown for opponents who dealt damage. Avatars have a gold rim, red when a player is not connected. "free" seats are easier to read.
+- Console: players come right after the game actions. **New game** is no longer highlighted during a game. **Reconnect** is now called **New phone**.
 
 ## 0.3.2
 
