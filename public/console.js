@@ -163,11 +163,12 @@ window.VLConsole = {
           ];
       $('adminActions').innerHTML = actions
         .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
       });
+      $('adminActions').querySelectorAll('[data-roll]').forEach((b) => { b.onclick = () => send('admin:roll', { kind: b.dataset.roll }); });
       $('logoutBtn').onclick = () => {
         isAdmin = false;
         sessionStorage.removeItem('vl-pin');
@@ -239,7 +240,8 @@ window.VLConsole = {
             <button class="mini" data-cmd="${p.id}|${o.id}|-1|${n}">−</button>
             <b>${o.partner ? `<small>${n}:</small>` : ''}${VL.cmdValue(p, o.id, n)}</b>
             <button class="mini" data-cmd="${p.id}|${o.id}|1|${n}">+</button>`;
-        const cmdRows = `<label class="check partner-check"><input type="checkbox" data-partner="${p.id}" ${p.partner ? 'checked' : ''}> ${t('adm.partner', { name: VL.esc(p.name) })}</label>`
+        const mk = (kind, icon) => `<button class="mini mk${(page.state.markers || {})[kind] === p.id ? ' on' : ''}" data-admk="${kind}|${p.id}">${icon} ${t('mk.' + kind)}</button>`;
+        const cmdRows = `<div class="cmd-edit mk-edit">${mk('monarch', '👑')}${mk('initiative', '🏰')}</div><label class="check partner-check"><input type="checkbox" data-partner="${p.id}" ${p.partner ? 'checked' : ''}> ${t('adm.partner', { name: VL.esc(p.name) })}</label>`
           + others.map((o) => `
           <div class="cmd-edit">
             <span class="dot" style="background:${VL.colorHex(page.state, o.color)}"></span>
@@ -308,6 +310,10 @@ window.VLConsole = {
           else if (kind === 'tax') send('admin:tax', { id, slot: Number(key), delta });
           else send('admin:counter', { id, counterId: key, delta });
         };
+      });
+      root.querySelectorAll('[data-admk]').forEach((el) => {
+        const [kind, id] = el.dataset.admk.split('|');
+        el.onclick = () => send('admin:marker', { kind, id: el.classList.contains('on') ? null : id });
       });
       root.querySelectorAll('[data-partner]').forEach((el) => {
         el.onchange = () => send('admin:partner', { id: el.dataset.partner, on: el.checked });

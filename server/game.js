@@ -5,6 +5,7 @@
 const crypto = require('crypto');
 const VL = require('../public/common.js');
 const { store, freshTurn, findPlayer, syncSeats } = require('./state');
+const recent = require('./recent');
 
 // ---------------------------------------------------------------- turns
 
@@ -84,11 +85,16 @@ function lifeGroup(p) {
   if (!state.settings.sharedLife || !p.team) return [p];
   return state.players.filter((q) => q.team === p.team);
 }
-function addLife(p, delta) {
+// Score changes with an actor `by` (a player id or 'gm') are recorded in state.recent; without one
+// (undo, rules that follow from another change) they are not.
+function addLife(p, delta, by) {
   for (const q of lifeGroup(p)) q.life += delta;
+  if (by) recent.record({ pid: p.id, kind: 'life', delta, by });
 }
-function setLife(p, value) {
+function setLife(p, value, by) {
+  const delta = value - p.life;
   for (const q of lifeGroup(p)) q.life = value;
+  if (by) recent.record({ pid: p.id, kind: 'life', delta, by });
 }
 // Team mates take the team's life total (lowest current value), e.g. after a team change.
 function syncSharedLife() {
@@ -109,6 +115,7 @@ function resetScores() {
     p.tax = [0, 0];
     for (const c of p.counters) c.value = 0; // own counters stay for the next game
   }
+  recent.clear();
 }
 
 // ---------------------------------------------------------------- poison, commander tax, own counters
@@ -117,15 +124,19 @@ const MAX_COUNTERS = 3;
 const MAX_COUNTER_NAME = 16;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function changePoison(p, delta) {
-  p.poison = clamp(p.poison + delta, 0, 99);
+function changePoison(p, delta, by) {
+  const before = p.poison;
+  p.poison = clamp(before + delta, 0, 99);
+  if (by) recent.record({ pid: p.id, kind: 'poison', delta: p.poison - before, by });
 }
 
 // Commander tax of the player's own commander (slot 2 only with two commanders). It never changes life.
-function changeTax(p, slot, delta) {
+function changeTax(p, slot, delta, by) {
   if (slot === 2 && !p.partner) return;
   const i = slot === 2 ? 1 : 0;
-  p.tax[i] = clamp(p.tax[i] + delta, 0, 98);
+  const before = p.tax[i];
+  p.tax[i] = clamp(before + delta, 0, 98);
+  if (by) recent.record({ pid: p.id, kind: 'tax', delta: p.tax[i] - before, slot, by });
 }
 
 // Returns an error key, or null when the counter was added.
@@ -138,9 +149,12 @@ function addCounter(p, name) {
   return null;
 }
 
-function changeCounter(p, counterId, delta) {
+function changeCounter(p, counterId, delta, by) {
   const c = p.counters.find((x) => x.id === counterId);
-  if (c) c.value = clamp(c.value + delta, 0, 999);
+  if (!c) return;
+  const before = c.value;
+  c.value = clamp(before + delta, 0, 999);
+  if (by) recent.record({ pid: p.id, kind: 'ctr', delta: c.value - before, ctrId: c.id, by });
 }
 
 function removeCounter(p, counterId) {
@@ -148,17 +162,37 @@ function removeCounter(p, counterId) {
 }
 
 // slot 2 = the opponent's second commander (only if that opponent plays two).
-function changeCmd(target, fromId, delta, slot = 1) {
+function changeCmd(target, fromId, delta, slot = 1, by) {
+  const life = store.state.settings.cmdAffectsLife;
+  const applied = applyCmd(target, fromId, delta, slot, life);
+  if (by) recent.record({ pid: target.id, kind: 'cmd', delta: applied, from: fromId, slot, life, by });
+}
+// Changes the damage and, with life = true, life by the opposite amount. Returns the change applied.
+function applyCmd(target, fromId, delta, slot, life) {
   const from = findPlayer(fromId);
-  if (!from || fromId === target.id) return;
-  if (slot === 2 && !from.partner) return;
+  if (!from || fromId === target.id) return 0;
+  if (slot === 2 && !from.partner) return 0;
   const key = slot === 2 ? `${fromId}:2` : fromId;
   const before = target.cmd[key] || 0;
   const after = Math.max(0, Math.min(999, before + delta));
-  if (after === before) return;
+  if (after === before) return 0;
   if (after === 0) delete target.cmd[key];
   else target.cmd[key] = after;
-  if (store.state.settings.cmdAffectsLife) addLife(target, -(after - before));
+  if (life) addLife(target, -(after - before));
+  return after - before;
+}
+
+// Undo of a recorded change (recent.undo): the opposite delta, without recording it. Clamping applies
+// as usual, so a value someone else changed in between never goes past its limits. Commander damage
+// gives life back only if the damage had taken life (entry.life), whatever the setting is now.
+function revert(e) {
+  const p = findPlayer(e.pid);
+  if (!p) return;
+  if (e.kind === 'life') addLife(p, -e.delta);
+  else if (e.kind === 'poison') changePoison(p, -e.delta);
+  else if (e.kind === 'tax') changeTax(p, e.slot, -e.delta);
+  else if (e.kind === 'ctr') changeCounter(p, e.ctrId, -e.delta);
+  else if (e.kind === 'cmd') applyCmd(p, e.from, -e.delta, e.slot, e.life);
 }
 
 // Switch between one and two commanders. Switching back to one drops the damage counted for the
@@ -183,10 +217,36 @@ function drawStartPlayer() {
   return players[crypto.randomInt(players.length)].id;
 }
 
+const ROLL_KINDS = { d6: () => crypto.randomInt(1, 7), d20: () => crypto.randomInt(1, 21), coin: () => (crypto.randomInt(2) ? 'heads' : 'tails') };
+
+// Rolls a die or flips the coin for a player id or 'gm' and stores it as state.roll.
+// Returns null for an unknown kind. The id grows with every roll, also across restarts.
+function roll(kind, by) {
+  if (typeof kind !== 'string' || !Object.hasOwn(ROLL_KINDS, kind)) return null;
+  const at = roll.now();
+  const prev = store.state.roll;
+  const id = Math.max(prev ? prev.id + 1 : 0, at);
+  store.state.roll = { id, kind, result: ROLL_KINDS[kind](), by, at };
+  return store.state.roll;
+}
+roll.now = () => Date.now(); // the clock; tests replace it
+
+const MARKERS = ['monarch', 'initiative'];
+
+// Gives a marker to a player, or to nobody (pid null).
+function setMarker(kind, pid) {
+  store.state.markers[kind] = pid;
+}
+
+function clearMarkers() {
+  for (const kind of MARKERS) setMarker(kind, null);
+}
+
 function startGame() {
   const state = store.state;
   if (state.players.length === 0) return 'err.noPlayers';
   resetScores();
+  clearMarkers();
   // Without the automatic draw the game master draws (or the table decides) later.
   state.startPlayerId = state.settings.autoStart ? drawStartPlayer() : null;
   state.phase = 'running';
@@ -201,6 +261,8 @@ function removePlayer(id) {
   state.players = state.players.filter((p) => p.id !== id);
   for (const p of state.players) { delete p.cmd[id]; delete p.cmd[`${id}:2`]; }
   if (state.startPlayerId === id) state.startPlayerId = null;
+  for (const kind of MARKERS) if (state.markers[kind] === id) setMarker(kind, null);
+  recent.forget(id);
   syncSeats();
   const t = state.turn;
   const k = t.order.indexOf(id);
@@ -220,6 +282,6 @@ function removePlayer(id) {
 module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
-  changePoison, changeTax, addCounter, changeCounter, removeCounter,
-  drawStartPlayer, startGame, removePlayer,
+  changePoison, changeTax, addCounter, changeCounter, removeCounter, revert,
+  drawStartPlayer, roll, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

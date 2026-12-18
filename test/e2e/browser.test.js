@@ -4,7 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PIN, admin, call, nextState, COLORS, AVATARS } = require('../helpers');
+const { startServer, PIN, admin, call, nextState, joinPlayers, COLORS, AVATARS } = require('../helpers');
 
 let chromium, devices;
 try {
@@ -65,6 +65,15 @@ async function join(p, name) {
 }
 
 const start = async (gm) => gm.click('[data-act="0"]');
+
+// Page position and size of elements from the layout (offset*), so transforms such as the
+// :active scale of a pressed button do not count as movement.
+const layoutBoxes = (p, selectors) => p.evaluate((qs) => qs.map((q) => {
+  let e = document.querySelector(q);
+  const box = { w: e.offsetWidth, h: e.offsetHeight, x: 0, y: 0 };
+  for (; e; e = e.offsetParent) { box.x += e.offsetLeft; box.y += e.offsetTop; }
+  return box;
+}), selectors);
 
 test('a full game: join, start, life and commander damage, dashboard, winner', { skip }, () => run(async () => {
   const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
@@ -179,6 +188,364 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   await p.reload();
   await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
   assert.deepEqual(await p.$$eval('.seat', (s) => s.map((e) => e.classList.contains('rot'))), [false, true]);
+}));
+
+test('markers: Monarch and Initiative on phone, dashboard and console', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  const tileHas = (name, sym) => dash.waitForFunction(([n, s]) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const mk = tile && tile.querySelector('.tile-mk');
+    return s === '' ? !mk : !!mk && mk.textContent.includes(s);
+  }, [name, sym]);
+
+  // Anna takes the Monarch: chip on, badge on her tile.
+  await anna.click('.mk-chip[data-mk="monarch"]');
+  await anna.waitForSelector('.mk-chip[data-mk="monarch"].on');
+  await tileHas('Anna', '👑');
+  assert.match(await dash.$eval('.tile-mk', (e) => e.textContent), /Monarch/, 'the marker pill carries its label');
+  // Ben takes it: the badge moves.
+  await ben.click('.mk-chip[data-mk="monarch"]');
+  await ben.waitForSelector('.mk-chip[data-mk="monarch"].on');
+  await tileHas('Ben', '👑');
+  await tileHas('Anna', '');
+  await anna.waitForSelector('.mk-chip[data-mk="monarch"]:not(.on)');
+  // Tapping again gives it back to nobody.
+  await ben.click('.mk-chip[data-mk="monarch"]');
+  await tileHas('Ben', '');
+  // The console gives the Initiative to Anna; clicking her chip again clears it.
+  const aid = await gm.$eval('[data-name]', (el) => el.dataset.name);
+  await gm.click(`[data-toggle="${aid}"]`);
+  await gm.click(`[data-admk="initiative|${aid}"]`);
+  await anna.waitForSelector('.mk-chip[data-mk="initiative"].on');
+  await tileHas('Anna', '🏰');
+  await gm.waitForSelector(`[data-admk="initiative|${aid}"].on`);
+  await gm.click(`[data-admk="initiative|${aid}"]`);
+  await anna.waitForSelector('.mk-chip[data-mk="initiative"]:not(.on)');
+  await tileHas('Anna', '');
+}));
+
+test('markers: the seat sheet of a shared phone has the chips', { skip }, () => run(async () => {
+  const gm = await console_();
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await p.click('.seat:nth-child(2) [data-act="cmd"]');
+  await p.click('.seat:nth-child(2) .seat-ov .mk-chip[data-mk="initiative"]');
+  await p.waitForSelector('.seat:nth-child(2) .seat-ov .mk-chip[data-mk="initiative"].on');
+  await dash.waitForFunction(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Ben');
+    return tile && /🏰/.test((tile.querySelector('.tile-mk') || {}).textContent || '');
+  });
+}));
+
+test('changes: the dashboard shows what changed, the phone can undo', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  const badge = (name) => dash.evaluate((n) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const b = tile && tile.querySelector('.tile-chg');
+    return b ? b.textContent.trim() : null;
+  }, name);
+  const badgeIs = (name, text) => dash.waitForFunction(([n, x]) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const b = tile && tile.querySelector('.tile-chg');
+    return x === null ? !b : !!b && b.textContent.trim() === x;
+  }, [name, text]);
+
+  assert.equal(await anna.isVisible('#undoBtn'), false, 'nothing to undo yet');
+  const boxes = () => layoutBoxes(anna, ['.lbtn[data-d="-1"]', '.lbtn[data-d="5"]', '#gMk']);
+  const before = await boxes();
+  for (let i = 0; i < 3; i++) await anna.click('.lbtn[data-d="-1"]');
+  await badgeIs('Anna', '\u22123'); // three taps merge into one change
+  // The badge never covers the life number (it sits beside it).
+  const overlap = await dash.evaluate(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Anna');
+    const r = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+    const c = tile.querySelector('.tile-chg').getBoundingClientRect();
+    const l = r(tile.querySelector('.life'));
+    const tb = tile.getBoundingClientRect();
+    return { hit: !(c.right <= l.left || l.right <= c.left || c.bottom <= l.top || l.bottom <= c.top), inside: c.right <= tb.right && c.left >= tb.left };
+  });
+  assert.equal(overlap.hit, false, 'change badge does not overlap the life number');
+  assert.equal(overlap.inside, true, 'change badge stays inside the tile');
+  const narrow = await dash.evaluate(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Anna');
+    return { name: tile.querySelector('.tile-name').getBoundingClientRect().width, title: tile.querySelector('.tile-chg').title };
+  });
+  assert.ok(narrow.name > 30, 'the name keeps its width');
+  assert.equal(narrow.title, '\u22123', 'the full label is the title');
+  assert.equal(await badge('Ben'), null);
+  await anna.waitForSelector('#undoBtn:not(.off)');
+  assert.deepEqual(await boxes(), before, 'life buttons and markers do not move when the undo button appears');
+  assert.equal(await ben.isVisible('#undoBtn'), false, 'only the player who changed it can undo');
+  // The badge goes away on its own after 4 s.
+  await badgeIs('Anna', null);
+
+  // Undo: life is back, the button is gone.
+  await anna.click('.lbtn[data-d="-5"]');
+  await badgeIs('Anna', '\u22125');
+  await anna.click('#undoBtn');
+  await anna.waitForSelector('#gLife:text("37")');
+  await anna.waitForSelector('#undoBtn', { state: 'hidden' });
+  assert.deepEqual(await boxes(), before, 'nor when it disappears');
+  assert.equal(await anna.$eval('#undoBtn', (b) => getComputedStyle(b).visibility), 'hidden', 'hidden means not clickable or focusable');
+  await badgeIs('Anna', null);
+
+  // The console's change carries the GM mark and cannot be undone by the player.
+  const aid = await gm.$eval('[data-name]', (el) => el.dataset.name);
+  await gm.click(`[data-toggle="${aid}"]`);
+  await gm.click(`[data-life="${aid}|-1"]`);
+  await badgeIs('Anna', '\u22121 \u00b7 GM');
+  assert.equal(await anna.isVisible('#undoBtn'), false);
+}));
+
+test('dashboard with 8 players: names stay, pills fit, markers go icon-only, the GM mark shows', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1280, height: 720 } });
+  const players = await joinPlayers(srv, 8);
+  const gm = await admin(srv);
+  await call(gm, 'admin:start', {});
+  await dash.goto(srv.url + '/dash');
+  const startBadge = '.tile:has(.badge:not(.tile-mk):not(.turn)) ';
+  await dash.waitForSelector(startBadge + '.tile-name', { timeout: 15000 });
+  const sid = await dash.$eval(startBadge.trim(), (t) => t.dataset.id);
+  await call(gm, 'admin:marker', { kind: 'monarch', id: sid });
+  await call(gm, 'admin:marker', { kind: 'initiative', id: sid });
+  await call(gm, 'admin:life', { id: sid, delta: -2 });
+  const other = players.find((p) => p.id !== sid).id;
+  await call(gm, 'admin:cmd', { id: other, fromId: sid, delta: 1, slot: 1 });
+  await dash.waitForFunction(() => document.querySelectorAll('.tile-chg').length === 2 && document.querySelector('.tile-mk'));
+  await dash.waitForTimeout(800); // the hit animation scales the life number for 0.6 s
+  const r = await dash.evaluate((id) => {
+    const rect = (el) => el.getBoundingClientRect();
+    const text = (el) => { const g = document.createRange(); g.selectNodeContents(el); return rect(g); };
+    const hit = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+    const out = { problems: [] };
+    for (const tile of document.querySelectorAll('.tile')) {
+      const tb = rect(tile);
+      const inside = (el) => rect(el).left >= tb.left && rect(el).right <= tb.right && rect(el).bottom <= tb.bottom;
+      const nm = tile.querySelector('.tile-name');
+      if (rect(nm).width < 30) out.problems.push('name too narrow');
+      for (const el of tile.querySelectorAll('.tile-head .badge, .tile-chg')) if (!inside(el)) out.problems.push('outside: ' + el.textContent.trim());
+      const c = tile.querySelector('.tile-chg');
+      if (c && hit(rect(c), text(tile.querySelector('.life')))) out.problems.push('badge on the life number');
+      if (c && !/\u00b7 GM/.test(c.textContent)) out.problems.push('GM mark missing: ' + c.textContent);
+      const g = c && c.querySelector('.chg-gm');
+      if (g && (rect(g).right > rect(c).right || rect(g).bottom > rect(c).bottom)) out.problems.push('GM mark clipped: ' + c.textContent);
+    }
+    const tile = document.querySelector(`.tile[data-id="${id}"]`);
+    out.mk = [...tile.querySelectorAll('.tile-mk')].map((m) => ({ label: m.getAttribute('aria-label'), shown: rect(m.querySelector('.mk-l')).width > 2 }));
+    return out;
+  }, sid);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.mk.length, 2, 'both markers on the starting player');
+  assert.ok(r.mk.every((m) => m.label && !m.shown), 'icon-only in a narrow tile, the label stays accessible');
+}));
+
+test('changes: every seat of a shared phone has its own undo', { skip }, () => run(async () => {
+  const gm = await console_();
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  const vis = (n) => p.isVisible(`.seat:nth-child(${n}) [data-act="undo"]`);
+  assert.equal(await vis(1), false);
+  const seatBox = () => layoutBoxes(p, ['.lbtn[data-d="-5"]', '.lbtn[data-d="1"]', '.s-life', '.s-cmd'].map((q) => '.seat:nth-child(2) ' + q));
+  const sBefore = await seatBox();
+  await p.click('.seat:nth-child(2) .lbtn[data-d="-5"]');
+  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]:not(.off)');
+  assert.deepEqual(await seatBox(), sBefore, 'the life buttons do not move when the undo button appears');
+  assert.equal(await vis(1), false, 'the other seat has nothing to undo');
+  await p.click('.seat:nth-child(2) [data-act="undo"]');
+  await p.waitForSelector('.seat:nth-child(2) .g-life:text("40")');
+  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]', { state: 'hidden' });
+  assert.deepEqual(await seatBox(), sBefore, 'nor when it disappears');
+}));
+
+test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  await dash.waitForSelector('#draw:not(.hidden)'); // the start-player draw goes first
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+  const shown = (who) => dash.waitForFunction((w) => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && ov.querySelector('.roll-by').textContent.includes(w) ? ov.querySelector('.roll-result').textContent : false;
+  }, who, { timeout: 5000 }).then((h) => h.jsonValue());
+
+  // Anna rolls a d20 through the sheet, which closes afterwards.
+  await anna.click('#diceBtn');
+  await anna.waitForSelector('.dice-sheet:not(.hidden)');
+  await anna.click('.dice-sheet [data-roll="d20"]');
+  await anna.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
+  const n = Number(await shown('Anna'));
+  assert.ok(n >= 1 && n <= 20, `d20 result ${n}`);
+  await anna.waitForFunction(() => /Anna/.test(document.querySelector('#diceResult').textContent));
+
+  // Ben rolls a coin right after: the overlay is replaced, Anna's phone shows his roll.
+  await ben.click('#diceBtn');
+  await ben.click('.dice-sheet [data-roll="coin"]');
+  // Rolling again within 2 s is refused with a message: sent as soon as the server took the first roll
+  // (his phone shows it), so the test does not depend on how long the dashboard animates.
+  await ben.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
+  await ben.click('#diceBtn');
+  await ben.click('.dice-sheet [data-roll="d6"]');
+  await ben.waitForFunction(() => document.querySelector('#diceErr').textContent.trim() === 'Too fast – wait a moment');
+  assert.match(await shown('Ben'), /^(Heads|Tails)$/);
+  assert.equal(await dash.textContent('#rollOv .roll-by'), 'Ben flipped a coin');
+  await anna.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
+  // Nothing stays on the dashboard.
+  await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
+  // The phone's result line goes away by itself.
+  await anna.waitForFunction(() => document.querySelector('#diceResult').textContent.trim() === '', null, { timeout: 7000 });
+
+  // The console rolls a coin as the game master.
+  await gm.click('[data-roll="coin"]');
+  await dash.waitForFunction(() => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && /GM/.test(ov.querySelector('.roll-by').textContent);
+  }, null, { timeout: 5000 });
+}));
+
+test('dice: restoring a saved session does not replay its old roll', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'd20' }), { ok: true });
+  await nextState(gm, (st) => st.roll && st.roll.by === a.id);
+  await srv.stop();
+  const fs = require('fs');
+  const file = require('path').join(srv.dir, 'state.json');
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  saved.roll.at -= 60000; // the session was saved a minute after the roll
+  fs.writeFileSync(file, JSON.stringify(saved));
+
+  srv = await startServer({ dir: srv.dir }); // run() stops this one
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  await dash.waitForSelector('#lobby:not(.hidden)');
+  await dash.evaluate(() => {
+    const ov = document.querySelector('#rollOv');
+    window.rollShown = false;
+    new MutationObserver(() => { if (!ov.classList.contains('hidden')) window.rollShown = true; }).observe(ov, { attributes: true });
+  });
+  const gm2 = await admin(srv);
+  assert.deepEqual(await call(gm2, 'admin:restore', { restore: true }), { ok: true });
+  await dash.waitForSelector('#board:not(.hidden)');
+  // A roll waiting for the start-player draw would come right after it.
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+  await dash.waitForTimeout(500);
+  assert.equal(await dash.evaluate(() => window.rollShown), false, 'the old roll is not animated');
+}));
+
+test('dice: every seat of a shared phone can roll', { skip }, () => run(async () => {
+  const gm = await console_();
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await dash.waitForSelector('#draw:not(.hidden)'); // a roll during the draw would be stale afterwards
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+  await p.click('.seat:nth-child(2) [data-act="cmd"]');
+  await p.click('.seat:nth-child(2) .seat-ov [data-roll="d6"]');
+  await dash.waitForFunction(() => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && /Ben/.test(ov.querySelector('.roll-by').textContent) && /^[1-6]$/.test(ov.querySelector('.roll-result').textContent);
+  }, null, { timeout: 8000 });
+}));
+
+test('dice: no replay after a reload, the sheet has a clear Cancel, names are escaped', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const name = '<b>Bo</b>';
+  const bo = await phone('Bo');
+  await join(bo, name);
+  await start(gm);
+  await bo.waitForSelector('#gameScreen:not(.hidden)');
+  await dash.waitForSelector('#draw:not(.hidden)');
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+
+  // Cancel: labelled and at least as tall as a roll button; closes the sheet without rolling.
+  await bo.click('#diceBtn');
+  await bo.waitForSelector('.dice-sheet:not(.hidden)');
+  const cancel = await bo.locator('#diceCancel');
+  assert.match(await cancel.textContent(), /Cancel/);
+  const hc = (await cancel.boundingBox()).height;
+  const hr = (await bo.locator('.dice-sheet [data-roll="d6"]').boundingBox()).height;
+  assert.ok(hc >= hr - 1, `cancel ${hc}px vs roll ${hr}px`);
+  await cancel.click();
+  await bo.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
+
+  // A roll shows the name escaped.
+  await bo.click('#diceBtn');
+  await bo.click('.dice-sheet [data-roll="d6"]');
+  await dash.waitForFunction(() => {
+    const by = document.querySelector('#rollOv .roll-by');
+    return !document.querySelector('#rollOv').classList.contains('hidden') && by.textContent.includes('<b>Bo</b>') && !by.querySelector('b');
+  }, null, { timeout: 8000 });
+  await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
+
+  // A reload (like a reconnect) does not replay the old roll.
+  await dash.reload();
+  await dash.waitForSelector('.tile');
+  await dash.waitForTimeout(800);
+  assert.ok(await dash.$eval('#rollOv', (el) => el.classList.contains('hidden')), 'no overlay after reload');
 }));
 
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {

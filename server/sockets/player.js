@@ -5,8 +5,12 @@ const crypto = require('crypto');
 const { MAX_PLAYERS, COLOR_IDS, AVATAR_IDS } = require('../config');
 const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats } = require('../state');
 const game = require('../game');
+const recent = require('../recent');
 const { sockets, redeemClaim } = require('../clients');
 const { broadcast } = require('../broadcast');
+
+const ROLL_GAP_MS = 2000;
+const lastRoll = new Map(); // player id -> time of the last roll (memory only)
 
 module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
   on('display:hello', () => {
@@ -116,7 +120,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || store.state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.addLife(p, delta);
+    game.addLife(p, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -125,7 +129,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || store.state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1);
+    game.changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -136,7 +140,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changePoison(p, delta);
+    game.changePoison(p, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -145,7 +149,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-2, 2].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeTax(p, Number(data.slot) === 2 ? 2 : 1, delta);
+    game.changeTax(p, Number(data.slot) === 2 ? 2 : 1, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -154,7 +158,38 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeCounter(p, data.id, delta);
+    game.changeCounter(p, data.id, delta, p.id);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Reverts the player's own latest score change (recent.js: only within 10 s).
+  on('player:undo', (_d, cb) => {
+    const p = currentPlayer();
+    if (!running(p) || !recent.undo(p.id)) return ack(cb, { error: 'err.nothingToUndo' });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Dice and coin: works in the lobby and in the game, one roll per player per 2 s.
+  on('player:roll', (data, cb) => {
+    const p = currentPlayer();
+    if (!p) return ack(cb, { error: 'err.notJoined' });
+    const now = game.roll.now();
+    if (now - (lastRoll.get(p.id) || -Infinity) < ROLL_GAP_MS) return ack(cb, { error: 'err.tooFast' });
+    if (!game.roll(data && data.kind, p.id)) return ack(cb, { error: 'err.notPossible' });
+    lastRoll.set(p.id, now);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Monarch and Initiative: on = take it (from whoever has it), off = give it back (only if held).
+  on('player:marker', (data, cb) => {
+    const p = currentPlayer();
+    const kind = data && data.kind;
+    if (!running(p) || !game.MARKERS.includes(kind)) return ack(cb, { error: 'err.notPossible' });
+    if (data.on) game.setMarker(kind, p.id);
+    else if (store.state.markers[kind] === p.id) game.setMarker(kind, null);
     ack(cb, { ok: true });
     broadcast();
   });

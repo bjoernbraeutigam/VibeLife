@@ -275,6 +275,74 @@ const VL = {
     }
     return rows.join('');
   },
+  CHANGE_BADGE_MS: 4000, // how long the dashboard shows a change
+  UNDO_BTN_MS: 8000, // how long the phone offers "undo" after the player's own change
+  // Short text for a recorded change (state.recent entry), HTML-escaped: "\u22125", "+3 \u2694 Ben", "+1 \u2620",
+  // "+2 Tax", "+1 Energy"; " \u00b7 GM" when the console made it.
+  changeLabel(state, e) {
+    const { lead, name, gm } = VL.changeParts(state, e);
+    return lead + (name ? ' ' + name : '') + gm;
+  },
+  // The same text in parts, so the dashboard can shorten only the name: { lead: "+3 \u2694", name: "Ben", gm: " \u00b7 GM" }.
+  changeParts(state, e) {
+    const t = I18N.t;
+    let lead = (e.delta > 0 ? '+' : '\u2212') + Math.abs(e.delta);
+    let name = '';
+    if (e.kind === 'cmd') {
+      const o = state.players.find((x) => x.id === e.from);
+      lead += ' \u2694';
+      name = VL.esc(o ? o.name : '?') + (e.slot === 2 ? '\u00b2' : '');
+    } else if (e.kind === 'poison') {
+      lead += ' \u2620';
+    } else if (e.kind === 'tax') {
+      name = VL.esc(t('ctr.taxShort', { v: '' }).trim());
+    } else if (e.kind === 'ctr') {
+      const p = state.players.find((x) => x.id === e.pid);
+      const c = p && (p.counters || []).find((x) => x.id === e.ctrId);
+      name = VL.esc(c ? c.name : '?');
+    }
+    return { lead, name, gm: e.by === 'gm' ? ` \u00b7 ${VL.esc(t('chg.gm'))}` : '' };
+  },
+  // The latest change shown on a player's tile: newest entry of pid, only while younger than 4 s (now = server time).
+  badgeEntry(state, pid, now) {
+    const list = state.recent || [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].pid === pid) return now - list[i].at <= VL.CHANGE_BADGE_MS ? list[i] : null;
+    }
+    return null;
+  },
+  // The change the player can undo now: their own newest entry, younger than 8 s and newer than
+  // `after` (the time of the entry undone last, so older ones are not offered again). Else null.
+  undoEntry(state, pid, now, after = 0) {
+    const list = state.recent || [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i];
+      if (e.pid === pid && e.by === pid) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
+    }
+    return null;
+  },
+  // The two table markers as toggle chips (class "on" = this player holds it); btn = extra attributes.
+  markersHtml(state, p, btn = '') {
+    const m = state.markers || {};
+    const chip = (kind, icon) => `<button type="button" class="mk-chip${m[kind] === p.id ? ' on' : ''}" ${btn} data-mk="${kind}" aria-pressed="${m[kind] === p.id}">${icon} ${VL.esc(I18N.t('mk.' + kind))}</button>`;
+    return `<div class="mk-row">${chip('monarch', '👑')}${chip('initiative', '🏰')}</div>`;
+  },
+  // Dice buttons (d6, d20, coin); `attr` is put on every button, data-roll holds the kind.
+  diceHtml(attr = '') {
+    const b = (k, icon) => `<button type="button" class="dice-btn" ${attr} data-roll="${k}">${icon} ${VL.esc(I18N.t('dice.' + k))}</button>`;
+    return `<div class="dice-row">${b('d6', '🎲')}${b('d20', '🔷')}${b('coin', '🪙')}</div>`;
+  },
+  // Text of a roll: `result` (number or Heads/Tails), `by` as HTML (roller name escaped) and a one-line form.
+  rollText(state, roll) {
+    const result = roll.kind === 'coin' ? I18N.t('dice.' + roll.result) : String(roll.result);
+    let who;
+    if (roll.by === 'gm') who = I18N.t('chg.gm');
+    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : '?'; }
+    const byHtml = I18N.t(roll.kind === 'coin' ? 'dice.byCoin' : 'dice.by', { name: VL.esc(who) });
+    return { result, byHtml, line: `${byHtml}: ${result}` };
+  },
+  // A roll counts as "latest" on a phone for 5 s.
+  ROLL_LINE_MS: 5000,
   // The event and data a counter button (countersHtml) sends.
   counterEvent(b) {
     const delta = Number(b.dataset.d);

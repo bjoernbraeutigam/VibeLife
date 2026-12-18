@@ -106,6 +106,26 @@
   }
   .g-life.down { animation: down 0.45s ease-out; }
   .g-life.up { animation: up 0.45s ease-out; }
+  .mk-row { @apply flex gap-2; }
+  .mk-chip { @apply flex-1 rounded-full border border-gold-700/70 px-3 py-2 font-heading text-[0.9rem] text-gold-300 select-none; background: rgb(5 6 10 / 0.55); }
+  .dice-open { @apply size-11 shrink-0 rounded-full border border-gold-700/70 p-0 text-[1.4rem] select-none; background: rgb(5 6 10 / 0.55); }
+  .dice-open:active { filter: brightness(1.25); }
+  .dice-line { @apply flex min-h-6 flex-wrap items-center justify-center gap-x-3 text-center; }
+  .dice-result { @apply font-heading text-[1rem] font-bold text-gold-100; }
+  .dice-sheet { @apply fixed inset-0 z-40 flex items-end justify-center p-3; background: rgb(3 4 7 / 0.7); }
+  .dice-card { @apply flex w-full max-w-[420px] flex-col gap-3 p-3.5 frame; background: linear-gradient(180deg, var(--color-abyss-800), var(--color-abyss-900)); }
+  .dice-row { @apply flex gap-2; }
+  .dice-btn { @apply flex-1 rounded-full border border-gold-300 px-3 py-3 font-heading text-[1rem] font-bold text-gold-50 select-none; background: rgb(51 37 13 / 0.85); }
+  .dice-cancel { @apply w-full flex-none; }
+  .dice-btn:active { filter: brightness(1.25); }
+  .mk-chip.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.8); }
+  .undo-wrap { @apply my-2 flex min-h-[3.4rem] items-center gap-3; }
+  /* hidden but keeps its space: nothing moves when it appears; not clickable or focusable */
+  .undo-btn.off { visibility: hidden; }
+  .undo-btn { @apply rounded-full border border-gold-300 px-5 py-3 font-heading text-[1.1rem] font-bold text-gold-50 select-none; background: rgb(51 37 13 / 0.85); }
+  .undo-btn:active { filter: brightness(1.25); }
+  .undo-err { @apply text-[0.9rem] text-blood-300; }
+  .mk-wrap { @apply my-2; }
   .lbtn {
     @apply rounded-2xl py-4 font-heading text-[1.8rem] font-bold text-mist-50 transition-transform;
     border: 1px solid var(--color-blood-500);
@@ -284,6 +304,10 @@ body.one-seat .pwa-hint { display: none !important; }
   .s-life { grid-template-columns: 1fr 1fr; grid-template-rows: 1.4fr 1fr 1fr; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
   .s-life .g-life { font-size: min(22cqh, 34cqw); }
 }
+.s-undo { @apply flex min-h-9 items-center justify-center gap-2; }
+.s-dice { @apply min-h-5 text-center text-[0.85rem]; }
+.seat-sheet .dice-btn { @apply px-2 py-2 text-[0.9rem]; }
+.s-undo .undo-btn { @apply px-4 py-1.5 text-[0.95rem]; }
 .s-status { @apply py-1 text-[0.95rem]; }
 .s-status.g-win.me { @apply text-[1.05rem]; }
 .s-cmd { @apply plate w-full truncate px-3 py-2 text-left font-heading text-[clamp(0.72rem,4.2cqw,0.85rem)] font-bold uppercase tracking-[0.05em] text-gold-300; }

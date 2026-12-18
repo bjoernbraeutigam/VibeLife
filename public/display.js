@@ -57,6 +57,7 @@
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
     $('status').textContent = '';
+    lastRollId = null; // a roll made while offline is not replayed
     if (MODE !== 'admin') socket.emit('display:hello');
   });
   socket.on('disconnect', () => { $('status').textContent = t('status.disconnected'); });
@@ -71,6 +72,7 @@
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language
     render();
+    if (MODE !== 'admin') rollSeen(s.roll);
     if (MODE !== 'admin' && prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
   });
 
@@ -105,11 +107,18 @@
       + (VL.inCombat(state) ? ` <span class="tt-combat">${t('turn.combat')}</span>` : '');
   }
   setInterval(() => VL.tickTimers(state, clockOffset), 250);
+  // The change badge on a tile goes away 4 s after the change (a new state brings the next one).
+  setInterval(() => {
+    const now = Date.now() + clockOffset;
+    document.querySelectorAll('.tile-chg').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
+  }, 250);
 
   // Back in the lobby (reset, "Back to lobby"): nothing of the last game may stay on screen.
   function clearGameOverlays() {
     renderWinner(null);
     stopDraw();
+    rollRun += 1;
+    $('rollOv').classList.add('hidden');
     $('fx').innerHTML = '';
     $('board').innerHTML = ''; // next game starts without "life changed" comparisons
   }
@@ -218,6 +227,19 @@
           <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span>${vals}
         </div>`;
       }).join('') + extraChips(p);
+      // One pill per marker the player holds (Monarch, Initiative), styled like the Starting player pill.
+      const markerPills = (pid) => {
+        const m = state.markers || {};
+        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}" aria-label="${t('mk.' + kind)}">${icon}<span class="mk-l">${t('mk.' + kind)}</span></span>` : '';
+        return pill('monarch', '👑') + pill('initiative', '🏰');
+      };
+      // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
+      const changeBadge = (pid) => {
+        const e = VL.badgeEntry(state, pid, Date.now() + clockOffset);
+        if (!e) return '';
+        const { lead, name, gm } = VL.changeParts(state, e);
+        return `<span class="tile-chg${gm ? ' by-gm' : ''}" data-at="${e.at}" title="${VL.changeLabel(state, e)}">${lead}${name ? `<span class="chg-n"> ${name}</span>` : ''}${gm ? `<span class="chg-gm">${gm}</span>` : ''}</span>`;
+      };
       const tax = p.tax || [0, 0];
       const taxText = p.partner ? (tax[0] || tax[1] ? `${tax[0]} · ${tax[1]}` : '') : tax[0] ? String(tax[0]) : '';
       let flash = '';
@@ -226,15 +248,17 @@
       const isActive = active && active.id === p.id;
       const cell = place && place[p.id];
       const pos = cell ? `grid-row:${cell.r + 1};grid-column:${cell.c + 1};` : '';
-      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--c:${hex};--t:${VL.textOn(hex)}">
+      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--ld:${String(p.life).length};--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
+          ${markerPills(p.id)}
           ${taxText ? `<span class="tile-tax" title="${t('ctr.tax')}">${t('ctr.taxShort', { v: taxText })}</span>` : ''}
           ${isActive ? `<span class="badge turn">${VL.inCombat(state) ? '⚔' : t('tile.turn')} <span data-turn-timer></span></span>` : ''}
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
+        ${changeBadge(p.id)}
         ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
         ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
       </div>`;
@@ -309,11 +333,14 @@
   function stopDraw() {
     drawRun += 1;
     drawing = false;
+    pendingRoll = null;
     $('draw').classList.add('hidden');
   }
   function playDraw() {
     if (drawing) return;
     drawing = true;
+    rollRun += 1;
+    $('rollOv').classList.add('hidden');
     const run = ++drawRun;
     const ov = $('draw');
     const nameEl = $('drawName');
@@ -335,7 +362,15 @@
         show(winner);
         ov.classList.add('done');
         ov.querySelector('.draw-label').textContent = t('draw.starts');
-        setTimeout(() => { if (run === drawRun) { ov.classList.add('hidden'); drawing = false; } }, 3200);
+        setTimeout(() => { if (run === drawRun) {
+          ov.classList.add('hidden');
+          drawing = false;
+          if (pendingRoll) {
+            const r = pendingRoll;
+            pendingRoll = null;
+            if (Date.now() + clockOffset - r.at <= 5000) playRoll(r); // not a stale one
+          }
+        } }, 3200);
         return;
       }
       i++;
@@ -344,6 +379,49 @@
       setTimeout(step, delay);
     };
     step();
+  }
+
+  // ---------------------------------------------------------------- dice and coin
+  // A roll is animated once, when its id is newer than the last one this page has seen. The first state
+  // after a (re)load only remembers the id. A newer roll replaces the running one. The start-player draw
+  // wins: a roll that arrives while it runs is only remembered. A roll older than 5 s (a restored
+  // session) is not animated either.
+  let lastRollId = null;
+  let rollRun = 0;
+  let pendingRoll = null;
+  function rollSeen(roll) {
+    const id = roll ? roll.id : 0;
+    if (lastRollId === null) { lastRollId = id; return; }
+    if (!roll || id <= lastRollId) { if (id < lastRollId) lastRollId = id; return; } // id lower: new session
+    lastRollId = id;
+    if (Date.now() + clockOffset - roll.at > 5000) return; // an old roll, e.g. from a restored session
+    if (drawing) pendingRoll = roll; // shown right after the draw
+    else playRoll(roll);
+  }
+  function playRoll(roll) {
+    const run = ++rollRun;
+    const ov = $('rollOv');
+    const resEl = $('rollResult');
+    const byEl = $('rollBy');
+    const txt = VL.rollText(state, roll);
+    const done = () => {
+      resEl.textContent = txt.result;
+      byEl.innerHTML = txt.byHtml;
+      ov.classList.add('done');
+      setTimeout(() => { if (run === rollRun) ov.classList.add('hidden'); }, 3000);
+    };
+    ov.classList.remove('hidden', 'done');
+    if (state.settings.animations === false) { done(); return; }
+    byEl.textContent = '';
+    const faces = roll.kind === 'coin' ? [t('dice.heads'), t('dice.tails')] : Array.from({ length: roll.kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+    const t0 = Date.now();
+    const spin = () => {
+      if (run !== rollRun) return;
+      if (Date.now() - t0 >= 1500) { done(); return; }
+      resEl.textContent = faces[Math.floor(Math.random() * faces.length)];
+      setTimeout(spin, 70 + (Date.now() - t0) / 8);
+    };
+    spin();
   }
 
   // ---------------------------------------------------------------- dashboard extras

@@ -14,6 +14,9 @@ the game status and **Phones can't connect?** (network help). Below, from top to
 |-------|--------------|
 | **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
 
+During a game, **Roll** with **D6**, **D20** and **Coin** below the game actions rolls a die or flips the coin
+for the game master; the dashboard shows the result.
+
 **Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
 match the real table; shapes square (default), rectangle, round. Play goes clockwise.
 
@@ -43,6 +46,10 @@ With the turn timer:
 **Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
 per opponent, the two-commander switch, poison, commander tax and own counters (**Commander & counters ▼**), **New phone**, **✕** remove. A red ring
 around the avatar means the player is not connected.
+
+**Monarch and Initiative**: per player, **👑** and **🏰** give the marker to that player or take it
+back (it moves from whoever holds it).
+Markers are cleared by a new game, **Back to lobby**, or when the holder leaves.
 
 **New phone**: **New phone** shows a QR code; scanning it moves the player with all
 points to the new device and logs out the old one. The code works once, for 10 minutes.
@@ -78,6 +85,11 @@ is out as soon as one of its players is out.
    Below that, **Counters**: poison (10 is out, in Two-Headed Giant 15 for the team), commander tax in
    steps of 2 (one per commander) and up to 3 own counters such as energy. Name it, **+ Counter**; × removes
    it. A new game sets all of them to 0 and keeps your own counters.
+   **👑 Monarch** and **🏰 Initiative** are chips below the life buttons: tap to take the marker
+   (from whoever has it), tap again to give it back. Shared phones have them in each seat's sheet too.
+   After your own change **↶ Undo** appears for 8 s and reverts your last change (only your own).
+   **🎲** next to your name opens **D6**, **D20** and **Coin**; **Cancel** closes the sheet. The result
+   shows under the button for 5 s. One roll per player every 2 s. Shared phones roll from the seat's sheet.
 3. With the turn timer: confirm the seating, **End turn** when it is your turn; **⚔ Combat phase**
    pauses a time limit until **▶ End combat**.
 
@@ -106,8 +118,13 @@ order: avatar with connection ring, name, life, commander damage per opponent (r
 two commanders). Teams share a frame. The title bar shows the format and, with the turn timer, the
 round, active player and time left.
 
-Animations: starting-player draw, victory display, blood on damage, sparks on healing (limited so the
-display stays smooth). **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
+Monarch 👑 and Initiative 🏰 show as a badge on the holder's tile. The latest change of a player
+shows as a small badge for 4 s: "−5", "+3 ⚔ Ben" (commander damage), "+1 ☠", "+2 Tax" or the name of a
+counter, with "· GM" when the game master console made it. Quick taps within 3 s show as one change.
+A roll animates, then shows the result and who rolled, for 3 s (no animation when animations are off).
+
+Animations: starting-player draw, victory display, blood on damage, sparks on healing, dice. All of them
+are limited so the display stays smooth. **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
 with a **⚙ Game master** button.
 
 ## About (`/about`)

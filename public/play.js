@@ -131,6 +131,7 @@
     if (s.restore) myId = null; // server restarted: keep the login, wait for the game master
     else if (myId && !me()) forget();
     render();
+    syncDice();
   });
   socket.on('replaced', () => {
     forget();
@@ -400,6 +401,9 @@
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
     renderCounters(p);
+    syncUndo();
+    const mkHtml = VL.markersHtml(state, p);
+    if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
     $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
@@ -425,6 +429,57 @@
     buzz();
     const [ev, data] = VL.counterEvent(b);
     socket.emit(ev, data, () => {});
+  });
+  // "↶ Undo" for 8 s after the player's own change; `undone` = time of the entry undone last.
+  let undone = 0;
+  function syncUndo() {
+    const p = state && me();
+    const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
+    $('undoBtn').classList.toggle('off', !e);
+  }
+  $('undoBtn').onclick = () => {
+    const e = VL.undoEntry(state, me().id, Date.now() + clockOffset, undone);
+    buzz();
+    socket.emit('player:undo', {}, (r) => {
+      if (r && r.ok) { if (e) undone = e.at; $('undoErr').textContent = ''; } else {
+        $('undoErr').textContent = I18N.err(r || {});
+        setTimeout(() => { $('undoErr').textContent = ''; }, 3000);
+      }
+      syncUndo();
+    });
+  };
+  setInterval(syncUndo, 250);
+  // Dice and coin: the sheet closes after a roll; the latest roll (anyone's) is shown for 5 s.
+  const diceSheet = (on) => $('diceSheet').classList.toggle('hidden', !on);
+  $('diceBtn').onclick = () => diceSheet(true);
+  $('diceClose').onclick = () => diceSheet(false);
+  $('diceCancel').onclick = () => diceSheet(false);
+  $('diceSheet').onclick = (e) => { if (e.target === $('diceSheet')) diceSheet(false); };
+  $('diceBtns').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-roll]');
+    if (!b) return;
+    buzz();
+    diceSheet(false);
+    socket.emit('player:roll', { kind: b.dataset.roll }, (r) => {
+      if (r && r.ok) return;
+      $('diceErr').textContent = I18N.err(r || {});
+      setTimeout(() => { $('diceErr').textContent = ''; }, 3000);
+    });
+  });
+  function syncDice() {
+    const btns = VL.diceHtml();
+    if ($('diceBtns').dataset.html !== btns) { $('diceBtns').dataset.html = btns; $('diceBtns').innerHTML = btns; }
+    const roll = state && state.roll;
+    const live = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS;
+    const html = live ? VL.rollText(state, roll).line : '';
+    if ($('diceResult').dataset.html !== html) { $('diceResult').dataset.html = html; $('diceResult').innerHTML = html; }
+  }
+  setInterval(syncDice, 250);
+  $('gMk').addEventListener('click', (e) => {
+    const b = e.target.closest('.mk-chip');
+    if (!b) return;
+    buzz();
+    socket.emit('player:marker', { kind: b.dataset.mk, on: !b.classList.contains('on') }, () => {});
   });
   $('ctrForm').onsubmit = (e) => {
     e.preventDefault();

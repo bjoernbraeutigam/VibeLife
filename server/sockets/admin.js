@@ -96,6 +96,18 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     state.startPlayerId = null;
     state.turn = freshTurn();
     game.resetScores();
+    game.clearMarkers();
+  });
+
+  // id null = nobody holds the marker
+  adminOn('admin:marker', ({ kind, id }) => {
+    if (!game.MARKERS.includes(kind)) return 'err.notPossible';
+    if (id !== null && !findPlayer(id)) return 'err.playerNotFound';
+    game.setMarker(kind, id);
+  });
+
+  adminOn('admin:roll', ({ kind }) => {
+    if (!game.roll(kind, 'gm')) return 'err.notPossible';
   });
 
   adminOn('admin:resetAll', () => {
@@ -160,11 +172,11 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     if (value !== undefined) {
       const v = clampInt(value, -999, 9999);
       if (v === null) return 'err.valueInvalid';
-      game.setLife(p, v);
+      game.setLife(p, v, 'gm');
     } else {
       const d = clampInt(delta, -100, 100);
       if (d === null) return 'err.valueInvalid';
-      game.addLife(p, d);
+      game.addLife(p, d, 'gm');
     }
   });
 
@@ -172,28 +184,28 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
     if (!p || d === null) return 'err.invalid';
-    game.changeCmd(p, fromId, d, Number(slot) === 2 ? 2 : 1);
+    game.changeCmd(p, fromId, d, Number(slot) === 2 ? 2 : 1, 'gm');
   });
 
   adminOn('admin:poison', ({ id, delta }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
     if (!p || d === null) return 'err.invalid';
-    game.changePoison(p, d);
+    game.changePoison(p, d, 'gm');
   });
 
   adminOn('admin:tax', ({ id, slot, delta }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
     if (!p || d === null) return 'err.invalid';
-    game.changeTax(p, Number(slot) === 2 ? 2 : 1, d);
+    game.changeTax(p, Number(slot) === 2 ? 2 : 1, d, 'gm');
   });
 
   adminOn('admin:counter', ({ id, counterId, delta }) => {
     const p = findPlayer(id);
     const d = clampInt(delta, -100, 100);
     if (!p || d === null) return 'err.invalid';
-    game.changeCounter(p, counterId, d);
+    game.changeCounter(p, counterId, d, 'gm');
   });
 
   adminOn('admin:partner', ({ id, on: two }) => {

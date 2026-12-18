@@ -164,6 +164,8 @@
         <button type="button" class="lbtn plus" data-act="life" data-d="1">+1</button>
         <button type="button" class="lbtn plus" data-act="life" data-d="5">+5</button>
       </div>
+      <div class="s-undo"><button type="button" class="undo-btn off" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
+      <div class="s-dice dice-result" data-f="dice" aria-live="polite"></div><div class="undo-err" data-f="rollErr"></div>
       <div class="s-status" data-f="status"></div>
       <button type="button" class="s-cmd" data-act="cmd" data-f="cmd"></button>`,
   };
@@ -235,6 +237,21 @@
     cmd.classList.toggle('open', s.cmdOpen);
 
     renderTurn(s, p, win, f('turn'));
+    syncUndo(s, p);
+  }
+
+  // "↶ Undo" in the seat for 8 s after the player's own change (s.undone = time of the entry undone last).
+  function syncUndo(s, p) {
+    const btn = s.body.querySelector('[data-f="undo"]');
+    if (!btn) return;
+    const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0) : null;
+    btn.classList.toggle('off', !e);
+    const d = s.body.querySelector('[data-f="dice"]');
+    if (d) {
+      const roll = state.roll;
+      const html = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS ? VL.rollText(state, roll).line : '';
+      if (d.dataset.html !== html) { d.dataset.html = html; d.innerHTML = html; }
+    }
   }
 
   function renderTurn(s, p, win, el) {
@@ -317,9 +334,13 @@
       <div class="sheet-head"><h2>${t('game.cmdTitle')}</h2><button type="button" class="sheet-close" data-act="cmd" aria-label="${esc(t('dlg.cancel'))}">✕</button></div>
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
+      <div class="mk-wrap">${VL.markersHtml(state, p, 'data-act="mk"')}</div>
+      <h2 class="sheet-sub">${t('dice.title')}</h2>
+      ${VL.diceHtml('data-act="roll"')}
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
       <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
       ${VL.counterFormHtml(p)}
+      <button type="button" class="dice-btn dice-cancel" data-act="cmd">${esc(t('dlg.cancel'))}</button>
     </div>`;
   }
 
@@ -376,6 +397,30 @@
         break;
       case 'notice-ok': s.notice = null; render(s); break;
       case 'life': buzz(); so.emit('player:life', { delta: Number(b.dataset.d) }); break;
+      case 'undo': {
+        const p = me(s);
+        const e = p && VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0);
+        buzz();
+        so.emit('player:undo', {}, (r) => {
+          const err = s.body.querySelector('[data-f="undoErr"]');
+          if (r && r.ok) { if (e) s.undone = e.at; } else if (err) {
+            err.textContent = I18N.err(r || {});
+            setTimeout(() => { err.textContent = ''; }, 3000);
+          }
+          const cur = me(s);
+          if (cur) syncUndo(s, cur);
+        });
+        break;
+      }
+      case 'roll':
+        buzz();
+        s.cmdOpen = false;
+        render(s);
+        so.emit('player:roll', { kind: b.dataset.roll }, (r) => {
+          const err = s.body.querySelector('[data-f="rollErr"]');
+          if (!(r && r.ok) && err) { err.textContent = I18N.err(r || {}); setTimeout(() => { err.textContent = ''; }, 3000); }
+        });
+        break;
       case 'cmd': s.cmdOpen = !s.cmdOpen; render(s); break;
       case 'ctr':
         if (b.classList.contains('ctr-del')) {
@@ -383,6 +428,7 @@
           if (c && (await ask(s, t('ctr.removeQ', { name: c.name }), t('ctr.remove')))) so.emit('player:counterRemove', { id: c.id }, () => {});
         } else { buzz(); so.emit(...VL.counterEvent(b), () => {}); }
         break;
+      case 'mk': buzz(); so.emit('player:marker', { kind: b.dataset.mk, on: !b.classList.contains('on') }, () => {}); break;
       case 'cbtn':
         buzz();
         so.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) });
@@ -409,5 +455,6 @@
   });
 
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
+  setInterval(() => { if (state) for (const s of seats) { const p = me(s); if (p && s.mode === 'game') syncUndo(s, p); } }, 250);
   renderAll();
 })();

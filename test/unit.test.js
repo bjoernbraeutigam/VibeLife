@@ -64,6 +64,45 @@ test('countersHtml: in Two-Headed Giant the team poison is shown', () => {
   assert.match(html, /15\/15/, 'team total against the limit');
 });
 
+test('changeLabel: life, commander damage with name, poison, tax, counter, GM mark, escaped names', () => {
+  global.I18N = I18N;
+  const a = { ...player('a', 40), counters: [{ id: 'c1', name: '<i>Energy', value: 2 }] };
+  const st = { settings: {}, players: [a, player('b', 40)].map((p, i) => (i ? { ...p, name: 'B<en' } : p)) };
+  const e = (o) => ({ id: 'x', pid: 'a', by: 'a', at: 0, ...o });
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -5 })), '\u22125');
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: 3 })), '+3');
+  assert.equal(VL.changeLabel(st, e({ kind: 'cmd', delta: 3, from: 'b', slot: 1 })), '+3 \u2694 B&lt;en');
+  assert.equal(VL.changeLabel(st, e({ kind: 'cmd', delta: -1, from: 'b', slot: 2 })), '\u22121 \u2694 B&lt;en\u00b2');
+  assert.equal(VL.changeLabel(st, e({ kind: 'poison', delta: 1 })), '+1 \u2620');
+  assert.equal(VL.changeLabel(st, e({ kind: 'tax', delta: 2, slot: 1 })), '+2 ' + I18N.t('ctr.taxShort', { v: '' }).trim());
+  assert.equal(VL.changeLabel(st, e({ kind: 'ctr', delta: 1, ctrId: 'c1' })), '+1 &lt;i&gt;Energy');
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -2, by: 'gm' })), '\u22122 \u00b7 ' + I18N.t('chg.gm'));
+});
+
+test('changeParts: lead, name and GM mark apart, names escaped', () => {
+  global.I18N = I18N;
+  const st = { settings: {}, players: [player('a', 40), { ...player('b', 40), name: 'B<en' }] };
+  const e = (o) => ({ id: 'x', pid: 'a', by: 'a', at: 0, ...o });
+  const gm = ' \u00b7 ' + I18N.t('chg.gm');
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'life', delta: -5 })), { lead: '\u22125', name: '', gm: '' });
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'cmd', delta: 3, from: 'b', slot: 2, by: 'gm' })), { lead: '+3 \u2694', name: 'B&lt;en\u00b2', gm });
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'poison', delta: 1 })), { lead: '+1 \u2620', name: '', gm: '' });
+});
+
+test('rollText: dice and coin each have their own wording, in both languages', () => {
+  global.I18N = I18N;
+  const st = { players: [{ id: 'a', name: 'A<na' }] };
+  try {
+    assert.equal(VL.rollText(st, { kind: 'd20', result: 7, by: 'a' }).line, 'A&lt;na rolled: 7');
+    assert.equal(VL.rollText(st, { kind: 'coin', result: 'heads', by: 'a' }).line, 'A&lt;na flipped a coin: Heads');
+    I18N.setLang('de');
+    assert.equal(VL.rollText(st, { kind: 'd6', result: 4, by: 'a' }).line, 'A&lt;na würfelt: 4');
+    assert.equal(VL.rollText(st, { kind: 'coin', result: 'tails', by: 'a' }).byHtml, 'A&lt;na wirft eine Münze');
+  } finally {
+    I18N.setLang('en');
+  }
+});
+
 test('cmdValue reads first and second commander', () => {
   const p = player('a', 40, { b: 3, 'b:2': 5 });
   assert.equal(VL.cmdValue(p, 'b'), 3);

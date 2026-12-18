@@ -24,6 +24,12 @@ function freshState() {
     round: 0, // increments on every start, lets displays play the draw animation once
     // One seat per player; x/y = position (0..1) around the table, pid = player sitting there.
     table: { shape: 'square', seats: [] },
+    // Who holds the Monarch and Initiative markers (player id or null), at most one holder each.
+    markers: { monarch: null, initiative: null },
+    // The last score changes, newest last (see recent.js).
+    recent: [],
+    // The latest dice or coin roll { id, kind, result, by, at } or null (see game.roll).
+    roll: null,
     turn: freshTurn(),
   };
 }
@@ -54,6 +60,9 @@ function loadState() {
     settings.autoStart = settings.autoStart !== false;
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
+    st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
+    if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
+    if (!st.roll || typeof st.roll !== 'object') st.roll = null; // sessions saved before rolls existed
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     for (const p of st.players) {

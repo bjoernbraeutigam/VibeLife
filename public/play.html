@@ -107,6 +107,7 @@
   <div id="gOverview" class="overview" data-i18n-aria="game.overview"></div>
   <div class="g-head">
     <span id="gName" class="g-name"></span>
+    <button type="button" id="diceBtn" class="dice-open" data-i18n-aria="dice.title" data-i18n-title="dice.title" aria-label="Roll" title="Roll">🎲</button>
     <span id="gStart" class="g-start"></span>
   </div>
   <div id="gTurn" class="g-turn hidden"></div>
@@ -116,6 +117,16 @@
     <div id="gLife" class="g-life">40</div>
     <button class="lbtn plus" data-d="1">+1</button>
     <button class="lbtn plus" data-d="5">+5</button>
+  </div>
+  <div class="undo-wrap"><button id="undoBtn" type="button" class="undo-btn off" data-i18n="undo">↶ Undo</button><span id="undoErr" class="undo-err"></span></div>
+  <div id="gMk" class="mk-wrap"></div>
+  <div class="dice-line"><span id="diceResult" class="dice-result" aria-live="polite"></span><span id="diceErr" class="undo-err"></span></div>
+  <div id="diceSheet" class="dice-sheet hidden">
+    <div class="dice-card">
+      <div class="sheet-head"><h2 data-i18n="dice.title">Roll</h2><button type="button" class="sheet-close" id="diceClose" data-i18n-aria="dlg.cancel" aria-label="Cancel">✕</button></div>
+      <div id="diceBtns"></div>
+      <button type="button" id="diceCancel" class="dice-btn dice-cancel" data-i18n="dlg.cancel">Cancel</button>
+    </div>
   </div>
   <div id="gWin" class="g-win hidden"></div>
   <div id="gDead" class="g-dead hidden" data-i18n="game.out">Eliminated</div>
