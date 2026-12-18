@@ -219,6 +219,15 @@ window.VLConsole = {
         $('adminPlayers').innerHTML = `<p class="hint">${t('adm.noPlayers')}</p>`;
         return;
       }
+      // Poison, commander tax and own counters of a player: data-ctr = kind|player|slot or counter|step.
+      const counterEdit = (p) => {
+        const step = (kind, key, d, value, label) => `<div class="cmd-edit"><span class="cmd-from">${label}</span>
+            <button class="mini" data-ctr="${kind}|${p.id}|${key}|${-d}">−</button><b>${value}</b><button class="mini" data-ctr="${kind}|${p.id}|${key}|${d}">+</button></div>`;
+        const tax = p.tax || [0, 0];
+        return step('poison', '', 1, p.poison || 0, t('ctr.poison'))
+          + (p.partner ? step('tax', 1, 2, tax[0], t('ctr.taxN', { n: 1 })) + step('tax', 2, 2, tax[1], t('ctr.taxN', { n: 2 })) : step('tax', 1, 2, tax[0], t('ctr.tax')))
+          + (p.counters || []).map((c) => step('ctr', c.id, 1, c.value, VL.esc(c.name))).join('');
+      };
       $('adminPlayers').innerHTML = page.state.players.map((p) => {
         const hex = VL.colorHex(page.state, p.color);
         const colorOpts = page.state.palette.map((c) => {
@@ -236,7 +245,7 @@ window.VLConsole = {
             <span class="dot" style="background:${VL.colorHex(page.state, o.color)}"></span>
             <span class="cmd-from">${t('adm.cmdFrom', { name: VL.esc(o.name) })}</span>
             ${cmdStep(o, 1)}${o.partner ? `<span class="cmd-gap"></span>${cmdStep(o, 2)}` : ''}
-          </div>`).join('');
+          </div>`).join('') + counterEdit(p);
         return `<div class="ap" style="--c:${hex}">
           <div class="ap-main">
             <div class="ap-fields">
@@ -261,7 +270,7 @@ window.VLConsole = {
               <button class="mini" data-life="${p.id}|1">+1</button>
               <button class="mini" data-life="${p.id}|5">+5</button>
             </div>
-            ${others.length ? `<button class="mini wide" data-toggle="${p.id}">${t('adm.commander')} ${openCmd.has(p.id) ? '▲' : '▼'}</button>` : ''}
+            <button class="mini wide" data-toggle="${p.id}">${t('adm.commander')} ${openCmd.has(p.id) ? '▲' : '▼'}</button>
             <button class="mini reconnect ${p.connected ? '' : 'off'}" data-claim="${p.id}" title="${t('adm.reconnectTitle')}">${t('adm.reconnect')}</button>
             </div>
             </div>
@@ -290,6 +299,15 @@ window.VLConsole = {
       root.querySelectorAll('[data-cmd]').forEach((el) => {
         const [id, fromId, d, slot] = el.dataset.cmd.split('|');
         el.onclick = () => send('admin:cmd', { id, fromId, delta: Number(d), slot: Number(slot) });
+      });
+      root.querySelectorAll('[data-ctr]').forEach((el) => {
+        const [kind, id, key, d] = el.dataset.ctr.split('|');
+        const delta = Number(d);
+        el.onclick = () => {
+          if (kind === 'poison') send('admin:poison', { id, delta });
+          else if (kind === 'tax') send('admin:tax', { id, slot: Number(key), delta });
+          else send('admin:counter', { id, counterId: key, delta });
+        };
       });
       root.querySelectorAll('[data-partner]').forEach((el) => {
         el.onchange = () => send('admin:partner', { id: el.dataset.partner, on: el.checked });

@@ -176,6 +176,19 @@
     return map;
   }
 
+  // Poison and own counters as chips next to the commander damage, only when above 0.
+  function extraChips(p) {
+    let html = '';
+    if (p.poison) {
+      const lethal = VL.poisonLethal(p, state);
+      html += `<div class="cmd has poison ${lethal ? 'lethal' : ''}" title="${t('ctr.poison')}"><span class="cmd-name">☠</span><b>${p.poison}</b></div>`;
+    }
+    for (const c of p.counters || []) {
+      if (c.value) html += `<div class="cmd has ctr"><span class="cmd-name">${VL.esc(c.name)}</span><b>${c.value}</b></div>`;
+    }
+    return html;
+  }
+
   function renderBoard() {
     const board = $('board');
     const W = board.clientWidth || innerWidth;
@@ -204,7 +217,9 @@
         return `<div class="cmd ${v1 || v2 ? 'has' : ''} ${v1 >= 21 || v2 >= 21 ? 'lethal' : ''}" title="${t(o.partner ? 'tile.cmdFrom2' : 'tile.cmdFrom', { name: VL.esc(o.name) })}">
           <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span>${vals}
         </div>`;
-      }).join('');
+      }).join('') + extraChips(p);
+      const tax = p.tax || [0, 0];
+      const taxText = p.partner ? (tax[0] || tax[1] ? `${tax[0]} · ${tax[1]}` : '') : tax[0] ? String(tax[0]) : '';
       let flash = '';
       if (prev[p.id] !== undefined && prev[p.id] !== p.life) flash = p.life < prev[p.id] ? 'down' : 'up';
       if (flash) hits.push([p.id, p.life - prev[p.id]]);
@@ -215,11 +230,12 @@
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
+          ${taxText ? `<span class="tile-tax" title="${t('ctr.tax')}">${t('ctr.taxShort', { v: taxText })}</span>` : ''}
           ${isActive ? `<span class="badge turn">${VL.inCombat(state) ? '⚔' : t('tile.turn')} <span data-turn-timer></span></span>` : ''}
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
-        ${others.length ? `<div class="cmds">${cmd}</div>` : ''}
+        ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
         ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
       </div>`;
     };

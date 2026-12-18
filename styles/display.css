@@ -139,6 +139,9 @@
     background: rgb(5 6 10 / 0.55);
   }
   .cmd.has { @apply flex border-gold-500; background: rgb(5 6 10 / 0.75); }
+  .cmd.poison { @apply border-verdant-500; }
+  .cmd.poison .cmd-name { @apply text-verdant-300; }
+  .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
   .cmd .cmd-name { @apply max-w-[7em] truncate; }
   .cmd b { @apply font-heading tabular-nums text-gold-100; }
