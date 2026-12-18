@@ -13,7 +13,7 @@ server.js             starts the server (also loaded by the desktop app); the pa
   http.js             pages, /api/join-info, /healthz            sockets/      socket events: index.js (logging,
                       rate limit), player.js, admin.js, table.js (seats and turns)
 gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
-public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js
+public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js, console.js (game master), fx.js (life effects)
 public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
 public/i18n.js        texts EN/DE        ┐
 public/common.js      shared helpers     ├ used by browser and server

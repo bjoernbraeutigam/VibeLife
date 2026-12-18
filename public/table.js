@@ -27,10 +27,7 @@
 
   let state = null;
   let clockOffset = 0; // server time − local time
-  const buzz = (ms = 12) => {
-    const ua = navigator.userActivation;
-    if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms);
-  };
+  const buzz = VL.buzz;
   try { if (localStorage.getItem('vl-keep-awake') === '0') VLKeepAwake.setEnabled(false); } catch {}
   VLKeepAwake.start();
 
@@ -304,26 +301,7 @@
   }
 
   function cmdSheet(p) {
-    const others = state.players.filter((o) => o.id !== p.id);
-    const rows = others.map((o) => {
-      const oh = VL.colorHex(state, o.color);
-      const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${esc(o.name)}</span>`;
-      if (!o.partner) {
-        const v = p.cmd[o.id] || 0;
-        return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}
-          <button type="button" class="cbtn" data-act="cbtn" data-from="${o.id}" data-d="-1">−</button>
-          <span class="cmd-val">${v}</span>
-          <button type="button" class="cbtn" data-act="cbtn" data-from="${o.id}" data-d="1">+</button></div>`;
-      }
-      const step = (n) => {
-        const v = VL.cmdValue(p, o.id, n);
-        return `<div class="cstep ${v >= 21 ? 'lethal' : ''}" role="group" aria-label="${esc(t('game.cmdN', { n, name: o.name }))}">
-          <button type="button" class="cbtn" data-act="cbtn" data-from="${o.id}" data-slot="${n}" data-d="-1">−</button>
-          <span class="cmd-val"><small>${n}</small>${v}</span>
-          <button type="button" class="cbtn" data-act="cbtn" data-from="${o.id}" data-slot="${n}" data-d="1">+</button></div>`;
-      };
-      return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
-    }).join('');
+    const rows = VL.cmdRowsHtml(state, p, 'data-act="cbtn"');
     return `<div class="seat-sheet">
       <div class="sheet-head"><h2>${t('game.cmdTitle')}</h2><button type="button" class="sheet-close" data-act="cmd" aria-label="${esc(t('dlg.cancel'))}">✕</button></div>
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>

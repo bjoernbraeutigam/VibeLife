@@ -215,6 +215,30 @@ const VL = {
     }
     return pool.slice(0, count);
   },
+  // Vibrate only after the first tap: browsers block (and log) vibration before any user gesture.
+  buzz(ms = 12) {
+    const ua = navigator.userActivation;
+    if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms);
+  },
+  // Commander damage counters of player p, one row per opponent ('' without opponents). An opponent
+  // with two commanders gets two compact counters in the same row. btn: extra button attributes.
+  cmdRowsHtml(state, p, btn = '') {
+    const b = (o, d, slot) => `<button type="button" class="cbtn" ${btn} data-from="${o.id}"${slot ? ` data-slot="${slot}"` : ''} data-d="${d}">${d < 0 ? '−' : '+'}</button>`;
+    return state.players.filter((o) => o.id !== p.id).map((o) => {
+      const oh = VL.colorHex(state, o.color);
+      const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>`;
+      if (!o.partner) {
+        const v = p.cmd[o.id] || 0;
+        return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}${b(o, -1)}<span class="cmd-val">${v}</span>${b(o, 1)}</div>`;
+      }
+      const step = (n) => {
+        const v = VL.cmdValue(p, o.id, n);
+        return `<div class="cstep ${v >= 21 ? 'lethal' : ''}" role="group" aria-label="${VL.esc(I18N.t('game.cmdN', { n, name: o.name }))}">
+          ${b(o, -1, n)}<span class="cmd-val"><small>${n}</small>${v}</span>${b(o, 1, n)}</div>`;
+      };
+      return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
+    }).join('');
+  },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
     return f && f.life ? f.name : I18N.t('fmt.custom', { life: state.settings.startingLife });
