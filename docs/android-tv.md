@@ -40,9 +40,9 @@ Updating works the same way; `-r` keeps the app's settings.
 
 - On start the app searches the network and lists every VibeLife server it finds
   (name, address, version). Choose one with the remote.
-- **Enter address** connects by hand, e.g. `192.168.178.20` or `vibelife.local:3000`
+- **Enter address** connects by hand, e.g. `192.168.1.20` or `vibelife.local:3000`
   (port 3000 if left out). The TV's own keyboard opens for it; the field starts with the TV's
-  own network, e.g. `192.168.178.`, so usually only the last number is missing.
+  own network, e.g. `192.168.1.`, so usually only the last number is missing.
   **Back** closes the keyboard, a second **Back** the entry.
 - The app always starts with this choice; nothing opens or starts by itself. The last server is
   remembered and selected, so **OK** opens it.

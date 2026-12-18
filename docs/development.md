@@ -4,29 +4,47 @@ One Node.js server (Express 5, Socket.IO 4), static pages with vanilla JavaScrip
 server holds the game state in memory, sends it to all clients after every change and saves it as JSON.
 
 ```
-server.js             starts the server (also loaded by the desktop app); the parts are in server/:
-  config.js           environment variables, limits, colours    gamemodes.js  reads gamemodes/
-  state.js            game state, load/save, player helpers      game.js       turns, life, commander damage
-  pin.js              admin PIN and login attempts               network.js    allowed host names, LAN address
-  mdns.js             local name <name>.local and DNS-SD         log.js        action log
-  clients.js          connected players, claim codes             broadcast.js  publicState() to all clients
-  http.js             pages, /api/join-info, /healthz            sockets/      socket events: index.js (logging,
-                      rate limit), player.js, admin.js, table.js (seats and turns)
+server.js             starts the server (also loaded by the desktop app); the parts are in server/
+server/
+  config.js           environment variables, limits, colours
+  gamemodes.js        reads gamemodes/
+  state.js            game state: fresh state, load/save, player helpers
+  game.js             game rules: turns, life, commander damage, poison, tax, counters, markers, dice
+  recent.js           the last score changes (dashboard badges) and undo
+  broadcast.js        publicState() and broadcast() to all clients
+  clients.js          connected players, one-time codes for "New phone"
+  pin.js              admin PIN and login attempts
+  network.js          allowed host names, LAN address, links for QR codes
+  mdns.js             local name <name>.local and DNS-SD
+  log.js              action log
+  http.js             pages, /api/join-info, /healthz
+  sockets/index.js    Socket.IO setup: logging, rate limit, admin check, player removal
+  sockets/player.js   phone and dashboard events (player:*, display:hello)
+  sockets/admin.js    console events (admin:*)
+  sockets/table.js    seats and turns (admin:seat, admin:seatPos, admin:table, admin:turn)
 gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
-public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js, console.js (game master), fx.js (life effects)
-public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
+public/index.html     dashboard (/dash), console (/admin), both (/)
+  display.js          dashboard: lobby, tiles, change badges, draw and roll overlays
+  console.js          game master console (players, table, settings, "New phone")
+  fx.js               life effects (blood, sparks)
+public/play.html      phones (/play)
+  play.js             join, waiting and game screen of one player
+  table.js, shared.js several players on one phone (table view)
+  pwa.js              install as app
 public/i18n.js        texts EN/DE        ┐
 public/common.js      shared helpers     ├ used by browser and server
 public/avatars.js     200 avatars        ┘ (animal with a thing, also the suggested names)
 public/dialog.js      in-page confirm dialog
 public/keepawake.js   keep the screen on (Wake Lock, silent-video fallback)
+public/sw.js, manifest.webmanifest  web app manifest and service worker for "Install as app"
 public/about.html     about page (/about), logic in about.js; licenses.json/.txt are generated
 public/css/           built CSS (do not edit), sources in styles/
 desktop/              desktop app, see desktop.md
 android-tv/           Android TV app (Java, Gradle; server on the TV with Node.js built for Android), see android-tv.md
 Dockerfile, compose.yaml  container image, see container.md
 test/                 automated tests (below)
-scripts/              stage-server.mjs, runtime-files.mjs, prune-deps.mjs, licenses.mjs (below); licenses/: desktop and Android runtime texts
+scripts/              stage-server.mjs, runtime-files.mjs, prune-deps.mjs, licenses.mjs (below)
+licenses/             license texts of the desktop and Android runtimes
 ```
 
 ## Data flow
@@ -67,20 +85,53 @@ tokens or the PIN. Each phone only gets its own token, when it joins or moves to
 game state lives in memory and is written to `state.json` shortly after each change, so a restart can
 pick it up again.
 
+Inside the server an event takes this path: a handler in `server/sockets/` checks the sender and the
+values, `game.js` changes `store.state` (and `recent.js` records score changes), then `broadcast()`
+sends `publicState()` to all clients and schedules the save.
+
 ## State and events
 
-- `publicState()` is sent as `state` to everyone: players without tokens, settings, table, turn,
-  palette, formats, avatars, server time, restore prompt, `pinSetup`.
-- Saving is debounced (300 ms); `flushSave()` writes immediately (used by the desktop app on quit).
-- Each player has a secret token in `localStorage`; `player:hello` logs in again with it.
+`server/state.js` holds the game state in `store.state`. A new session replaces the whole object,
+so other modules always read it through `store`. The main fields:
+
+| Field | Contents |
+|-------|----------|
+| `phase` | `'lobby'` or `'running'` |
+| `settings` | `format`, `startingLife`, `sharedLife`, `cmdAffectsLife`, `autoStart`, `animations`, `turnTimer` (`null` = off, `0` = no limit, else seconds), `language`, `mdnsName` |
+| `players` | `id`, `token`, `name`, `color`, `avatar`, `team`, `partner` (two commanders), `life`, `cmd`, `poison`, `tax`, `counters` |
+| `startPlayerId`, `round` | starting player; `round` counts the starts, so displays play the draw animation once |
+| `table` | `shape` and one seat per player (`x`, `y` from 0 to 1, `pid`) |
+| `turn` | `status` (`off`, `seating`, `confirm`, `running`), `order`, `confirmed`, `active`, `startedAt`, `combatAt`, `number`, `issue` |
+| `markers` | `monarch`, `initiative`: player id or `null` |
+| `recent` | the last 20 score changes, newest last (see below) |
+| `roll` | the latest roll `{ id, kind, result, by, at }` or `null` |
+
+- `cmd` maps an opponent's id to the damage received from their commander. `<id>:2` is their second
+  commander. `tax` has two values, one per commander. `counters` holds up to 3 entries `{ id, name, value }`.
+- `server/recent.js` records every change of life, commander damage, poison, tax and own counters
+  that a player or the console (`by: 'gm'`) made. Taps of the same kind on the same target within
+  3 s merge into one entry. The dashboard shows an entry for 4 s. `player:undo` reverts the
+  player's own newest entry if it is at most 10 s old (the phone offers it for 8 s).
+- `roll.by` is a player id or `'gm'`. Each roll gets a higher `id`, so a page animates it only once.
+  A player can roll once every 2 s.
+- `publicState()` (`server/broadcast.js`) is sent as `state` to everyone: the fields above without
+  tokens, plus palette, formats, limits, server time, local name, restore prompt and `pinSetup`.
+- Saving is debounced (300 ms). `flushSave()` writes immediately (on `SIGTERM`/`SIGINT` and when
+  the desktop app quits). Sessions saved by older versions get the new fields with empty values.
+- Each player has a secret token in `localStorage`. `player:hello` logs in again with it.
 - Every client event answers `{ ok: true, … }` or `{ error: 'err.code', params }`.
+
+Events, as handled in `server/sockets/`:
 
 | Sender | Events |
 |--------|--------|
-| Phone | `player:hello`, `join`, `update`, `leave`, `life`, `cmd` (`slot` 2 = second commander), `partner`, `confirmOrder`, `combat`, `endTurn`, `claim` |
+| Phone | `player:hello`, `player:claim`, `player:join`, `player:update`, `player:leave`, `player:partner`; in the game: `player:life` (±1, ±5), `player:cmd` (±1, `slot` 2 = second commander), `player:poison` (±1), `player:tax` (±2, `slot`), `player:counter` (±1), `player:undo`, `player:marker` (`kind`, `on`), `player:roll` (`d6`, `d20`, `coin`; also in the lobby); own counters (also in the lobby): `player:counterAdd`, `player:counterRemove`; turns: `player:confirmOrder`, `player:combat`, `player:endTurn` |
 | Dashboard | `display:hello` |
-| Game master | `admin:auth`, `admin:setupPin` (first start, local only); with login: `admin:changePin`, `start`, `restart`, `rerollStart`, `toLobby`, `resetAll`, `restore`, `settings`, `edit`, `team`, `kick`, `life`, `cmd`, `partner`, `seat`, `seatPos`, `table`, `turn`, `claimCode`, `log` |
+| Game master | `admin:auth`, `admin:setupPin` (first start, local only); after the login: `admin:changePin`, `admin:log`, `admin:claimCode`, `admin:restore`, `admin:start`, `admin:restart`, `admin:rerollStart`, `admin:toLobby`, `admin:resetAll`, `admin:settings`, `admin:edit`, `admin:team`, `admin:kick`, `admin:life`, `admin:cmd`, `admin:poison`, `admin:tax`, `admin:counter`, `admin:partner`, `admin:marker` (`id` `null` = nobody), `admin:roll`, `admin:seat`, `admin:seatPos`, `admin:table`, `admin:turn` |
 | Server | `state`, `claimed`, `replaced`, `kicked`, `resession`, `admin:revoked` |
+
+While a saved session waits for the restore decision, the console's game actions are refused with
+`err.restoreFirst`. Only `admin:restore` works, besides login, PIN change, log and `admin:claimCode`.
 
 Routes: `/`, `/dash`, `/admin` → `index.html`; `/play` → `play.html`; `/about` → `about.html`;
 `/api/join-info` (join URL, QR SVG, dashboard URL); `/healthz` (JSON with app, version and local name,
@@ -135,7 +186,7 @@ copyright files of its bundled libraries (`bundle-linux-libs.mjs`, see desktop.m
 
 ## Testing
 
-Needs Node.js 22+ (the app itself runs on 18+).
+Needs Node.js 22 or newer, like the app itself.
 
 ```bash
 npm test                         # unit, server and security tests (Node test runner, ~15 s)
@@ -146,14 +197,14 @@ npm run test:all                 # both
 
 | File | Covers |
 |------|--------|
-| `test/unit.test.js` | `public/common.js` (elimination, winner, table, timer, default names), translations complete in EN and DE, license files up to date |
-| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
+| `test/unit.test.js` | `public/common.js` (elimination incl. poison, winner, table, timer, counters, change and roll texts, default names), avatars, translations complete in EN and DE, license files up to date |
+| `test/server.test.js` | Rules over Socket.IO: join limits, start, life, commander damage, two commanders, poison, commander tax, own counters, markers, recorded changes and undo, dice, reconnect, claim QR, game master actions, settings, turns, restart and restore, new session after an update |
 | `test/runtime.test.js` | The pruned app (only the shipped dependency files) passes the server and security tests |
 | `test/log.test.js` | Action log: IP, player, event and result per line, no secrets, rotation at the size limit with at most 10 files |
 | `test/security.test.js` | Headers, foreign origin and host names, PIN lockout, first PIN only locally, `INITIAL_PIN`, changing the PIN, hostile payloads, flood limit, oversized messages, file rights |
 | `test/gamemodes.test.js` | Bundled game modes, `GAMEMODES_DIR`, invalid and missing mode files |
 | `test/mdns.test.js` | Local name, name conflicts (`name-2`), name from the console, service announcement `_vibelife._tcp` |
-| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), leaving the lobby, default names, install hint, About and Console links, console PIN and firewall hint; fails on script errors or CSP violations |
+| `test/e2e/browser.test.js` | Full game in Chromium, device switch, two commanders, shared phone (table), counters, markers, change badges and undo, dice, turn timer, join form, leaving the lobby, install hint, About and Console links, console PIN and firewall hint, reload after an update; fails on script errors or CSP violations |
 
 Every test starts its own server (`test/helpers.js`) on a free port with a temporary state folder.
 `CHROMIUM_PATH` points the browser tests at another Chromium binary.
