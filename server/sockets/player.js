@@ -159,6 +159,17 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     broadcast();
   });
 
+  // Monarch and Initiative: on = take it (from whoever has it), off = give it back (only if held).
+  on('player:marker', (data, cb) => {
+    const p = currentPlayer();
+    const kind = data && data.kind;
+    if (!running(p) || !game.MARKERS.includes(kind)) return ack(cb, { error: 'err.notPossible' });
+    if (data.on) game.setMarker(kind, p.id);
+    else if (store.state.markers[kind] === p.id) game.setMarker(kind, null);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
   // Adding and removing own counters works in the lobby too.
   on('player:counterAdd', (data, cb) => {
     const p = currentPlayer();

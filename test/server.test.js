@@ -220,6 +220,56 @@ test('game master corrects poison, tax and counters', async () => {
   assert.ok(VL.isDead(playerIn(st, a.id), st), '10 poison eliminates');
 });
 
+test('markers: take, pass on, give back', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  assert.deepEqual(await call(a.socket, 'player:marker', { kind: 'monarch', on: true }), { error: 'err.notPossible' }, 'not in the lobby');
+  await call(gm, 'admin:start');
+  let st = await nextState(gm, (st) => st.phase === 'running');
+  assert.deepEqual(st.markers, { monarch: null, initiative: null });
+  assert.deepEqual(await call(a.socket, 'player:marker', { kind: 'monarch', on: true }), { ok: true });
+  st = await nextState(gm, (st) => st.markers.monarch === a.id);
+  await call(b.socket, 'player:marker', { kind: 'monarch', on: true });
+  st = await nextState(gm, (st) => st.markers.monarch === b.id);
+  await call(b.socket, 'player:marker', { kind: 'initiative', on: true });
+  st = await nextState(gm, (st) => st.markers.initiative === b.id);
+  assert.equal(st.markers.monarch, b.id, 'the two markers are independent');
+  await call(a.socket, 'player:marker', { kind: 'monarch', on: false });
+  assert.deepEqual(await call(a.socket, 'player:marker', { kind: 'bogus', on: true }), { error: 'err.notPossible' });
+  await call(b.socket, 'player:marker', { kind: 'monarch', on: false });
+  st = await nextState(gm, (st) => st.markers.monarch === null);
+  assert.equal(st.markers.initiative, b.id);
+  // the game master sets and clears
+  assert.deepEqual(await call(gm, 'admin:marker', { kind: 'monarch', id: a.id }), { ok: true });
+  st = await nextState(gm, (st) => st.markers.monarch === a.id);
+  assert.deepEqual(await call(gm, 'admin:marker', { kind: 'monarch', id: 'nobody' }), { error: 'err.playerNotFound' });
+  assert.deepEqual(await call(gm, 'admin:marker', { kind: 'bogus', id: a.id }), { error: 'err.notPossible' });
+  await call(gm, 'admin:marker', { kind: 'monarch', id: null });
+  await nextState(gm, (st) => st.markers.monarch === null);
+});
+
+test('markers: cleared on a new game and when the holder leaves', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 3);
+  await call(gm, 'admin:start');
+  await nextState(gm, (st) => st.phase === 'running');
+  await call(a.socket, 'player:marker', { kind: 'monarch', on: true });
+  await call(b.socket, 'player:marker', { kind: 'initiative', on: true });
+  await nextState(gm, (st) => st.markers.monarch === a.id && st.markers.initiative === b.id);
+  await call(gm, 'admin:kick', { id: a.id });
+  let st = await nextState(gm, (st) => !playerIn(st, a.id));
+  assert.deepEqual(st.markers, { monarch: null, initiative: b.id }, 'only the leaver\'s marker goes');
+  await call(gm, 'admin:restart');
+  st = await nextState(gm, (st) => st.markers.initiative === null);
+  assert.equal(st.markers.monarch, null);
+  await call(b.socket, 'player:marker', { kind: 'monarch', on: true });
+  await nextState(gm, (st) => st.markers.monarch === b.id);
+  await call(gm, 'admin:toLobby');
+  await nextState(gm, (st) => st.phase === 'lobby' && st.markers.monarch === null);
+});
+
 test('reconnect with the token; online flag follows the connection', async () => {
   const gm = await admin(srv);
   await reset(gm);

@@ -183,10 +183,22 @@ function drawStartPlayer() {
   return players[crypto.randomInt(players.length)].id;
 }
 
+const MARKERS = ['monarch', 'initiative'];
+
+// Gives a marker to a player, or to nobody (pid null).
+function setMarker(kind, pid) {
+  store.state.markers[kind] = pid;
+}
+
+function clearMarkers() {
+  for (const kind of MARKERS) setMarker(kind, null);
+}
+
 function startGame() {
   const state = store.state;
   if (state.players.length === 0) return 'err.noPlayers';
   resetScores();
+  clearMarkers();
   // Without the automatic draw the game master draws (or the table decides) later.
   state.startPlayerId = state.settings.autoStart ? drawStartPlayer() : null;
   state.phase = 'running';
@@ -201,6 +213,7 @@ function removePlayer(id) {
   state.players = state.players.filter((p) => p.id !== id);
   for (const p of state.players) { delete p.cmd[id]; delete p.cmd[`${id}:2`]; }
   if (state.startPlayerId === id) state.startPlayerId = null;
+  for (const kind of MARKERS) if (state.markers[kind] === id) setMarker(kind, null);
   syncSeats();
   const t = state.turn;
   const k = t.order.indexOf(id);
@@ -221,5 +234,5 @@ module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
   changePoison, changeTax, addCounter, changeCounter, removeCounter,
-  drawStartPlayer, startGame, removePlayer,
+  drawStartPlayer, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

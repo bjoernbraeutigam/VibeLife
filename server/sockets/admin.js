@@ -96,6 +96,14 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     state.startPlayerId = null;
     state.turn = freshTurn();
     game.resetScores();
+    game.clearMarkers();
+  });
+
+  // id null = nobody holds the marker
+  adminOn('admin:marker', ({ kind, id }) => {
+    if (!game.MARKERS.includes(kind)) return 'err.notPossible';
+    if (id !== null && !findPlayer(id)) return 'err.playerNotFound';
+    game.setMarker(kind, id);
   });
 
   adminOn('admin:resetAll', () => {

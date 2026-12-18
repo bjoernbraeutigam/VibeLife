@@ -40,6 +40,7 @@ function publicState() {
     formats: FORMATS,
     table: state.table,
     turn: state.turn,
+    markers: state.markers,
     serverNow: Date.now(),
     displays: displayCount(),
     restore: pendingRestore && {
