@@ -7,14 +7,13 @@ Local network only, see [Setup → Security](setup.md#security).
 
 ```bash
 mkdir vibelife && cd vibelife
-curl -O https://raw.githubusercontent.com/braeubjoern/VibeLife/main/deploy/docker-compose.yml
+curl -O https://raw.githubusercontent.com/braeubjoern/VibeLife/main/compose.yaml
 echo "ADMIN_PIN=your-pin" > .env
 docker compose up -d
 ```
 
-`deploy/docker-compose.yml` only pulls the published image (no build) and runs it hardened
-(read-only file system, no extra capabilities). `compose.yaml` in the repository root builds the
-image itself if it cannot be pulled.
+`compose.yaml` pulls the published image and keeps the game state in the volume `vibelife-data`.
+In a clone of the repository it can also build the image itself (`docker compose up -d --build`).
 
 Then open `http://<server address>:3000/admin`.
 

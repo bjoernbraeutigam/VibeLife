@@ -2,7 +2,7 @@
 
 ## Install and start
 
-Requires Node.js 18+ (20+ to rebuild the CSS). Internet is only needed for `npm install`.
+Requires Node.js 22 or newer. Internet is only needed for `npm install`.
 
 ```bash
 npm install
@@ -112,9 +112,9 @@ the bottom) shows the last 200 KB of the current file.
 
 ```
 2026-12-13T19:00:01.004Z server started, new session (server v0.2.2, Node v22.12.0)
-2026-12-13T19:03:58.120Z 192.168.178.23 connected (client v0.2.2, server v0.2.2; Mozilla/5.0 (iPhone; …)
-2026-12-13T19:04:12.331Z 192.168.178.23 player "Anna" (dc3b84b7) player:life {"delta":-5} → ok → life 35
-2026-12-13T19:04:15.902Z 192.168.178.10 admin admin:kick {"id":"a81f02c4 \"Ben\""} → ok
+2026-12-13T19:03:58.120Z 192.168.1.23 connected (client v0.2.2, server v0.2.2; Mozilla/5.0 (iPhone; …)
+2026-12-13T19:04:12.331Z 192.168.1.23 player "Anna" (dc3b84b7) player:life {"delta":-5} → ok → life 35
+2026-12-13T19:04:15.902Z 192.168.1.10 admin admin:kick {"id":"a81f02c4 \"Ben\""} → ok
 ```
 
 - PINs, login tokens and reconnect codes are replaced by `***`.

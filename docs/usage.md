@@ -1,134 +1,207 @@
 # Usage
 
+VibeLife has three views, all served by the same server:
+
+- **Console** (`/admin`): the game master runs the game.
+- **Phones** (`/play`): each player counts their own life.
+- **Dashboard** (`/dash`): the scoreboard for the TV.
+
 ## Game master console (`/admin`)
 
-Log in with the admin PIN. The login lasts until the tab is closed or **Log out**.
+Log in with the admin PIN. The login lasts until the tab is closed or you press **Log out**.
 
-At the top: dashboard address and connection status, the player QR code with the address to type
-in (`http://vibelife.local:3000/play` as a second one, see [setup.md](setup.md#local-name-vibelifelocal)),
-the game status and **Phones can't connect?** (network help). Below, from top to bottom:
+At the top are three cards:
 
-**Game**
+- **Dashboard**: the address to open on the TV, and whether a dashboard is connected.
+- **Players**: the QR code for the phones and the address to type in. When the local name is on,
+  `http://vibelife.local:3000/play` shows as a second address (see [setup.md](setup.md#local-name-vibelifelocal)).
+- **Game status**: lobby or game, number of players, starting player and winner.
 
-| Lobby | Running game |
-|-------|--------------|
-| **Start game**: draws the starting player at random (if turned on) | **New game (same players)**, **Draw starting player again**, **Back to lobby** (points reset, players stay) |
+**Phones can't connect?** below the cards opens help for the network and the firewall.
 
-During a game, **Roll** with **D6**, **D20** and **Coin** below the game actions rolls a die or flips the coin
-for the game master; the dashboard shows the result.
+The sections below follow the console from top to bottom.
 
-**Table & turn order**: click a player, then a seat (occupied seats are swapped); drag seats to
-match the real table; shapes square (default), rectangle, round. Play goes clockwise.
+### Game
+
+In the lobby there is one button, **Start game**. It sets everyone's life to the starting life and
+draws the starting player at random (if that is turned on in the game settings).
+
+During a game:
+
+- **Draw starting player again** draws a new starting player. Without the automatic draw the button
+  is called **Draw starting player**, and turn tracking begins once you press it.
+- **New game (same players)** resets all points and draws again.
+- **Back to lobby** resets all points. The players stay joined.
+- **Roll** with **D6**, **D20** and **Coin** rolls a die or flips a coin for the game master. The
+  dashboard shows the result.
+
+### Players
+
+One card per player, in the order they joined:
+
+- Name, colour, avatar and team (1 to 4, or no team).
+- Life: −5, −1, +1, +5, or type the number.
+- **Commander & counters ▼** opens more for this player:
+  - **👑 Monarch** and **🏰 Initiative** give the marker to this player. It moves away from whoever
+    held it. Click it again to take it back.
+  - **… plays two commanders**: the same switch the player has on the phone.
+  - Commander damage from each opponent, with two values for an opponent with two commanders.
+  - **Poison ☠**, **Commander tax** (in steps of 2, one value per commander) and the player's own
+    counters. You can correct them here. Players add and remove their own counters on the phone.
+- **📱 New phone** shows a QR code. Scanning it moves the player with all points to the new device
+  and logs out the old one. The code works once, for 10 minutes. It also helps a player who lost
+  their login.
+- **✕** removes the player.
+
+A red ring around the avatar means the player is not connected. Every change made in the console
+shows on the dashboard with "· GM".
+
+### Table & turn order
+
+Click a player, then a seat. An occupied seat is swapped. Drag the seats to where people really sit.
+The table can be square (default), rectangular or round. Play goes clockwise. The buttons fill empty
+seats in join order, clear all seats or spread them evenly again. The seating also decides where
+the tiles sit on the dashboard.
 
 With the turn timer:
 
-1. After the start each phone confirms the seating in turn (starting player first). "Not correct"
-   shows a notice in the console; fix the table and click **Fix order**. **Skip confirmation** skips it.
+1. After the start each phone confirms the seating in turn, starting player first. If a player
+   reports that the order is wrong, the console shows a notice. Fix the table and click
+   **Fix order**. **Skip confirmation** skips this step.
 2. The active player ends their turn on the phone. The console has **◀ Back**, **End turn ▶**,
-   **Restart timer** and **Confirm order again**. An expired timer blinks; the turn does not end by itself.
+   **Restart timer** and **Confirm order again**. An expired timer blinks. The turn does not end by itself.
 3. With a time limit, the active player taps **⚔ Combat phase** to pause the timer (⏸ on all screens)
    and **▶ End combat** to let it run on. The console has the same button. A new turn starts unpaused.
 
-**Game settings**
+### Game settings
 
-- **Format**: the game modes from `gamemodes/` (Commander, Brawl, Two-Headed Giant, 20-life
-  formats …, see [setup.md](setup.md#game-modes)). Typing another **starting life** switches to a
-  custom format.
-- **Turn timer**: off, turns without limit, or 1–15 min per turn.
-- **Draw the starting player automatically** (default on). Turned off, a game starts without a
-  starting player. Press **Draw starting player** when you want one. Turn tracking begins after that.
-- **Commander damage also reduces life** (default on).
-- **Two-Headed Giant: team mates share one life total**: set by the Two-Headed Giant formats, or by
-  hand (a preset then becomes custom). Every life change of a player, including commander damage,
-  applies to the whole team. Assign teams under **Players**; the console names players without a team
-  (they keep their own life).
+- **Format**: the game modes from `gamemodes/`, such as Commander, Brawl, Two-Headed Giant and the
+  20-life formats (see [setup.md](setup.md#game-modes)). Typing another **Starting life** switches
+  to a custom format.
+- **Turn timer**: off, turns without a time limit, or 1 to 15 minutes per turn.
+- **Draw the starting player automatically** (on by default). Turned off, a game starts without a
+  starting player.
+- **Commander damage also reduces life** (on by default).
+- **Two-Headed Giant: team mates share one life total**. The Two-Headed Giant formats turn it on.
+  You can also switch it by hand, and the format then becomes custom. Every life change of a player,
+  commander damage included, applies to the whole team. Assign teams under **Players**. The console
+  names players without a team. They keep their own life.
 
-**Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
-per opponent, the two-commander switch, poison, commander tax and own counters (**Commander & counters ▼**), **New phone**, **✕** remove. A red ring
-around the avatar means the player is not connected.
+**Reset everything** ends the game and logs out all players. Settings and PIN are kept.
 
-**Monarch and Initiative**: per player, **👑** and **🏰** give the marker to that player or take it
-back (it moves from whoever holds it).
-Markers are cleared by a new game, **Back to lobby**, or when the holder leaves.
-
-**New phone**: **New phone** shows a QR code; scanning it moves the player with all
-points to the new device and logs out the old one. The code works once, for 10 minutes.
-
-**Reset everything** removes all players; settings and PIN are kept.
-
-**System settings**
+### System settings
 
 - **Language**: English or German, for all devices at once.
-- **Network name**: the server is also reachable as `http://<name>.local:3000` (default `vibelife`,
-  empty = off); see [setup.md](setup.md#local-name-vibelifelocal).
-- **Animations** on the dashboard (default on).
-- **Change PIN**: current PIN, new PIN twice; other logged-in consoles are logged out (not with
-  `ADMIN_PIN`, see [setup.md](setup.md#admin-pin)).
+- **Animations enabled** on the dashboard (on by default).
+- **Network name**: the server is also reachable as `http://<name>.local:3000`. The default is
+  `vibelife`, empty turns it off. See [setup.md](setup.md#local-name-vibelifelocal).
+- **Change PIN**: current PIN, then the new PIN twice. Other logged-in consoles are logged out. Not
+  available when the PIN comes from `ADMIN_PIN` (see [setup.md](setup.md#admin-pin)).
 
-**View log** shows the end of the action log (see [setup.md](setup.md#action-log)).
+**View log** shows the end of the action log (see [setup.md](setup.md#action-log)). Below it are
+**Log out** and a link to **About**.
 
-At the very bottom: **Log out** and a link to **About**.
+### Who wins
 
-**Winning**: a player is out at 0 life or 21 damage from one commander (two commanders count
-separately). The last player, or the last team with a member left, wins. In Two-Headed Giant a team
-is out as soon as one of its players is out.
+A player is out at 0 life, at 21 damage from one commander (two commanders count separately) or at
+10 poison. The last player, or the last team with a member left, wins. In Two-Headed Giant a team
+is out as soon as one of its players is out, and poison counts for the whole team (15 is out).
 
 ## Phones (`/play`)
 
-1. Enter a name, or keep the suggested one (a random name such as "Umbrella Parrot"; tapping the
-   field clears it, 🎲 next to it picks another). Every suggested name has its own avatar.
-   Below are 16 avatars to pick from, the suggested one first. Without a name of your own, the name
-   changes with the avatar. A free colour is preselected (another can be picked), **Join**. Before the start **Edit** and **Leave**
-   are possible.
-2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
-   opponent (the dashboard shows only opponents who dealt damage). **I play two commanders** gives opponents two counters for you.
-   Below that, **Counters**: poison (10 is out, in Two-Headed Giant 15 for the team), commander tax in
-   steps of 2 (one per commander) and up to 3 own counters such as energy. Name it, **+ Counter**; × removes
-   it. A new game sets all of them to 0 and keeps your own counters.
-   **👑 Monarch** and **🏰 Initiative** are chips below the life buttons: tap to take the marker
-   (from whoever has it), tap again to give it back. Shared phones have them in each seat's sheet too.
-   After your own change **↶ Undo** appears for 8 s and reverts your last change (only your own).
-   **🎲** next to your name opens **D6**, **D20** and **Coin**; **Cancel** closes the sheet. The result
-   shows under the button for 5 s. One roll per player every 2 s. Shared phones roll from the seat's sheet.
-3. With the turn timer: confirm the seating, **End turn** when it is your turn; **⚔ Combat phase**
-   pauses a time limit until **▶ End combat**.
+### Joining
 
-The login is stored on the device and survives reloads and lost connections. New players can only
-join in the lobby. **Keep screen on** prevents the screen from dimming (on iPhone via a silent video,
-which can pause music).
+1. The name field holds a suggested name, such as "Hairbrush Sloth". Tapping the field clears it,
+   and **🎲** next to it suggests another one. Keep it or type your own.
+2. Pick one of the 16 avatars. The one that goes with the suggested name comes first. As long as you
+   have not typed a name of your own, the name follows the avatar you pick.
+3. A free colour is already picked. Tap another one if you like.
+4. Tap **Join**. The button stays at the bottom of the screen.
 
-**Sharing a phone**: a phone starts with one player. **+ Add another player on this device**
-(before joining or in the lobby) adds more, up to 4. Each new player joins on their own page in full size; afterwards `/play` shows the
-**table**: one panel per player (2 halves, 3–4 quarters), each with its own login, life buttons and
-**⚔ Commander** (opens the commander damage inside the panel). All panels start upright; **⟲** turns
-one for a player sitting opposite. **Leave** in a panel, or **Remove this seat from the device**,
-removes it; with one player left the phone returns to the normal view. The bar in the middle (lobby
-only) adds a player, installs the app and switches to full screen.
+While you wait in the lobby you can **Edit** your entry or **Leave**. New players can only join in
+the lobby. The login is stored on the phone and survives reloads and lost connections.
 
-**Install as app**: works best for a shared phone, since the app runs in full screen.
+### During the game
+
+At the top is a strip with everyone's life total. Your own life sits big in the middle, with
+**−1**, **+1**, **−5** and **+5** below it.
+
+- **↶ Undo** appears for 8 seconds after you change one of your own values and takes back that
+  change. Changes made by the game master cannot be undone here.
+- **👑 Monarch** and **🏰 Initiative**: tap a chip to take the marker from whoever has it. Tap it
+  again to give it back.
+- **🎲** next to your name opens **D6**, **D20** and **Coin**. **Cancel** closes it. The latest
+  roll, yours or someone else's, shows on the phone for 5 seconds. Each player can roll once
+  every 2 seconds.
+- **Commander damage**: the damage you received from each opponent's commander, with − and +
+  buttons. The heading shows the highest value, such as "highest 6/21". **I play two commanders**
+  gives your opponents a second counter for your second commander.
+- **Counters**: **Poison ☠**, **Commander tax** in steps of 2 (one per commander) and up to 3
+  counters of your own. Type a name such as "Energy" and tap **+ Counter**. **×** removes one.
+  A new game sets all of them to 0 and keeps your own counters.
+- **Keep screen on** stops the screen from dimming. On iPhone this uses a silent video, which can
+  pause music.
+
+With the turn timer, the phone asks you to confirm the seating when it is your turn to do so. When
+it is your turn to play, tap **End turn ⏭**. With a time limit, **⚔ Combat phase** pauses the timer
+until **▶ End combat**.
+
+### Sharing a phone
+
+A phone starts with one player. **+ Add another player on this device** (before joining or in the
+lobby) adds more, up to 4. Each new player joins on their own page in full size.
+
+Afterwards `/play` shows the **table**: one panel per player (two halves, or quarters for 3 or 4
+players). Each panel has its own login, life buttons and **↶ Undo**. **⚔ Commander** opens a sheet
+inside the panel with commander damage, the two-commanders switch, the markers, the dice and the
+counters. All panels start upright. **⟲** turns a panel around for a player sitting opposite.
+
+**Leave** in a panel, or **Remove this seat from the device**, removes it. With one player left the
+phone goes back to the normal view. The bar in the middle (lobby only) adds a player, installs the
+app and switches to full screen.
+
+### Install as app
+
+This works best for a shared phone, since the app runs in full screen.
+
 - iPhone/iPad (Safari): Share → **Add to Home Screen**, then open VibeLife from the home screen.
-- Android (Chrome): **📲 Install as app**, or browser menu ⋮ → **Install app**. Over a plain http
-  address Chrome only adds a shortcut that opens in the browser; a full-screen app would need https,
-  which VibeLife does not have in the local network. **⛶ Full screen** helps instead.
+- Android (Chrome): **📲 Install as app**, or the browser menu ⋮ → **Install app**. Over a plain
+  http address Chrome only adds a shortcut that opens in the browser. A full-screen app would need
+  https, which VibeLife does not have in the local network. **⛶ Full screen** helps instead.
 
 ## Dashboard (`/dash`)
 
-For the TV. Shows the QR code and the joined players in the lobby, then one tile per player in table
-order: avatar with connection ring, name, life, commander damage per opponent (red from 21, `3·5` for
-two commanders). Teams share a frame. The title bar shows the format and, with the turn timer, the
-round, active player and time left.
+For the TV. In the lobby it shows the QR code and the players who joined. During the game there is
+one tile per player, placed like the seats at the table. Teams share a frame. The title bar shows
+the format and, with the turn timer, the round, the active player and the time left.
 
-Monarch 👑 and Initiative 🏰 show as a badge on the holder's tile. The latest change of a player
-shows as a small badge for 4 s: "−5", "+3 ⚔ Ben" (commander damage), "+1 ☠", "+2 Tax" or the name of a
-counter, with "· GM" when the game master console made it. Quick taps within 3 s show as one change.
-A roll animates, then shows the result and who rolled, for 3 s (no animation when animations are off).
+Each tile shows:
 
-Animations: starting-player draw, victory display, blood on damage, sparks on healing, dice. All of them
-are limited so the display stays smooth. **⛶ Fullscreen** hides the button and pointer after 3 s. `/` is the same view
-with a **⚙ Game master** button.
+- Avatar with a gold rim (red when the player is not connected), name and life.
+- Commander damage from each opponent who dealt some. It turns red at 21. For an opponent with two
+  commanders it shows both values, such as `3·5`.
+- Poison ☠ and the player's own counters once they are above 0. Commander tax shows as "Tax 4"
+  next to the name.
+- **👑 Monarch** and **🏰 Initiative** for the player who holds them, and **Starting player** or
+  **▶ Turn**.
+- The latest change, for 4 seconds: "−5", "+3 ⚔ Thorin" (commander damage from Thorin), "+1 ☠",
+  "+2 Tax" or the name of a counter, with "· GM" when the console made it. Taps within 3 seconds
+  count as one change.
+
+A roll from a phone or the console shows big in the middle: the die spins, then the result and who
+rolled stay for 3 seconds.
+
+Animations: the draw of the starting player, the victory display, blood on damage, sparks on
+healing and the spinning die. They are kept light so the display stays smooth. With **Animations
+enabled** turned off in the console, there is no blood and no sparks, and rolls show their result
+right away.
+
+**⛶ Fullscreen** hides the button and the mouse pointer after 3 seconds. `/` shows the same view
+with a **⚙ Game master** button that opens the console.
 
 ## About (`/about`)
 
-Version, license (GPL-3.0) and source code link, and all used software and fonts with their licenses
-(full texts at `/licenses.txt`). Linked as **About** at the bottom of the console and at the bottom of the phones'
-join and waiting screens, next to **Console** (opens the game master console in a new tab).
+Version, license (GPL-3.0), a link to the source code, and all used software and fonts with their
+licenses (full texts at `/licenses.txt`). The console links to it at the very bottom. On the phones
+the link sits at the bottom of the join and waiting screens, next to **Console**, which opens the
+game master console in a new tab.
