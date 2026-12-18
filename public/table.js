@@ -165,6 +165,7 @@
         <button type="button" class="lbtn plus" data-act="life" data-d="5">+5</button>
       </div>
       <div class="s-undo"><button type="button" class="undo-btn off" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
+      <div class="s-dice dice-result" data-f="dice" aria-live="polite"></div>
       <div class="s-status" data-f="status"></div>
       <button type="button" class="s-cmd" data-act="cmd" data-f="cmd"></button>`,
   };
@@ -245,6 +246,12 @@
     if (!btn) return;
     const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0) : null;
     btn.classList.toggle('off', !e);
+    const d = s.body.querySelector('[data-f="dice"]');
+    if (d) {
+      const roll = state.roll;
+      const html = roll && Date.now() + clockOffset - roll.at < VL.ROLL_LINE_MS ? VL.rollText(state, roll).line : '';
+      if (d.dataset.html !== html) { d.dataset.html = html; d.innerHTML = html; }
+    }
   }
 
   function renderTurn(s, p, win, el) {
@@ -328,6 +335,8 @@
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
       <div class="mk-wrap">${VL.markersHtml(state, p, 'data-act="mk"')}</div>
+      <h2 class="sheet-sub">${t('dice.title')}</h2>
+      ${VL.diceHtml('data-act="roll"')}
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
       <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
       ${VL.counterFormHtml(p)}
@@ -402,6 +411,15 @@
         });
         break;
       }
+      case 'roll':
+        buzz();
+        s.cmdOpen = false;
+        render(s);
+        so.emit('player:roll', { kind: b.dataset.roll }, (r) => {
+          const err = s.body.querySelector('[data-f="undoErr"]');
+          if (!(r && r.ok) && err) { err.textContent = I18N.err(r || {}); setTimeout(() => { err.textContent = ''; }, 3000); }
+        });
+        break;
       case 'cmd': s.cmdOpen = !s.cmdOpen; render(s); break;
       case 'ctr':
         if (b.classList.contains('ctr-del')) {

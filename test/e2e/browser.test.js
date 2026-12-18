@@ -330,6 +330,80 @@ test('changes: every seat of a shared phone has its own undo', { skip }, () => r
   assert.deepEqual(await seatBox(), sBefore, 'nor when it disappears');
 }));
 
+test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  await dash.waitForSelector('#draw:not(.hidden)'); // the start-player draw goes first
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+  const shown = (who) => dash.waitForFunction((w) => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && ov.querySelector('.roll-by').textContent.includes(w) ? ov.querySelector('.roll-result').textContent : false;
+  }, who, { timeout: 5000 }).then((h) => h.jsonValue());
+
+  // Anna rolls a d20 through the sheet, which closes afterwards.
+  await anna.click('#diceBtn');
+  await anna.waitForSelector('.dice-sheet:not(.hidden)');
+  await anna.click('.dice-sheet [data-roll="d20"]');
+  await anna.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
+  const n = Number(await shown('Anna'));
+  assert.ok(n >= 1 && n <= 20, `d20 result ${n}`);
+  await anna.waitForFunction(() => /Anna/.test(document.querySelector('#diceResult').textContent));
+
+  // Ben rolls a coin right after: the overlay is replaced, Anna's phone shows his roll.
+  await ben.click('#diceBtn');
+  await ben.click('.dice-sheet [data-roll="coin"]');
+  assert.match(await shown('Ben'), /^(Heads|Tails)$/);
+  await anna.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
+  // Rolling again within 2 s is refused with a message.
+  await ben.click('#diceBtn');
+  await ben.click('.dice-sheet [data-roll="d6"]');
+  await ben.waitForFunction(() => document.querySelector('#diceResult').textContent.trim() !== '' && document.querySelector('#diceErr').textContent.trim() !== '');
+  // Nothing stays on the dashboard.
+  await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
+  // The phone's result line goes away by itself.
+  await anna.waitForFunction(() => document.querySelector('#diceResult').textContent.trim() === '', null, { timeout: 7000 });
+
+  // The console rolls a coin as the game master.
+  await gm.click('[data-roll="coin"]');
+  await dash.waitForFunction(() => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && /GM/.test(ov.querySelector('.roll-by').textContent);
+  }, null, { timeout: 5000 });
+}));
+
+test('dice: every seat of a shared phone can roll', { skip }, () => run(async () => {
+  const gm = await console_();
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await p.click('.seat:nth-child(2) [data-act="cmd"]');
+  await p.click('.seat:nth-child(2) .seat-ov [data-roll="d6"]');
+  await dash.waitForFunction(() => {
+    const ov = document.querySelector('#rollOv');
+    return !ov.classList.contains('hidden') && /Ben/.test(ov.querySelector('.roll-by').textContent) && /^[1-6]$/.test(ov.querySelector('.roll-result').textContent);
+  }, null, { timeout: 20000 }); // the start-player draw runs first
+}));
+
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
   const p = await phone('phone');
   await join(p, 'Anna');

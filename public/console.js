@@ -163,11 +163,12 @@ window.VLConsole = {
           ];
       $('adminActions').innerHTML = actions
         .map(([ev, label, cls, conf], i) => `<button class="btn ${cls}" data-act="${i}" ${ev === 'admin:start' && !page.state.players.length ? 'disabled' : ''}>${label}</button>`)
-        .join('') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
+        .join('') + (running ? `<div class="adm-dice"><span class="hint">${t('dice.title')}</span> ${VL.diceHtml()}</div>` : '') + `<p class="hint adm-phase">${t(running ? 'adm.phaseRunning' : 'adm.phaseLobby')}</p>`;
       $('adminActions').querySelectorAll('[data-act]').forEach((b) => {
         const [ev, , , conf] = actions[Number(b.dataset.act)];
         b.onclick = () => send(ev, {}, conf);
       });
+      $('adminActions').querySelectorAll('[data-roll]').forEach((b) => { b.onclick = () => send('admin:roll', { kind: b.dataset.roll }); });
       $('logoutBtn').onclick = () => {
         isAdmin = false;
         sessionStorage.removeItem('vl-pin');

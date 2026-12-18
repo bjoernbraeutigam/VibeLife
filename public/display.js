@@ -71,6 +71,7 @@
     lastRound = s.round;
     if (I18N.setLang(s.settings.language)) { setTitle(); $('board').innerHTML = ''; } // rebuild everything in the new language
     render();
+    if (MODE !== 'admin') rollSeen(s.roll);
     if (MODE !== 'admin' && prevRound !== null && s.round !== prevRound && s.phase === 'running' && s.startPlayerId) playDraw();
   });
 
@@ -115,6 +116,8 @@
   function clearGameOverlays() {
     renderWinner(null);
     stopDraw();
+    rollRun += 1;
+    $('rollOv').classList.add('hidden');
     $('fx').innerHTML = '';
     $('board').innerHTML = ''; // next game starts without "life changed" comparisons
   }
@@ -316,11 +319,14 @@
   function stopDraw() {
     drawRun += 1;
     drawing = false;
+    pendingRoll = null;
     $('draw').classList.add('hidden');
   }
   function playDraw() {
     if (drawing) return;
     drawing = true;
+    rollRun += 1;
+    $('rollOv').classList.add('hidden');
     const run = ++drawRun;
     const ov = $('draw');
     const nameEl = $('drawName');
@@ -342,7 +348,11 @@
         show(winner);
         ov.classList.add('done');
         ov.querySelector('.draw-label').textContent = t('draw.starts');
-        setTimeout(() => { if (run === drawRun) { ov.classList.add('hidden'); drawing = false; } }, 3200);
+        setTimeout(() => { if (run === drawRun) {
+          ov.classList.add('hidden');
+          drawing = false;
+          if (pendingRoll) { const r = pendingRoll; pendingRoll = null; playRoll(r); }
+        } }, 3200);
         return;
       }
       i++;
@@ -351,6 +361,47 @@
       setTimeout(step, delay);
     };
     step();
+  }
+
+  // ---------------------------------------------------------------- dice and coin
+  // A roll is animated once, when its id is newer than the last one this page has seen. The first state
+  // after a (re)load only remembers the id. A newer roll replaces the running one. The start-player draw
+  // wins: a roll that arrives while it runs is only remembered.
+  let lastRollId = null;
+  let rollRun = 0;
+  let pendingRoll = null;
+  function rollSeen(roll) {
+    const id = roll ? roll.id : 0;
+    if (lastRollId === null) { lastRollId = id; return; }
+    if (!roll || id <= lastRollId) { if (id < lastRollId) lastRollId = id; return; } // id lower: new session
+    lastRollId = id;
+    if (drawing) pendingRoll = roll; // shown right after the draw
+    else playRoll(roll);
+  }
+  function playRoll(roll) {
+    const run = ++rollRun;
+    const ov = $('rollOv');
+    const resEl = $('rollResult');
+    const byEl = $('rollBy');
+    const txt = VL.rollText(state, roll);
+    const done = () => {
+      resEl.textContent = txt.result;
+      byEl.innerHTML = txt.byHtml;
+      ov.classList.add('done');
+      setTimeout(() => { if (run === rollRun) ov.classList.add('hidden'); }, 3000);
+    };
+    ov.classList.remove('hidden', 'done');
+    if (state.settings.animations === false) { done(); return; }
+    byEl.textContent = '';
+    const faces = roll.kind === 'coin' ? [t('dice.heads'), t('dice.tails')] : Array.from({ length: roll.kind === 'd6' ? 6 : 20 }, (_, i) => String(i + 1));
+    const t0 = Date.now();
+    const spin = () => {
+      if (run !== rollRun) return;
+      if (Date.now() - t0 >= 1500) { done(); return; }
+      resEl.textContent = faces[Math.floor(Math.random() * faces.length)];
+      setTimeout(spin, 70 + (Date.now() - t0) / 8);
+    };
+    spin();
   }
 
   // ---------------------------------------------------------------- dashboard extras

@@ -218,6 +218,10 @@
   .draw-name { @apply min-w-[40vw] justify-center text-[clamp(2rem,5.5vw,6rem)]; transition: transform 0.15s; }
   .draw.done .draw-name { animation: winner 0.8s ease-out; filter: drop-shadow(0 0 60px rgb(224 189 98 / 0.7)); }
   .draw.done .draw-label { @apply gilded; }
+  .roll-ov { z-index: 49; }
+  .roll-result { @apply font-heading font-bold text-mist-50 tabular-nums text-[clamp(5rem,22vw,22rem)] leading-none; transition: transform 0.15s; }
+  .roll-ov.done .roll-result { animation: winner 0.8s ease-out; @apply gilded; filter: drop-shadow(0 0 60px rgb(224 189 98 / 0.7)); }
+  .roll-by { @apply mb-0 mt-[3vh]; }
 
   /* ================================================================ console (modal on / and /dash, page on /admin) */
   .modal { @apply fixed inset-0 z-[100] flex items-start justify-center overflow-auto px-[2vw] py-[4vh]; background: rgb(3 4 7 / 0.72); backdrop-filter: blur(3px); }
@@ -251,6 +255,9 @@
   .adm-card, .ci-card, .turn-panel { @apply plate px-4 pt-3.5 pb-4 text-mist-300; }
   .modal-box .adm-card h3, .ci-card h3 { @apply mt-0 mb-3; }
   .admin-actions { @apply flex flex-wrap items-center gap-2.5; }
+  .adm-dice { @apply flex w-full flex-wrap items-center gap-2; }
+  .adm-dice .dice-row { @apply flex gap-2; }
+  .adm-dice .dice-btn { @apply rounded-full border border-gold-700 px-3 py-1.5 font-heading text-[0.9rem] text-gold-100; background: rgb(5 6 10 / 0.55); }
   .adm-phase { @apply mt-1 mb-0 w-full italic; }
   .adm-fields { @apply flex flex-col gap-3; }
   /* Label and control side by side; with too little room the control drops below the label. */
@@ -425,7 +432,7 @@
   body.mode-dash.idle #fsBtn { opacity: 0; }
 
   body.mode-admin { overflow: auto; }
-  body.mode-admin main, body.mode-admin #draw, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
+  body.mode-admin main, body.mode-admin #draw, body.mode-admin #rollOv, body.mode-admin #winner, body.mode-admin #adminBtn { display: none !important; }
   body.mode-admin .console-title { @apply block font-heading text-[0.85rem] font-bold uppercase tracking-[0.18em] text-mist-500; }
   body.mode-admin #adminModal { position: static; background: none; backdrop-filter: none; padding: 1.5rem 2vw 3rem; overflow: visible; }
   body.mode-admin #adminModal .close { display: none; }

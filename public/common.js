@@ -321,6 +321,21 @@ const VL = {
     const chip = (kind, icon) => `<button type="button" class="mk-chip${m[kind] === p.id ? ' on' : ''}" ${btn} data-mk="${kind}" aria-pressed="${m[kind] === p.id}">${icon} ${VL.esc(I18N.t('mk.' + kind))}</button>`;
     return `<div class="mk-row">${chip('monarch', '👑')}${chip('initiative', '🏰')}</div>`;
   },
+  // Dice buttons (d6, d20, coin); `attr` is put on every button, data-roll holds the kind.
+  diceHtml(attr = '') {
+    const b = (k, icon) => `<button type="button" class="dice-btn" ${attr} data-roll="${k}">${icon} ${VL.esc(I18N.t('dice.' + k))}</button>`;
+    return `<div class="dice-row">${b('d6', '🎲')}${b('d20', '🔷')}${b('coin', '🪙')}</div>`;
+  },
+  // Text of a roll: `result` (number or Heads/Tails), `by` as HTML (roller name escaped) and a one-line form.
+  rollText(state, roll) {
+    const result = roll.kind === 'coin' ? I18N.t('dice.' + roll.result) : String(roll.result);
+    let who;
+    if (roll.by === 'gm') who = I18N.t('chg.gm');
+    else { const p = state.players.find((x) => x.id === roll.by); who = p ? p.name : '?'; }
+    return { result, byHtml: I18N.t('dice.by', { name: VL.esc(who) }), line: `${I18N.t('dice.by', { name: VL.esc(who) })}: ${result}` };
+  },
+  // A roll counts as "latest" on a phone for 5 s.
+  ROLL_LINE_MS: 5000,
   // The event and data a counter button (countersHtml) sends.
   counterEvent(b) {
     const delta = Number(b.dataset.d);
