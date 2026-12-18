@@ -4,7 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PIN, admin, call, nextState } = require('../helpers');
+const { startServer, PIN, admin, call, nextState, COLORS, AVATARS } = require('../helpers');
 
 let chromium, devices;
 try {
@@ -323,4 +323,87 @@ test('join form: a random default name, 🎲 picks another', { skip }, () => run
   await p.click('#joinTitle');
   await p.focus('#nameInput');
   assert.equal(await p.inputValue('#nameInput'), 'Mo', 'an own name stays');
+}));
+
+test('join form: the selected avatar comes first, and without an own name its name is used', { skip }, () => run(async () => {
+  const p = await phone('avatars');
+  await p.goto(srv.url + '/play');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  const name = () => p.inputValue('#nameInput');
+  const grid = () => p.$$eval('#avatarGrid .av-pick', (els) => els.map((e) => e.dataset.avatar));
+  // The grid: 16 different avatars, the selected one first and nowhere else on the form.
+  const check = async (what) => {
+    const ids = await grid();
+    assert.equal(ids.length, 16, what);
+    assert.equal(new Set(ids).size, 16, `${what}: no avatar twice`);
+    assert.deepEqual(await p.$$eval('#joinScreen .sel[data-avatar]', (els) => els.map((e) => e.dataset.avatar)), [ids[0]], `${what}: the first one is selected`);
+    assert.equal(await p.$$eval('#joinScreen [data-avatar]', (els) => els.filter((e) => e.offsetParent).length), 16, `${what}: shown only in the grid`);
+    return ids;
+  };
+  const pick = async (n) => {
+    const id = (await grid())[n];
+    await p.click(`#avatarGrid .av-pick >> nth=${n}`);
+    assert.equal((await check(`after picking ${id}`))[0], id);
+    return id;
+  };
+
+  const before = await check('at the start');
+  assert.equal(await name(), AVATARS.name(before[0], 'en'));
+
+  // Suggested name: it follows the avatar, and the choice stays the same.
+  let id = await pick(5);
+  assert.equal(await name(), AVATARS.name(id, 'en'));
+  assert.match(await p.textContent('#nameCount'), new RegExp(`^${Array.from(await name()).length}/`));
+  assert.deepEqual((await grid()).sort(), before.slice().sort());
+
+  // Emptied field.
+  await p.focus('#nameInput');
+  assert.equal(await name(), '');
+  id = await pick(3);
+  assert.equal(await name(), AVATARS.name(id, 'en'));
+
+  // An own name stays; once it is deleted, the name of the avatar takes its place.
+  await p.fill('#nameInput', 'Mo');
+  id = await pick(7);
+  assert.equal(await name(), 'Mo');
+  await p.fill('#nameInput', '');
+  await p.click('#joinTitle');
+  assert.equal(await name(), AVATARS.name(id, 'en'));
+
+  // 🎲 and a typed avatar name.
+  await p.click('#rerollName');
+  assert.equal(await name(), AVATARS.name((await check('after 🎲'))[0], 'en'));
+  await p.fill('#nameInput', 'umbrella parrot');
+  assert.equal((await check('typed'))[0], 'parrot-umbrella');
+  await p.fill('#nameInput', '');
+  await p.click('#joinTitle');
+  assert.equal(await name(), 'Umbrella Parrot', 'deleted again: the name of the selected avatar');
+
+  // Somebody else takes the avatar: another one is selected, with its name.
+  await p.click('#joinTitle');
+  const other = await srv.connect();
+  assert.ok((await call(other, 'player:join', { name: 'Other', color: COLORS[0], avatar: 'parrot-umbrella' })).id);
+  await p.waitForFunction(() => document.querySelector('#avatarGrid .av-pick').dataset.avatar !== 'parrot-umbrella');
+  id = (await check('avatar taken'))[0];
+  assert.ok(!(await grid()).includes('parrot-umbrella'));
+  assert.equal(await name(), AVATARS.name(id, 'en'));
+
+  // Editing: the suggested name still follows, an own one does not.
+  const edit = async () => { await p.click('#editBtn'); await p.waitForSelector('#joinScreen:not(.hidden)'); };
+  const save = async () => { await p.click('#joinBtn'); await p.waitForSelector('#waitScreen:not(.hidden)'); };
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await save();
+  await edit();
+  assert.equal((await check('edit'))[0], id);
+  id = await pick(4);
+  assert.equal(await name(), AVATARS.name(id, 'en'));
+  await p.fill('#nameInput', 'Mo');
+  await save();
+  await edit();
+  await p.fill('#nameInput', '');
+  await p.click('#joinTitle');
+  assert.equal(await name(), AVATARS.name(id, 'en'), 'own name deleted while editing');
+  await p.fill('#nameInput', 'Mo');
+  await pick(2);
+  assert.equal(await name(), 'Mo');
 }));

@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Joining: without a name of your own, the name follows the picked avatar. The selected avatar is always the first in the list and no longer shown a second time next to the name.
+
 ## 0.3.2
 
 - Avatars reworked. The suggested name on joining comes with a matching avatar.
