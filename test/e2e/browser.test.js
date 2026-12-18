@@ -4,7 +4,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, PIN, admin, call, nextState, COLORS, AVATARS } = require('../helpers');
+const { startServer, PIN, admin, call, nextState, joinPlayers, COLORS, AVATARS } = require('../helpers');
 
 let chromium, devices;
 try {
@@ -65,6 +65,15 @@ async function join(p, name) {
 }
 
 const start = async (gm) => gm.click('[data-act="0"]');
+
+// Page position and size of elements from the layout (offset*), so transforms such as the
+// :active scale of a pressed button do not count as movement.
+const layoutBoxes = (p, selectors) => p.evaluate((qs) => qs.map((q) => {
+  let e = document.querySelector(q);
+  const box = { w: e.offsetWidth, h: e.offsetHeight, x: 0, y: 0 };
+  for (; e; e = e.offsetParent) { box.x += e.offsetLeft; box.y += e.offsetTop; }
+  return box;
+}), selectors);
 
 test('a full game: join, start, life and commander damage, dashboard, winner', { skip }, () => run(async () => {
   const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
@@ -272,7 +281,7 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   }, [name, text]);
 
   assert.equal(await anna.isVisible('#undoBtn'), false, 'nothing to undo yet');
-  const boxes = () => anna.evaluate(() => ['.lbtn[data-d="-1"]', '.lbtn[data-d="5"]', '#gMk'].map((q) => JSON.stringify(document.querySelector(q).getBoundingClientRect())));
+  const boxes = () => layoutBoxes(anna, ['.lbtn[data-d="-1"]', '.lbtn[data-d="5"]', '#gMk']);
   const before = await boxes();
   for (let i = 0; i < 3; i++) await anna.click('.lbtn[data-d="-1"]');
   await badgeIs('Anna', '\u22123'); // three taps merge into one change
@@ -318,7 +327,7 @@ test('changes: every seat of a shared phone has its own undo', { skip }, () => r
   await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
   const vis = (n) => p.isVisible(`.seat:nth-child(${n}) [data-act="undo"]`);
   assert.equal(await vis(1), false);
-  const seatBox = () => p.evaluate(() => ['.lbtn[data-d="-5"]', '.lbtn[data-d="1"]', '.s-life', '.s-cmd'].map((q) => JSON.stringify(document.querySelector('.seat:nth-child(2) ' + q).getBoundingClientRect())));
+  const seatBox = () => layoutBoxes(p, ['.lbtn[data-d="-5"]', '.lbtn[data-d="1"]', '.s-life', '.s-cmd'].map((q) => '.seat:nth-child(2) ' + q));
   const sBefore = await seatBox();
   await p.click('.seat:nth-child(2) .lbtn[data-d="-5"]');
   await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]:not(.off)');
@@ -360,12 +369,14 @@ test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(a
   // Ben rolls a coin right after: the overlay is replaced, Anna's phone shows his roll.
   await ben.click('#diceBtn');
   await ben.click('.dice-sheet [data-roll="coin"]');
-  assert.match(await shown('Ben'), /^(Heads|Tails)$/);
-  await anna.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
-  // Rolling again within 2 s is refused with a message.
+  // Rolling again within 2 s is refused with a message: sent as soon as the server took the first roll
+  // (his phone shows it), so the test does not depend on how long the dashboard animates.
+  await ben.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
   await ben.click('#diceBtn');
   await ben.click('.dice-sheet [data-roll="d6"]');
-  await ben.waitForFunction(() => document.querySelector('#diceResult').textContent.trim() !== '' && document.querySelector('#diceErr').textContent.trim() !== '');
+  await ben.waitForFunction(() => document.querySelector('#diceErr').textContent.trim() === 'Too fast – wait a moment');
+  assert.match(await shown('Ben'), /^(Heads|Tails)$/);
+  await anna.waitForFunction(() => /Ben/.test(document.querySelector('#diceResult').textContent));
   // Nothing stays on the dashboard.
   await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
   // The phone's result line goes away by itself.
@@ -377,6 +388,37 @@ test('dice: a roll from the phone shows on the dashboard', { skip }, () => run(a
     const ov = document.querySelector('#rollOv');
     return !ov.classList.contains('hidden') && /GM/.test(ov.querySelector('.roll-by').textContent);
   }, null, { timeout: 5000 });
+}));
+
+test('dice: restoring a saved session does not replay its old roll', { skip }, () => run(async () => {
+  const gm = await admin(srv);
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'd20' }), { ok: true });
+  await nextState(gm, (st) => st.roll && st.roll.by === a.id);
+  await srv.stop();
+  const fs = require('fs');
+  const file = require('path').join(srv.dir, 'state.json');
+  const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+  saved.roll.at -= 60000; // the session was saved a minute after the roll
+  fs.writeFileSync(file, JSON.stringify(saved));
+
+  srv = await startServer({ dir: srv.dir }); // run() stops this one
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  await dash.waitForSelector('#lobby:not(.hidden)');
+  await dash.evaluate(() => {
+    const ov = document.querySelector('#rollOv');
+    window.rollShown = false;
+    new MutationObserver(() => { if (!ov.classList.contains('hidden')) window.rollShown = true; }).observe(ov, { attributes: true });
+  });
+  const gm2 = await admin(srv);
+  assert.deepEqual(await call(gm2, 'admin:restore', { restore: true }), { ok: true });
+  await dash.waitForSelector('#board:not(.hidden)');
+  // A roll waiting for the start-player draw would come right after it.
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+  await dash.waitForTimeout(500);
+  assert.equal(await dash.evaluate(() => window.rollShown), false, 'the old roll is not animated');
 }));
 
 test('dice: every seat of a shared phone can roll', { skip }, () => run(async () => {

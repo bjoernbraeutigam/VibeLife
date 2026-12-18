@@ -371,7 +371,8 @@
   // ---------------------------------------------------------------- dice and coin
   // A roll is animated once, when its id is newer than the last one this page has seen. The first state
   // after a (re)load only remembers the id. A newer roll replaces the running one. The start-player draw
-  // wins: a roll that arrives while it runs is only remembered.
+  // wins: a roll that arrives while it runs is only remembered. A roll older than 5 s (a restored
+  // session) is not animated either.
   let lastRollId = null;
   let rollRun = 0;
   let pendingRoll = null;
@@ -380,6 +381,7 @@
     if (lastRollId === null) { lastRollId = id; return; }
     if (!roll || id <= lastRollId) { if (id < lastRollId) lastRollId = id; return; } // id lower: new session
     lastRollId = id;
+    if (Date.now() + clockOffset - roll.at > 5000) return; // an old roll, e.g. from a restored session
     if (drawing) pendingRoll = roll; // shown right after the draw
     else playRoll(roll);
   }
