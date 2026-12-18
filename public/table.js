@@ -164,6 +164,7 @@
         <button type="button" class="lbtn plus" data-act="life" data-d="1">+1</button>
         <button type="button" class="lbtn plus" data-act="life" data-d="5">+5</button>
       </div>
+      <div class="s-undo"><button type="button" class="undo-btn hidden" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
       <div class="s-status" data-f="status"></div>
       <button type="button" class="s-cmd" data-act="cmd" data-f="cmd"></button>`,
   };
@@ -235,6 +236,15 @@
     cmd.classList.toggle('open', s.cmdOpen);
 
     renderTurn(s, p, win, f('turn'));
+    syncUndo(s, p);
+  }
+
+  // "↶ Undo" in the seat for 8 s after the player's own change (s.undone = time of the entry undone last).
+  function syncUndo(s, p) {
+    const btn = s.body.querySelector('[data-f="undo"]');
+    if (!btn) return;
+    const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0) : null;
+    btn.classList.toggle('hidden', !e);
   }
 
   function renderTurn(s, p, win, el) {
@@ -377,6 +387,21 @@
         break;
       case 'notice-ok': s.notice = null; render(s); break;
       case 'life': buzz(); so.emit('player:life', { delta: Number(b.dataset.d) }); break;
+      case 'undo': {
+        const p = me(s);
+        const e = p && VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0);
+        buzz();
+        so.emit('player:undo', {}, (r) => {
+          const err = s.body.querySelector('[data-f="undoErr"]');
+          if (r && r.ok) { if (e) s.undone = e.at; } else if (err) {
+            err.textContent = I18N.err(r || {});
+            setTimeout(() => { err.textContent = ''; }, 3000);
+          }
+          const cur = me(s);
+          if (cur) syncUndo(s, cur);
+        });
+        break;
+      }
       case 'cmd': s.cmdOpen = !s.cmdOpen; render(s); break;
       case 'ctr':
         if (b.classList.contains('ctr-del')) {
@@ -411,5 +436,6 @@
   });
 
   setInterval(() => state && VL.tickTimers(state, clockOffset), 250);
+  setInterval(() => { if (state) for (const s of seats) { const p = me(s); if (p && s.mode === 'game') syncUndo(s, p); } }, 250);
   renderAll();
 })();

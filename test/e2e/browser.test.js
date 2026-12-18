@@ -249,6 +249,78 @@ test('markers: the seat sheet of a shared phone has the chips', { skip }, () => 
   });
 }));
 
+test('changes: the dashboard shows what changed, the phone can undo', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  const badge = (name) => dash.evaluate((n) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const b = tile && tile.querySelector('.tile-chg');
+    return b ? b.textContent.trim() : null;
+  }, name);
+  const badgeIs = (name, text) => dash.waitForFunction(([n, x]) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const b = tile && tile.querySelector('.tile-chg');
+    return x === null ? !b : !!b && b.textContent.trim() === x;
+  }, [name, text]);
+
+  assert.equal(await anna.isVisible('#undoBtn'), false, 'nothing to undo yet');
+  for (let i = 0; i < 3; i++) await anna.click('.lbtn[data-d="-1"]');
+  await badgeIs('Anna', '\u22123'); // three taps merge into one change
+  assert.equal(await badge('Ben'), null);
+  await anna.waitForSelector('#undoBtn:not(.hidden)');
+  assert.equal(await ben.isVisible('#undoBtn'), false, 'only the player who changed it can undo');
+  // The badge goes away on its own after 4 s.
+  await badgeIs('Anna', null);
+
+  // Undo: life is back, the button is gone.
+  await anna.click('.lbtn[data-d="-5"]');
+  await badgeIs('Anna', '\u22125');
+  await anna.click('#undoBtn');
+  await anna.waitForSelector('#gLife:text("37")');
+  await anna.waitForSelector('#undoBtn', { state: 'hidden' });
+  await badgeIs('Anna', null);
+
+  // The console's change carries the GM mark and cannot be undone by the player.
+  const aid = await gm.$eval('[data-name]', (el) => el.dataset.name);
+  await gm.click(`[data-toggle="${aid}"]`);
+  await gm.click(`[data-life="${aid}|-1"]`);
+  await badgeIs('Anna', '\u22121 \u00b7 GM');
+  assert.equal(await anna.isVisible('#undoBtn'), false);
+}));
+
+test('changes: every seat of a shared phone has its own undo', { skip }, () => run(async () => {
+  const gm = await console_();
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  const vis = (n) => p.isVisible(`.seat:nth-child(${n}) [data-act="undo"]`);
+  assert.equal(await vis(1), false);
+  await p.click('.seat:nth-child(2) .lbtn[data-d="-5"]');
+  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]:not(.hidden)');
+  assert.equal(await vis(1), false, 'the other seat has nothing to undo');
+  await p.click('.seat:nth-child(2) [data-act="undo"]');
+  await p.waitForSelector('.seat:nth-child(2) .g-life:text("40")');
+  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]', { state: 'hidden' });
+}));
+
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
   const p = await phone('phone');
   await join(p, 'Anna');

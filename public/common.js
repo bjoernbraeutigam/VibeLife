@@ -275,6 +275,46 @@ const VL = {
     }
     return rows.join('');
   },
+  CHANGE_BADGE_MS: 4000, // how long the dashboard shows a change
+  UNDO_BTN_MS: 8000, // how long the phone offers "undo" after the player's own change
+  // Short text for a recorded change (state.recent entry), HTML-escaped: "\u22125", "+3 \u2694 Ben", "+1 \u2620",
+  // "+2 Tax", "+1 Energy"; " \u00b7 GM" when the console made it.
+  changeLabel(state, e) {
+    const t = I18N.t;
+    const d = (e.delta > 0 ? '+' : '\u2212') + Math.abs(e.delta);
+    let s = d;
+    if (e.kind === 'cmd') {
+      const o = state.players.find((x) => x.id === e.from);
+      s += ` \u2694 ${VL.esc(o ? o.name : '?')}${e.slot === 2 ? '\u00b2' : ''}`;
+    } else if (e.kind === 'poison') {
+      s += ' \u2620';
+    } else if (e.kind === 'tax') {
+      s += ' ' + VL.esc(t('ctr.taxShort', { v: '' }).trim());
+    } else if (e.kind === 'ctr') {
+      const p = state.players.find((x) => x.id === e.pid);
+      const c = p && (p.counters || []).find((x) => x.id === e.ctrId);
+      s += ' ' + VL.esc(c ? c.name : '?');
+    }
+    return e.by === 'gm' ? `${s} \u00b7 ${VL.esc(t('chg.gm'))}` : s;
+  },
+  // The latest change shown on a player's tile: newest entry of pid, only while younger than 4 s (now = server time).
+  badgeEntry(state, pid, now) {
+    const list = state.recent || [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].pid === pid) return now - list[i].at <= VL.CHANGE_BADGE_MS ? list[i] : null;
+    }
+    return null;
+  },
+  // The change the player can undo now: their own newest entry, younger than 8 s and newer than
+  // `after` (the time of the entry undone last, so older ones are not offered again). Else null.
+  undoEntry(state, pid, now, after = 0) {
+    const list = state.recent || [];
+    for (let i = list.length - 1; i >= 0; i--) {
+      const e = list[i];
+      if (e.pid === pid && e.by === pid) return now - e.at <= VL.UNDO_BTN_MS && e.at > after ? e : null;
+    }
+    return null;
+  },
   // The two table markers as toggle chips (class "on" = this player holds it); btn = extra attributes.
   markersHtml(state, p, btn = '') {
     const m = state.markers || {};

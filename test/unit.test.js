@@ -64,6 +64,21 @@ test('countersHtml: in Two-Headed Giant the team poison is shown', () => {
   assert.match(html, /15\/15/, 'team total against the limit');
 });
 
+test('changeLabel: life, commander damage with name, poison, tax, counter, GM mark, escaped names', () => {
+  global.I18N = I18N;
+  const a = { ...player('a', 40), counters: [{ id: 'c1', name: '<i>Energy', value: 2 }] };
+  const st = { settings: {}, players: [a, player('b', 40)].map((p, i) => (i ? { ...p, name: 'B<en' } : p)) };
+  const e = (o) => ({ id: 'x', pid: 'a', by: 'a', at: 0, ...o });
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -5 })), '\u22125');
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: 3 })), '+3');
+  assert.equal(VL.changeLabel(st, e({ kind: 'cmd', delta: 3, from: 'b', slot: 1 })), '+3 \u2694 B&lt;en');
+  assert.equal(VL.changeLabel(st, e({ kind: 'cmd', delta: -1, from: 'b', slot: 2 })), '\u22121 \u2694 B&lt;en\u00b2');
+  assert.equal(VL.changeLabel(st, e({ kind: 'poison', delta: 1 })), '+1 \u2620');
+  assert.equal(VL.changeLabel(st, e({ kind: 'tax', delta: 2, slot: 1 })), '+2 ' + I18N.t('ctr.taxShort', { v: '' }).trim());
+  assert.equal(VL.changeLabel(st, e({ kind: 'ctr', delta: 1, ctrId: 'c1' })), '+1 &lt;i&gt;Energy');
+  assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -2, by: 'gm' })), '\u22122 \u00b7 ' + I18N.t('chg.gm'));
+});
+
 test('cmdValue reads first and second commander', () => {
   const p = player('a', 40, { b: 3, 'b:2': 5 });
   assert.equal(VL.cmdValue(p, 'b'), 3);

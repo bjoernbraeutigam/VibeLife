@@ -143,6 +143,7 @@
   .cmd.poison .cmd-name { @apply text-verdant-300; }
   .tile-mk { @apply whitespace-nowrap; font-size: clamp(0.8rem, 4cqmin, 1.4rem); }
   .mini.mk.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.6); }
+  .tile-chg { @apply absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-gold-300 px-[0.7em] py-[0.15em] font-heading font-bold tabular-nums text-gold-50; top: 38%; font-size: clamp(1rem, 6cqmin, 2.2rem); background: rgb(5 6 10 / 0.8); }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
   .cmd .cmd-name { @apply max-w-[7em] truncate; }

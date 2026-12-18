@@ -105,6 +105,11 @@
       + (VL.inCombat(state) ? ` <span class="tt-combat">${t('turn.combat')}</span>` : '');
   }
   setInterval(() => VL.tickTimers(state, clockOffset), 250);
+  // The change badge on a tile goes away 4 s after the change (a new state brings the next one).
+  setInterval(() => {
+    const now = Date.now() + clockOffset;
+    document.querySelectorAll('.tile-chg').forEach((el) => { if (now - Number(el.dataset.at) > VL.CHANGE_BADGE_MS) el.remove(); });
+  }, 250);
 
   // Back in the lobby (reset, "Back to lobby"): nothing of the last game may stay on screen.
   function clearGameOverlays() {
@@ -236,6 +241,7 @@
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
+        ${(() => { const e = VL.badgeEntry(state, p.id, Date.now() + clockOffset); return e ? `<span class="tile-chg" data-at="${e.at}">${VL.changeLabel(state, e)}</span>` : ''; })()}
         ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
         ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
       </div>`;

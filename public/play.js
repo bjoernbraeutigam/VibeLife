@@ -400,6 +400,7 @@
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
     renderCounters(p);
+    syncUndo();
     const mkHtml = VL.markersHtml(state, p);
     if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
@@ -428,6 +429,25 @@
     const [ev, data] = VL.counterEvent(b);
     socket.emit(ev, data, () => {});
   });
+  // "↶ Undo" for 8 s after the player's own change; `undone` = time of the entry undone last.
+  let undone = 0;
+  function syncUndo() {
+    const p = state && me();
+    const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
+    $('undoBtn').classList.toggle('hidden', !e);
+  }
+  $('undoBtn').onclick = () => {
+    const e = VL.undoEntry(state, me().id, Date.now() + clockOffset, undone);
+    buzz();
+    socket.emit('player:undo', {}, (r) => {
+      if (r && r.ok) { if (e) undone = e.at; $('undoErr').textContent = ''; } else {
+        $('undoErr').textContent = I18N.err(r || {});
+        setTimeout(() => { $('undoErr').textContent = ''; }, 3000);
+      }
+      syncUndo();
+    });
+  };
+  setInterval(syncUndo, 250);
   $('gMk').addEventListener('click', (e) => {
     const b = e.target.closest('.mk-chip');
     if (!b) return;
