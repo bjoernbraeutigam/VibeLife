@@ -227,6 +227,12 @@
           <span class="dot" style="background:${oh}"></span><span class="cmd-name">${VL.esc(o.name)}</span>${vals}
         </div>`;
       }).join('') + extraChips(p);
+      // One pill per marker the player holds (Monarch, Initiative), styled like the Starting player pill.
+      const markerPills = (pid) => {
+        const m = state.markers || {};
+        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}">${icon} ${t('mk.' + kind)}</span>` : '';
+        return pill('monarch', '👑') + pill('initiative', '🏰');
+      };
       const tax = p.tax || [0, 0];
       const taxText = p.partner ? (tax[0] || tax[1] ? `${tax[0]} · ${tax[1]}` : '') : tax[0] ? String(tax[0]) : '';
       let flash = '';
@@ -235,11 +241,11 @@
       const isActive = active && active.id === p.id;
       const cell = place && place[p.id];
       const pos = cell ? `grid-row:${cell.r + 1};grid-column:${cell.c + 1};` : '';
-      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--c:${hex};--t:${VL.textOn(hex)}">
+      return `<div class="tile ${dead ? 'dead' : ''} ${winIds.has(p.id) ? 'won' : ''} ${isActive ? 'active' : ''} ${flash}" data-id="${p.id}" data-life="${p.life}" style="${pos}--ld:${String(p.life).length};--c:${hex};--t:${VL.textOn(hex)}">
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
-          ${(() => { const m = state.markers || {}; const s = (m.monarch === p.id ? '👑' : '') + (m.initiative === p.id ? '🏰' : ''); return s ? `<span class="tile-mk" title="${t('mk.monarch')} / ${t('mk.initiative')}">${s}</span>` : ''; })()}
+          ${markerPills(p.id)}
           ${taxText ? `<span class="tile-tax" title="${t('ctr.tax')}">${t('ctr.taxShort', { v: taxText })}</span>` : ''}
           ${isActive ? `<span class="badge turn">${VL.inCombat(state) ? '⚔' : t('tile.turn')} <span data-turn-timer></span></span>` : ''}
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}

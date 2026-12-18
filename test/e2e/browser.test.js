@@ -211,6 +211,7 @@ test('markers: Monarch and Initiative on phone, dashboard and console', { skip }
   await anna.click('.mk-chip[data-mk="monarch"]');
   await anna.waitForSelector('.mk-chip[data-mk="monarch"].on');
   await tileHas('Anna', '👑');
+  assert.match(await dash.$eval('.tile-mk', (e) => e.textContent), /Monarch/, 'the marker pill carries its label');
   // Ben takes it: the badge moves.
   await ben.click('.mk-chip[data-mk="monarch"]');
   await ben.waitForSelector('.mk-chip[data-mk="monarch"].on');
@@ -285,6 +286,17 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   const before = await boxes();
   for (let i = 0; i < 3; i++) await anna.click('.lbtn[data-d="-1"]');
   await badgeIs('Anna', '\u22123'); // three taps merge into one change
+  // The badge never covers the life number (it sits beside it).
+  const overlap = await dash.evaluate(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Anna');
+    const r = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+    const c = tile.querySelector('.tile-chg').getBoundingClientRect();
+    const l = r(tile.querySelector('.life'));
+    const tb = tile.getBoundingClientRect();
+    return { hit: !(c.right <= l.left || l.right <= c.left || c.bottom <= l.top || l.bottom <= c.top), inside: c.right <= tb.right && c.left >= tb.left };
+  });
+  assert.equal(overlap.hit, false, 'change badge does not overlap the life number');
+  assert.equal(overlap.inside, true, 'change badge stays inside the tile');
   assert.equal(await badge('Ben'), null);
   await anna.waitForSelector('#undoBtn:not(.off)');
   assert.deepEqual(await boxes(), before, 'life buttons and markers do not move when the undo button appears');

@@ -141,9 +141,13 @@
   .cmd.has { @apply flex border-gold-500; background: rgb(5 6 10 / 0.75); }
   .cmd.poison { @apply border-verdant-600; }
   .cmd.poison .cmd-name { @apply text-verdant-300; }
-  .tile-mk { @apply whitespace-nowrap; font-size: clamp(0.8rem, 4cqmin, 1.4rem); }
+  /* a status pill like .badge, but larger: it must be seen from across the room */
+  .tile-mk { @apply shrink-0; font-size: clamp(0.85rem, 5.2cqmin, 1.8rem); }
   .mini.mk.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.6); }
-  .tile-chg { @apply absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-gold-300 px-[0.7em] py-[0.15em] font-heading font-bold tabular-nums text-gold-50; top: 38%; font-size: clamp(1rem, 6cqmin, 2.2rem); background: rgb(5 6 10 / 0.8); }
+  /* beside the life number (right edge, vertically centred), never on top of it; absolute, so nothing shifts */
+  .tile-chg { @apply absolute right-0 z-10 whitespace-nowrap rounded-full border border-gold-300 px-[0.7em] py-[0.15em] font-heading font-bold tabular-nums text-gold-50; top: 50%; transform: translateY(-50%); font-size: clamp(1rem, 6cqmin, 2.2rem); background: rgb(5 6 10 / 0.8);
+    /* only the room right of the digits (--ld = their count, set per tile); a long label is cut with an ellipsis */
+    max-width: max(3em, calc(50cqw - var(--ld, 2) * 0.33 * min(44cqh, 38cqw) - 0.6vmin)); overflow: hidden; text-overflow: ellipsis; }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
   .cmd .cmd-name { @apply max-w-[7em] truncate; }
