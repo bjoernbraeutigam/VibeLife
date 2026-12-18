@@ -145,6 +145,13 @@
                 android:orientation="vertical">
 
                 <Button
+                    android:id="@+id/openLocal"
+                    style="@style/TvButton"
+                    android:layout_marginBottom="12dp"
+                    android:text="@string/server_open"
+                    android:visibility="gone" />
+
+                <Button
                     android:id="@+id/serverToggle"
                     style="@style/TvButton"
                     android:text="@string/server_start" />

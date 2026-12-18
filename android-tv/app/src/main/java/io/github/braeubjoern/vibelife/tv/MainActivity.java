@@ -33,11 +33,11 @@ import java.util.concurrent.Executors;
 
 /**
  * Server choice: lists the VibeLife servers found in the network, takes an address typed in by
- * hand and opens the dashboard of the chosen one. The last server is remembered and opened
- * directly at the next start, as long as it still answers.
+ * hand and opens the dashboard of the chosen one. Nothing opens or starts by itself: the app always
+ * shows this choice first. The last server is remembered and gets the focus, so OK opens it.
  *
- * "Start server on this TV" runs VibeLife itself here (ServerService) and opens its dashboard; it is
- * remembered like any other server, so the next start of the app starts the server again.
+ * "Start server on this TV" runs VibeLife itself here (ServerService) and opens its dashboard. While
+ * it runs, "Open the dashboard of this TV" opens it again.
  *
  * The address is typed with the TV's own keyboard. While it is open, the field moves to the top
  * of the screen (the buttons above it are hidden) so the keyboard does not cover it.
@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private int count;
     private boolean leaving; // the dashboard is being opened
     private Button serverToggle;
+    private Button openLocal;
     private boolean localRunning;
     private boolean localStarting;
 
@@ -73,6 +74,8 @@ public class MainActivity extends Activity {
         manual = findViewById(R.id.manual);
         discovery = new Discovery(this, this::addServer);
         serverToggle = findViewById(R.id.serverToggle);
+        openLocal = findViewById(R.id.openLocal);
+        openLocal.setOnClickListener(v -> open(ServerService.LOCAL_URL));
         serverToggle.setOnClickListener(v -> {
             if (localRunning) stopLocal();
             else if (ServerService.hasPin(this)) startLocal(null);
@@ -95,19 +98,6 @@ public class MainActivity extends Activity {
         else {
             String prefix = Discovery.ownPrefix(this); // "192.168.178.": only the last number is left to type
             if (prefix != null) address.setText(prefix);
-        }
-
-        // First start of the app (not a return from the dashboard): open the last server directly;
-        // if that was the server on this TV, start it again.
-        if (saved == null && ServerService.LOCAL_URL.equals(last) && ServerService.hasPin(this)) startLocal(null);
-        else if (saved == null && last != null) {
-            status.setText(getString(R.string.checking, last.replaceFirst("^https?://", "")));
-            worker.execute(() -> {
-                Server s = Discovery.probe(last, 2500);
-                main.post(() -> {
-                    if (s != null && !isFinishing()) open(s.url);
-                });
-            });
         }
     }
 
@@ -175,7 +165,7 @@ public class MainActivity extends Activity {
         if (isLast) list.addView(b, 0);
         else list.addView(b);
         boolean typing = manual.getVisibility() == View.VISIBLE;
-        if (!typing && (isLast || count == 1)) b.requestFocus();
+        if (!typing && (isLast || (count == 1 && !lastWasLocal()))) b.requestFocus();
     }
 
     // ------------------------------------------------------------ server on this TV
@@ -183,13 +173,22 @@ public class MainActivity extends Activity {
     private void checkLocal() {
         worker.execute(() -> {
             boolean up = Discovery.probe(ServerService.LOCAL_URL, 800) != null;
-            main.post(() -> setLocalRunning(up));
+            main.post(() -> {
+                setLocalRunning(up);
+                // The server on this TV was used last: OK starts it, or opens it if it already runs.
+                if (lastWasLocal() && manual.getVisibility() != View.VISIBLE) (up ? openLocal : serverToggle).requestFocus();
+            });
         });
     }
 
     private void setLocalRunning(boolean up) {
         localRunning = up;
         serverToggle.setText(up ? R.string.server_stop : R.string.server_start);
+        openLocal.setVisibility(up ? View.VISIBLE : View.GONE);
+    }
+
+    private boolean lastWasLocal() {
+        return ServerService.LOCAL_URL.equals(last());
     }
 
     /**

@@ -44,7 +44,8 @@ Updating works the same way; `-r` keeps the app's settings.
   (port 3000 if left out). The TV's own keyboard opens for it; the field starts with the TV's
   own network, e.g. `192.168.178.`, so usually only the last number is missing.
   **Back** closes the keyboard, a second **Back** the entry.
-- The last server is remembered and opened directly next time, as long as it answers.
+- The app always starts with this choice; nothing opens or starts by itself. The last server is
+  remembered and selected, so **OK** opens it.
 - **Back** on the remote returns from the dashboard to the server list.
 - **↻** in the dashboard's top bar reloads it; it is always selected, so **OK** on the remote is enough.
 - The dashboard has no fullscreen button in the app (it is full screen already), and its
@@ -59,7 +60,8 @@ Node.js 24 built for Android) and opens its dashboard. Phones join via the QR co
 - **First PIN:** before the first start the app asks for the admin PIN (typed twice with the TV
   keyboard). The server stores only a hash of it, in the app's private storage. The PIN itself is
   not saved anywhere. The game master then logs in on a phone at `/admin`.
-- The server is remembered like any other: the next start of the app starts it again.
+- It is remembered like any other server: at the next start of the app **Start server on this TV**
+  is selected, so **OK** starts it. While it runs, **Open the dashboard of this TV** opens it again.
   **Stop server on this TV** stops it (the game is saved).
 - It runs as a foreground service with a notification and keeps Wi-Fi awake while it runs. Some TVs
   still cut the network in standby: then the server is away until the TV is on again.
