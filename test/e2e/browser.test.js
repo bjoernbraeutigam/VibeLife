@@ -181,6 +181,74 @@ test('shared phone: the table shows one panel per player', { skip }, () => run(a
   assert.deepEqual(await p.$$eval('.seat', (s) => s.map((e) => e.classList.contains('rot'))), [false, true]);
 }));
 
+test('markers: Monarch and Initiative on phone, dashboard and console', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const anna = await phone('Anna');
+  const ben = await phone('Ben');
+  await join(anna, 'Anna');
+  await join(ben, 'Ben');
+  await start(gm);
+  await anna.waitForSelector('#gameScreen:not(.hidden)');
+  await ben.waitForSelector('#gameScreen:not(.hidden)');
+  const tileHas = (name, sym) => dash.waitForFunction(([n, s]) => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === n);
+    const mk = tile && tile.querySelector('.tile-mk');
+    return s === '' ? !mk : !!mk && mk.textContent.includes(s);
+  }, [name, sym]);
+
+  // Anna takes the Monarch: chip on, badge on her tile.
+  await anna.click('.mk-chip[data-mk="monarch"]');
+  await anna.waitForSelector('.mk-chip[data-mk="monarch"].on');
+  await tileHas('Anna', '👑');
+  // Ben takes it: the badge moves.
+  await ben.click('.mk-chip[data-mk="monarch"]');
+  await ben.waitForSelector('.mk-chip[data-mk="monarch"].on');
+  await tileHas('Ben', '👑');
+  await tileHas('Anna', '');
+  await anna.waitForSelector('.mk-chip[data-mk="monarch"]:not(.on)');
+  // Tapping again gives it back to nobody.
+  await ben.click('.mk-chip[data-mk="monarch"]');
+  await tileHas('Ben', '');
+  // The console gives the Initiative to Anna; clicking her chip again clears it.
+  const aid = await gm.$eval('[data-name]', (el) => el.dataset.name);
+  await gm.click(`[data-toggle="${aid}"]`);
+  await gm.click(`[data-admk="initiative|${aid}"]`);
+  await anna.waitForSelector('.mk-chip[data-mk="initiative"].on');
+  await tileHas('Anna', '🏰');
+  await gm.waitForSelector(`[data-admk="initiative|${aid}"].on`);
+  await gm.click(`[data-admk="initiative|${aid}"]`);
+  await anna.waitForSelector('.mk-chip[data-mk="initiative"]:not(.on)');
+  await tileHas('Anna', '');
+}));
+
+test('markers: the seat sheet of a shared phone has the chips', { skip }, () => run(async () => {
+  const gm = await console_();
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const p = await phone('shared');
+  await join(p, 'Anna');
+  await p.click('#waitScreen .seat-add');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.click('#seatBar a');
+  await p.click('.seat:nth-child(2) [data-act="join"]');
+  await p.waitForSelector('#joinScreen:not(.hidden)');
+  await p.fill('#nameInput', 'Ben');
+  await p.click('.swatch:not(.taken) >> nth=0');
+  await p.click('#joinBtn');
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
+  await start(gm);
+  await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await p.click('.seat:nth-child(2) [data-act="cmd"]');
+  await p.click('.seat:nth-child(2) .seat-ov .mk-chip[data-mk="initiative"]');
+  await p.waitForSelector('.seat:nth-child(2) .seat-ov .mk-chip[data-mk="initiative"].on');
+  await dash.waitForFunction(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Ben');
+    return tile && /🏰/.test((tile.querySelector('.tile-mk') || {}).textContent || '');
+  });
+}));
+
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
   const p = await phone('phone');
   await join(p, 'Anna');

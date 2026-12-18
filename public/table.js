@@ -317,6 +317,7 @@
       <div class="sheet-head"><h2>${t('game.cmdTitle')}</h2><button type="button" class="sheet-close" data-act="cmd" aria-label="${esc(t('dlg.cancel'))}">✕</button></div>
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
+      <div class="mk-wrap">${VL.markersHtml(state, p, 'data-act="mk"')}</div>
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
       <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
       ${VL.counterFormHtml(p)}
@@ -383,6 +384,7 @@
           if (c && (await ask(s, t('ctr.removeQ', { name: c.name }), t('ctr.remove')))) so.emit('player:counterRemove', { id: c.id }, () => {});
         } else { buzz(); so.emit(...VL.counterEvent(b), () => {}); }
         break;
+      case 'mk': buzz(); so.emit('player:marker', { kind: b.dataset.mk, on: !b.classList.contains('on') }, () => {}); break;
       case 'cbtn':
         buzz();
         so.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) });

@@ -275,6 +275,12 @@ const VL = {
     }
     return rows.join('');
   },
+  // The two table markers as toggle chips (class "on" = this player holds it); btn = extra attributes.
+  markersHtml(state, p, btn = '') {
+    const m = state.markers || {};
+    const chip = (kind, icon) => `<button type="button" class="mk-chip${m[kind] === p.id ? ' on' : ''}" ${btn} data-mk="${kind}" aria-pressed="${m[kind] === p.id}">${icon} ${VL.esc(I18N.t('mk.' + kind))}</button>`;
+    return `<div class="mk-row">${chip('monarch', '👑')}${chip('initiative', '🏰')}</div>`;
+  },
   // The event and data a counter button (countersHtml) sends.
   counterEvent(b) {
     const delta = Number(b.dataset.d);

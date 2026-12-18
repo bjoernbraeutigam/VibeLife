@@ -400,6 +400,8 @@
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
     renderCounters(p);
+    const mkHtml = VL.markersHtml(state, p);
+    if ($('gMk').dataset.html !== mkHtml) { $('gMk').dataset.html = mkHtml; $('gMk').innerHTML = mkHtml; }
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
     $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
@@ -425,6 +427,12 @@
     buzz();
     const [ev, data] = VL.counterEvent(b);
     socket.emit(ev, data, () => {});
+  });
+  $('gMk').addEventListener('click', (e) => {
+    const b = e.target.closest('.mk-chip');
+    if (!b) return;
+    buzz();
+    socket.emit('player:marker', { kind: b.dataset.mk, on: !b.classList.contains('on') }, () => {});
   });
   $('ctrForm').onsubmit = (e) => {
     e.preventDefault();

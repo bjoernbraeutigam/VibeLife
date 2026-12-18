@@ -230,6 +230,7 @@
         <div class="tile-head">
           ${avatar(p, 'tile-av')}
           <span class="tile-name">${VL.esc(p.name)}</span>
+          ${(() => { const m = state.markers || {}; const s = (m.monarch === p.id ? '👑' : '') + (m.initiative === p.id ? '🏰' : ''); return s ? `<span class="tile-mk" title="${t('mk.monarch')} / ${t('mk.initiative')}">${s}</span>` : ''; })()}
           ${taxText ? `<span class="tile-tax" title="${t('ctr.tax')}">${t('ctr.taxShort', { v: taxText })}</span>` : ''}
           ${isActive ? `<span class="badge turn">${VL.inCombat(state) ? '⚔' : t('tile.turn')} <span data-turn-timer></span></span>` : ''}
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}

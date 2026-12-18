@@ -106,6 +106,10 @@
   }
   .g-life.down { animation: down 0.45s ease-out; }
   .g-life.up { animation: up 0.45s ease-out; }
+  .mk-row { @apply flex gap-2; }
+  .mk-chip { @apply flex-1 rounded-full border border-gold-700/70 px-3 py-2 font-heading text-[0.9rem] text-gold-300 select-none; background: rgb(5 6 10 / 0.55); }
+  .mk-chip.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.8); }
+  .mk-wrap { @apply my-2; }
   .lbtn {
     @apply rounded-2xl py-4 font-heading text-[1.8rem] font-bold text-mist-50 transition-transform;
     border: 1px solid var(--color-blood-500);
