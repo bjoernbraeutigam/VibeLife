@@ -4,7 +4,14 @@ One Node.js server (Express 5, Socket.IO 4), static pages with vanilla JavaScrip
 server holds the game state in memory, sends it to all clients after every change and saves it as JSON.
 
 ```
-server.js             routes, socket events, game logic, save/load
+server.js             starts the server (also loaded by the desktop app); the parts are in server/:
+  config.js           environment variables, limits, colours    gamemodes.js  reads gamemodes/
+  state.js            game state, load/save, player helpers      game.js       turns, life, commander damage
+  pin.js              admin PIN and login attempts               network.js    allowed host names, LAN address
+  mdns.js             local name <name>.local and DNS-SD         log.js        action log
+  clients.js          connected players, claim codes             broadcast.js  publicState() to all clients
+  http.js             pages, /api/join-info, /healthz            sockets/      socket events: index.js (logging,
+                      rate limit), player.js, admin.js, table.js (seats and turns)
 gamemodes/            game modes (formats), one JSON file each, read at start; see gamemodes/README.md
 public/index.html     dashboard (/dash), console (/admin), both (/); logic in display.js
 public/play.html      phones (/play); logic in play.js, table.js + shared.js (several players per phone), pwa.js (install as app)
@@ -109,7 +116,7 @@ npm run build:css   # writes public/css/*.css, commit the result
 ## Shipped files and licenses
 
 `scripts/runtime-files.mjs` finds the dependency files VibeLife really uses: it follows `require()`
-from `server.js` and adds the Socket.IO browser client and the font files the built CSS refers to.
+from `server.js` through `server/` and adds the Socket.IO browser client and the font files the built CSS refers to.
 `scripts/prune-deps.mjs <dir>` deletes everything else from `<dir>/node_modules` (license files of the
 kept packages stay); `scripts/stage-server.mjs` (desktop and Android TV builds) and the container image run it, so they ship
 about 2.6 MB instead of 18 MB. `test/runtime.test.js` prunes a copy and runs the server and security

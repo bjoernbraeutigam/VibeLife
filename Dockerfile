@@ -7,6 +7,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY server.js ./
+COPY server ./server
 COPY public ./public
 COPY gamemodes ./gamemodes
 COPY scripts/runtime-files.mjs scripts/prune-deps.mjs /tmp/scripts/
@@ -25,6 +26,7 @@ ENV NODE_ENV=production \
     MDNS_NAME=${MDNS_NAME}
 WORKDIR /app
 COPY --from=build /app/package.json /app/server.js ./
+COPY --from=build /app/server ./server
 COPY --from=build /app/public ./public
 # Game modes: one JSON file each; your own folder can be mounted and set with GAMEMODES_DIR.
 COPY --from=build /app/gamemodes ./gamemodes

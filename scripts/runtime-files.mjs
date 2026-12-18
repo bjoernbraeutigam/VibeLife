@@ -1,6 +1,6 @@
 // The files of node_modules that VibeLife really uses at runtime, found by following require()
-// from server.js, plus the files the server reads or serves by path (Socket.IO browser client,
-// the font files the CSS uses). Shared by prune-deps.mjs (what server, desktop app and container
+// from server.js through the app's own files (server/, public/), plus the files the server reads
+// or serves by path (Socket.IO browser client, the font files the CSS uses). Shared by prune-deps.mjs (what server, desktop app and container
 // ship) and licenses.mjs (what the about page lists).
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { builtinModules, createRequire } from 'node:module';
@@ -37,10 +37,13 @@ export function runtimeFiles(root) {
     return true;
   };
 
+  const nm = join(root, 'node_modules');
+  const own = new Set(); // the app's own files already read (they are shipped whole anyway)
   const queue = [join(root, 'server.js')];
   while (queue.length) {
     const file = queue.pop();
-    if (!add(file) && !file.endsWith('server.js')) continue;
+    if (file.startsWith(nm + sep) ? !add(file) : own.has(file)) continue;
+    own.add(file);
     if (!/\.(c?js)$/.test(file)) continue;
     const req = createRequire(file);
     for (const m of readFileSync(file, 'utf8').matchAll(REQUIRE)) {
@@ -48,11 +51,10 @@ export function runtimeFiles(root) {
       if (BUILTIN.has(spec) || spec.startsWith('node:')) continue;
       let resolved;
       try { resolved = req.resolve(spec); } catch { continue; } // optional dependency that is not installed
-      if (resolved.startsWith(join(root, 'node_modules') + sep) && !files.has(resolved)) queue.push(resolved);
+      if (resolved.startsWith(root + sep) && !files.has(resolved) && !own.has(resolved)) queue.push(resolved);
     }
   }
 
-  const nm = join(root, 'node_modules');
   for (const f of SERVED) add(join(nm, f));
   // Fonts: only the files the built CSS refers to (served under /fonts).
   const cssDir = join(root, 'public', 'css');
@@ -64,7 +66,6 @@ export function runtimeFiles(root) {
     }
   }
   for (const f of files) if (!existsSync(f)) throw new Error(`Missing ${relative(root, f)}`);
-  // server.js and public/ are not part of node_modules.
   return {
     files: new Set([...files].filter((f) => f.startsWith(nm + sep))),
     packages: [...packages.entries()].map(([dir, pj]) => ({ dir, pj })),

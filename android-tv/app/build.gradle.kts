@@ -66,11 +66,12 @@ val nodeLibs by tasks.registering(NodeLibs::class) {
     out.set(layout.buildDirectory.dir("generated/nodeLibs"))
 }
 
-// server.js, public/, gamemodes/ and the dependency files the server uses (scripts/stage-server.mjs,
+// server.js, server/, public/, gamemodes/ and the dependency files the server uses (scripts/stage-server.mjs,
 // shared with the desktop build; needs Node.js and npm).
 val stageServer by tasks.registering(Exec::class) {
     val out = layout.buildDirectory.dir("server-stage").get().asFile
     inputs.files(repoRoot.resolve("server.js"), repoRoot.resolve("package.json"), repoRoot.resolve("package-lock.json"))
+    inputs.dir(repoRoot.resolve("server"))
     inputs.dir(repoRoot.resolve("public"))
     inputs.dir(repoRoot.resolve("gamemodes"))
     inputs.files(repoRoot.resolve("scripts/stage-server.mjs"), repoRoot.resolve("scripts/prune-deps.mjs"), repoRoot.resolve("scripts/runtime-files.mjs"))

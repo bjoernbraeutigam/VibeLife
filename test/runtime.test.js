@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, '..');
 test('the pruned app passes the server and security tests', { timeout: 180000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibelife-pruned-'));
   try {
-    for (const f of ['server.js', 'package.json', 'public', 'gamemodes', 'node_modules']) {
+    for (const f of ['server.js', 'server', 'package.json', 'public', 'gamemodes', 'node_modules']) {
       fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
     }
     const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/prune-deps.mjs'), dir], { encoding: 'utf8' });
