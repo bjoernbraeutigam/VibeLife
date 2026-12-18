@@ -22,11 +22,16 @@ recent.record = (change) => {
   if (!change.delta) return;
   const list = store.state.recent;
   const now = recent.now();
-  const last = list[list.length - 1];
+  // Merge into the newest entry for the same player, even if other players' changes came after it
+  // (interleaved taps). Someone else's change to this player in between is newer, so it splits.
+  let i = list.length - 1;
+  while (i >= 0 && list[i].pid !== change.pid) i--;
+  const last = list[i];
   if (last && sameTarget(last, change) && now - last.at <= MERGE_MS) {
+    list.splice(i, 1);
     last.delta += change.delta;
     last.at = now;
-    if (!last.delta) list.pop(); // e.g. −1 then +1: nothing changed
+    if (last.delta) list.push(last); // moved to the end: the list stays in time order; 0 (−1 then +1) drops it
     return;
   }
   const e = { id: crypto.randomBytes(4).toString('hex'), pid: change.pid, kind: change.kind, delta: change.delta, by: change.by, at: now };

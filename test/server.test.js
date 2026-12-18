@@ -351,6 +351,35 @@ test('undo: reverts the player\'s own last change only', async () => {
   assert.equal(playerIn(st, a.id).poison, 0, 'clamped at 0, never below');
 });
 
+test('changes: interleaved taps of two players still merge per player', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  for (let i = 0; i < 3; i++) {
+    await call(a.socket, 'player:life', { delta: -1 });
+    await call(b.socket, 'player:life', { delta: -1 });
+  }
+  let st = await nextState(gm, (st) => playerIn(st, a.id).life === 37 && playerIn(st, b.id).life === 37);
+  assert.deepEqual(
+    st.recent.map(({ pid, delta, by }) => ({ pid, delta, by })),
+    [{ pid: a.id, delta: -3, by: a.id }, { pid: b.id, delta: -3, by: b.id }],
+    'one entry per player, in time order',
+  );
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => playerIn(st, a.id).life === 40);
+  assert.equal(playerIn(st, b.id).life, 37, 'the other player stays');
+  // The console changing the same player in between splits the taps: undo never skips it.
+  await call(a.socket, 'player:life', { delta: -1 });
+  await call(gm, 'admin:life', { id: a.id, delta: -1 });
+  await call(a.socket, 'player:life', { delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).life === 37);
+  assert.deepEqual(
+    st.recent.filter((e) => e.pid === a.id).map(({ delta, by }) => ({ delta, by })),
+    [{ delta: -1, by: a.id }, { delta: -1, by: 'gm' }, { delta: -1, by: a.id }],
+  );
+});
+
 test('undo: commander damage gives life back once', async () => {
   const gm = await admin(srv);
   await reset(gm);
