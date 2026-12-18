@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { MAX_PLAYERS, COLOR_IDS, AVATAR_IDS } = require('../config');
 const { store, findPlayer, cleanName, colorTaken, avatarTaken, syncSeats } = require('../state');
 const game = require('../game');
+const recent = require('../recent');
 const { sockets, redeemClaim } = require('../clients');
 const { broadcast } = require('../broadcast');
 
@@ -116,7 +117,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || store.state.phase !== 'running' || ![-5, -1, 1, 5].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.addLife(p, delta);
+    game.addLife(p, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -125,7 +126,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!p || store.state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1);
+    game.changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -136,7 +137,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changePoison(p, delta);
+    game.changePoison(p, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -145,7 +146,7 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-2, 2].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeTax(p, Number(data.slot) === 2 ? 2 : 1, delta);
+    game.changeTax(p, Number(data.slot) === 2 ? 2 : 1, delta, p.id);
     ack(cb, { ok: true });
     broadcast();
   });
@@ -154,7 +155,15 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const p = currentPlayer();
     const delta = Number(data && data.delta);
     if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
-    game.changeCounter(p, data.id, delta);
+    game.changeCounter(p, data.id, delta, p.id);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Reverts the player's own latest score change (recent.js: only within 10 s).
+  on('player:undo', (_d, cb) => {
+    const p = currentPlayer();
+    if (!running(p) || !recent.undo(p.id)) return ack(cb, { error: 'err.nothingToUndo' });
     ack(cb, { ok: true });
     broadcast();
   });

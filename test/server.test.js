@@ -270,6 +270,147 @@ test('markers: cleared on a new game and when the holder leaves', async () => {
   await nextState(gm, (st) => st.phase === 'lobby' && st.markers.monarch === null);
 });
 
+test('changes: taps merge within 3 seconds, the console is marked', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  let st = await nextState(gm, (st) => st.phase === 'running');
+  assert.deepEqual(st.recent, [], 'a new game starts without changes');
+  for (let i = 0; i < 5; i++) await call(a.socket, 'player:life', { delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).life === 35);
+  assert.equal(st.recent.length, 1, 'five taps are one entry');
+  assert.deepEqual(
+    (({ pid, kind, delta, by }) => ({ pid, kind, delta, by }))(st.recent[0]),
+    { pid: a.id, kind: 'life', delta: -5, by: a.id },
+  );
+  assert.ok(st.recent[0].id && st.recent[0].at, 'entries carry id and time');
+  await call(gm, 'admin:life', { id: a.id, delta: -3 });
+  st = await nextState(gm, (st) => st.recent.length === 2);
+  assert.deepEqual(
+    (({ pid, kind, delta, by }) => ({ pid, kind, delta, by }))(st.recent[1]),
+    { pid: a.id, kind: 'life', delta: -3, by: 'gm' },
+  );
+  // Every kind is recorded; a clamped no-op is not.
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  await call(a.socket, 'player:poison', { delta: 1 });
+  await call(a.socket, 'player:poison', { delta: -1 }); // back to 0: the entry sums to nothing
+  await call(a.socket, 'player:poison', { delta: -1 }); // already 0: nothing to record
+  await call(a.socket, 'player:tax', { delta: 2 });
+  await call(a.socket, 'player:counterAdd', { name: 'Energy' });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters.length === 1);
+  const ctrId = playerIn(st, a.id).counters[0].id;
+  await call(a.socket, 'player:counter', { id: ctrId, delta: 1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters[0].value === 1);
+  assert.deepEqual(
+    st.recent.slice(2).map(({ kind, delta, from, slot, ctrId: c }) => ({ kind, delta, from, slot, ctrId: c })),
+    [
+      { kind: 'cmd', delta: 1, from: b.id, slot: 1, ctrId: undefined },
+      { kind: 'tax', delta: 2, from: undefined, slot: 1, ctrId: undefined },
+      { kind: 'ctr', delta: 1, from: undefined, slot: undefined, ctrId },
+    ],
+  );
+  // The console setting a value is recorded as the difference.
+  await call(gm, 'admin:life', { id: b.id, value: 30 });
+  st = await nextState(gm, (st) => playerIn(st, b.id).life === 30);
+  assert.deepEqual((({ pid, delta, by }) => ({ pid, delta, by }))(st.recent.at(-1)), { pid: b.id, delta: -10, by: 'gm' });
+  // At most 20 entries, alternating actors so nothing merges.
+  for (let i = 0; i < 12; i++) {
+    await call(gm, 'admin:poison', { id: b.id, delta: 1 });
+    await call(b.socket, 'player:poison', { delta: 1 });
+  }
+  st = await nextState(gm, (st) => playerIn(st, b.id).poison === 24);
+  assert.equal(st.recent.length, 20);
+  await call(gm, 'admin:toLobby');
+  st = await nextState(gm, (st) => st.phase === 'lobby');
+  assert.deepEqual(st.recent, [], 'back to the lobby clears the changes');
+});
+
+test('undo: reverts the player\'s own last change only', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  assert.deepEqual(await call(a.socket, 'player:undo'), { error: 'err.nothingToUndo' });
+  for (let i = 0; i < 5; i++) await call(a.socket, 'player:life', { delta: -1 });
+  await call(gm, 'admin:life', { id: a.id, delta: -3 });
+  await call(b.socket, 'player:life', { delta: -1 });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).life === 32 && playerIn(st, b.id).life === 39);
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => playerIn(st, a.id).life === 37);
+  assert.equal(playerIn(st, b.id).life, 39, 'other players stay');
+  assert.deepEqual(st.recent.map((e) => e.by), ['gm', b.id], 'the undone entry is removed, the undo records nothing');
+  assert.deepEqual(await call(a.socket, 'player:undo'), { error: 'err.nothingToUndo' }, 'the console\'s change is not the player\'s');
+  // Only the player's own poison: someone else lowering it in between limits the undo to what is left.
+  await call(a.socket, 'player:poison', { delta: 1 });
+  await call(a.socket, 'player:poison', { delta: 1 });
+  await call(gm, 'admin:poison', { id: a.id, delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).poison === 1);
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => playerIn(st, a.id).poison === 0);
+  assert.equal(playerIn(st, a.id).poison, 0, 'clamped at 0, never below');
+});
+
+test('undo: commander damage gives life back once', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a, b] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  assert.equal(playerIn(st, a.id).life, 37);
+  assert.equal(st.recent.length, 1, 'the life change is part of the commander damage entry');
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
+  assert.equal(playerIn(st, a.id).life, 40);
+  assert.deepEqual(st.recent, []);
+
+  await call(gm, 'admin:settings', { cmdAffectsLife: false });
+  for (let i = 0; i < 3; i++) await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 3);
+  assert.equal(playerIn(st, a.id).life, 40);
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
+  assert.equal(playerIn(st, a.id).life, 40, 'switched off: life stays');
+
+  // Damage dealt while the rule was off does not give life back after it was switched on.
+  await call(a.socket, 'player:cmd', { fromId: b.id, delta: 1 });
+  await nextState(gm, (st) => playerIn(st, a.id).cmd[b.id] === 1);
+  await call(gm, 'admin:settings', { cmdAffectsLife: true });
+  await nextState(gm, (st) => st.settings.cmdAffectsLife);
+  assert.deepEqual(await call(a.socket, 'player:undo'), { ok: true });
+  st = await nextState(gm, (st) => !(b.id in playerIn(st, a.id).cmd));
+  assert.equal(playerIn(st, a.id).life, 40, 'life follows what the damage did');
+});
+
+test('undo: not after 10 seconds', () => {
+  // In this process, with its own empty state and a clock the test sets.
+  const os = require('os');
+  const path = require('path');
+  process.env.STATE_FILE = path.join(require('fs').mkdtempSync(path.join(os.tmpdir(), 'vibelife-recent-')), 'state.json');
+  const { store } = require('../server/state');
+  const game = require('../server/game');
+  const recent = require('../server/recent');
+  let now = 1_000_000;
+  recent.now = () => now;
+  store.state.phase = 'running';
+  store.state.players.push({ id: 'a', life: 40, cmd: {}, poison: 0, tax: [0, 0], counters: [] });
+  const a = store.state.players[0];
+  game.addLife(a, -1, 'a');
+  now += 3000;
+  game.addLife(a, -1, 'a');
+  assert.equal(store.state.recent.length, 1, 'still within 3 seconds of the last tap');
+  now += 3001;
+  game.addLife(a, -1, 'a');
+  assert.equal(store.state.recent.length, 2, 'a pause over 3 seconds starts a new entry');
+  now += 10000;
+  assert.equal(recent.undo('a'), true, 'exactly 10 seconds: still accepted');
+  assert.equal(a.life, 38);
+  now += 1;
+  assert.equal(recent.undo('a'), false, 'older than 10 seconds');
+  assert.equal(a.life, 38);
+});
+
 test('reconnect with the token; online flag follows the connection', async () => {
   const gm = await admin(srv);
   await reset(gm);
@@ -506,7 +647,7 @@ test('restart: the saved session can be continued', async () => {
   }
 });
 
-test('restart: a session saved before counters existed restores with empty counters', async () => {
+test('restart: a session saved before counters and recorded changes existed restores them empty', async () => {
   const s1 = await startServer();
   const gm = await admin(s1);
   const [a] = await joinPlayers(s1, 2);
@@ -516,6 +657,7 @@ test('restart: a session saved before counters existed restores with empty count
   const file = require('path').join(s1.dir, 'state.json');
   const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
   for (const p of saved.players) { delete p.poison; delete p.tax; delete p.counters; }
+  delete saved.recent;
   require('fs').writeFileSync(file, JSON.stringify(saved));
 
   const s2 = await startServer({ dir: s1.dir });
@@ -527,6 +669,7 @@ test('restart: a session saved before counters existed restores with empty count
     assert.equal(pa.poison, 0);
     assert.deepEqual(pa.tax, [0, 0]);
     assert.deepEqual(pa.counters, []);
+    assert.deepEqual(st.recent, []);
   } finally {
     await s2.stop();
   }

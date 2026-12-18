@@ -1,0 +1,58 @@
+// The last score changes (state.recent, newest last): shown on the dashboard, and the player's own
+// latest change can be undone from the phone. game.js records every change of life, commander damage,
+// poison, commander tax and own counters that an actor (a player id or 'gm') made.
+'use strict';
+
+const crypto = require('crypto');
+const { store } = require('./state');
+
+const MERGE_MS = 3000; // taps of the same kind on the same target by the same actor merge into one entry
+const KEEP = 20;
+const UNDO_MS = 10000;
+
+// The clock; tests replace it.
+const recent = { now: () => Date.now() };
+
+const sameTarget = (e, c) => e.pid === c.pid && e.kind === c.kind && e.from === c.from && e.slot === c.slot
+  && e.ctrId === c.ctrId && e.by === c.by && e.life === c.life;
+
+// change: { pid, kind: 'life'|'cmd'|'poison'|'tax'|'ctr', delta, from?, slot?, ctrId?, life?, by }
+// delta = what was actually applied; life (commander damage only) = whether it changed life too.
+recent.record = (change) => {
+  if (!change.delta) return;
+  const list = store.state.recent;
+  const now = recent.now();
+  const last = list[list.length - 1];
+  if (last && sameTarget(last, change) && now - last.at <= MERGE_MS) {
+    last.delta += change.delta;
+    last.at = now;
+    if (!last.delta) list.pop(); // e.g. −1 then +1: nothing changed
+    return;
+  }
+  const e = { id: crypto.randomBytes(4).toString('hex'), pid: change.pid, kind: change.kind, delta: change.delta, by: change.by, at: now };
+  for (const k of ['from', 'slot', 'ctrId', 'life']) if (change[k] !== undefined) e[k] = change[k];
+  list.push(e);
+  if (list.length > KEEP) list.splice(0, list.length - KEEP);
+};
+
+// Reverts the player's newest change to their own scores (not older than 10 s) and removes it.
+// The reversal goes through game.js without an actor, so it records nothing itself.
+recent.undo = (pid) => {
+  const list = store.state.recent;
+  const now = recent.now();
+  let i = list.length - 1;
+  while (i >= 0 && !(list[i].pid === pid && list[i].by === pid)) i--;
+  if (i < 0 || now - list[i].at > UNDO_MS) return false;
+  const [e] = list.splice(i, 1);
+  require('./game').revert(e); // required here: game.js requires this module
+  return true;
+};
+
+// Drops the changes that name a removed player.
+recent.forget = (pid) => {
+  store.state.recent = store.state.recent.filter((e) => e.pid !== pid && e.from !== pid && e.by !== pid);
+};
+
+recent.clear = () => { store.state.recent = []; };
+
+module.exports = recent;

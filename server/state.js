@@ -26,6 +26,8 @@ function freshState() {
     table: { shape: 'square', seats: [] },
     // Who holds the Monarch and Initiative markers (player id or null), at most one holder each.
     markers: { monarch: null, initiative: null },
+    // The last score changes, newest last (see recent.js).
+    recent: [],
     turn: freshTurn(),
   };
 }
@@ -57,6 +59,7 @@ function loadState() {
     delete settings.seatsPerDevice; // old setting: players now add seats on their phone themselves
     const st = { ...base, ...s, settings };
     st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
+    if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     for (const p of st.players) {
