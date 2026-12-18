@@ -21,11 +21,27 @@ const VL = {
   esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   },
+  POISON_OUT: 10,
+  POISON_OUT_TEAM: 15,
+  // Two-Headed Giant team (shared life): the team mates of p, p included; otherwise null.
+  teamOf(p, state) {
+    return state && state.settings && state.settings.sharedLife && p.team ? state.players.filter((q) => q.team === p.team) : null;
+  },
+  // Poison counted against p: the team's total in Two-Headed Giant, else p's own.
+  poisonOf(p, state) {
+    const team = VL.teamOf(p, state);
+    return team ? team.reduce((s, q) => s + (q.poison || 0), 0) : p.poison || 0;
+  },
+  poisonLethal(p, state) {
+    return VL.poisonOf(p, state) >= (VL.teamOf(p, state) ? VL.POISON_OUT_TEAM : VL.POISON_OUT);
+  },
   isDead(p, state) {
     const out = (q) => q.life <= 0 || Object.values(q.cmd).some((v) => v >= 21);
-    // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses.
-    if (state && state.settings && state.settings.sharedLife && p.team) return state.players.some((q) => q.team === p.team && out(q));
-    return out(p);
+    // Two-Headed Giant: when one player loses (e.g. 21 commander damage), the whole team loses;
+    // poison counts for the team (15).
+    const team = VL.teamOf(p, state);
+    if (team) return team.some(out) || VL.poisonLethal(p, state);
+    return out(p) || VL.poisonLethal(p, state);
   },
   // Commander damage that p received from the opponent's commander n (1 or 2).
   cmdValue(p, fromId, n = 1) {
@@ -238,6 +254,23 @@ const VL = {
       };
       return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
     }).join('');
+  },
+  // Rows for poison, commander tax (one per own commander) and the player's own counters.
+  // Buttons: class cbtn, data-k = poison | tax | ctr, data-d = step; remove: class ctr-del.
+  countersHtml(state, p, btn = '') {
+    const t = I18N.t;
+    const b = (k, d, extra = '') => `<button type="button" class="cbtn" ${btn} data-k="${k}"${extra} data-d="${d}">${d < 0 ? '−' : '+'}</button>`;
+    const row = (label, k, step, value, extra = '', cls = '') =>
+      `<div class="ctr-row ${cls}"><span class="ctr-name">${label}</span>${b(k, -step, extra)}<span class="cmd-val">${value}</span>${b(k, step, extra)}</div>`;
+    const tax = p.tax || [0, 0];
+    const rows = [row(VL.esc(t('ctr.poison')), 'poison', 1, p.poison || 0, '', VL.poisonLethal(p, state) ? 'lethal' : '')];
+    if (p.partner) for (const n of [1, 2]) rows.push(row(VL.esc(t('ctr.taxN', { n })), 'tax', 2, tax[n - 1], ` data-slot="${n}"`));
+    else rows.push(row(VL.esc(t('ctr.tax')), 'tax', 2, tax[0], ' data-slot="1"'));
+    for (const c of p.counters || []) {
+      const label = `${VL.esc(c.name)}<button type="button" class="ctr-del" ${btn} data-id="${VL.esc(c.id)}" aria-label="${VL.esc(t('ctr.removeQ', { name: c.name }))}">×</button>`;
+      rows.push(row(label, 'ctr', 1, c.value, ` data-id="${VL.esc(c.id)}"`));
+    }
+    return rows.join('');
   },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
