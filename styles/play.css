@@ -169,8 +169,6 @@
   }
   .awake-opt { @apply flex items-center justify-center gap-2.5 py-2 text-[0.95rem] text-mist-300 cursor-pointer select-none; }
   .cmd-hint { @apply mt-2.5 mb-0 text-[0.95rem] leading-snug text-mist-400; }
-  /* leaving is a quiet link; it still asks first */
-  .leave-link { @apply self-center text-[0.95rem] text-mist-500 decoration-blood-500; }
 
   /* seating confirmation */
   .confirm-box { @apply fixed inset-0 z-20 flex items-center justify-center p-4; background: rgb(3 4 7 / 0.8); backdrop-filter: blur(3px); }
