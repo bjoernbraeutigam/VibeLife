@@ -109,7 +109,9 @@
   .mk-row { @apply flex gap-2; }
   .mk-chip { @apply flex-1 rounded-full border border-gold-700/70 px-3 py-2 font-heading text-[0.9rem] text-gold-300 select-none; background: rgb(5 6 10 / 0.55); }
   .mk-chip.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.8); }
-  .undo-wrap { @apply my-2 flex items-center gap-3; }
+  .undo-wrap { @apply my-2 flex min-h-[3.4rem] items-center gap-3; }
+  /* hidden but keeps its space: nothing moves when it appears; not clickable or focusable */
+  .undo-btn.off { visibility: hidden; }
   .undo-btn { @apply rounded-full border border-gold-300 px-5 py-3 font-heading text-[1.1rem] font-bold text-gold-50 select-none; background: rgb(51 37 13 / 0.85); }
   .undo-btn:active { filter: brightness(1.25); }
   .undo-err { @apply text-[0.9rem] text-blood-300; }
@@ -292,9 +294,8 @@ body.one-seat .pwa-hint { display: none !important; }
   .s-life { grid-template-columns: 1fr 1fr; grid-template-rows: 1.4fr 1fr 1fr; grid-template-areas: "life life" "m1 p1" "m5 p5"; }
   .s-life .g-life { font-size: min(22cqh, 34cqw); }
 }
-.s-undo { @apply flex items-center justify-center gap-2; }
+.s-undo { @apply flex min-h-9 items-center justify-center gap-2; }
 .s-undo .undo-btn { @apply px-4 py-1.5 text-[0.95rem]; }
-.s-undo:not(:has(.undo-btn:not(.hidden), .undo-err:not(:empty))) { @apply hidden; }
 .s-status { @apply py-1 text-[0.95rem]; }
 .s-status.g-win.me { @apply text-[1.05rem]; }
 .s-cmd { @apply plate w-full truncate px-3 py-2 text-left font-heading text-[clamp(0.72rem,4.2cqw,0.85rem)] font-bold uppercase tracking-[0.05em] text-gold-300; }

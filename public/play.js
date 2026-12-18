@@ -434,7 +434,7 @@
   function syncUndo() {
     const p = state && me();
     const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, undone) : null;
-    $('undoBtn').classList.toggle('hidden', !e);
+    $('undoBtn').classList.toggle('off', !e);
   }
   $('undoBtn').onclick = () => {
     const e = VL.undoEntry(state, me().id, Date.now() + clockOffset, undone);

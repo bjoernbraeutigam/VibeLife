@@ -164,7 +164,7 @@
         <button type="button" class="lbtn plus" data-act="life" data-d="1">+1</button>
         <button type="button" class="lbtn plus" data-act="life" data-d="5">+5</button>
       </div>
-      <div class="s-undo"><button type="button" class="undo-btn hidden" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
+      <div class="s-undo"><button type="button" class="undo-btn off" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
       <div class="s-status" data-f="status"></div>
       <button type="button" class="s-cmd" data-act="cmd" data-f="cmd"></button>`,
   };
@@ -244,7 +244,7 @@
     const btn = s.body.querySelector('[data-f="undo"]');
     if (!btn) return;
     const e = p && state.phase === 'running' ? VL.undoEntry(state, p.id, Date.now() + clockOffset, s.undone || 0) : null;
-    btn.classList.toggle('hidden', !e);
+    btn.classList.toggle('off', !e);
   }
 
   function renderTurn(s, p, win, el) {

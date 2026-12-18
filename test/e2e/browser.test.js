@@ -272,10 +272,13 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   }, [name, text]);
 
   assert.equal(await anna.isVisible('#undoBtn'), false, 'nothing to undo yet');
+  const boxes = () => anna.evaluate(() => ['.lbtn[data-d="-1"]', '.lbtn[data-d="5"]', '#gMk'].map((q) => JSON.stringify(document.querySelector(q).getBoundingClientRect())));
+  const before = await boxes();
   for (let i = 0; i < 3; i++) await anna.click('.lbtn[data-d="-1"]');
   await badgeIs('Anna', '\u22123'); // three taps merge into one change
   assert.equal(await badge('Ben'), null);
-  await anna.waitForSelector('#undoBtn:not(.hidden)');
+  await anna.waitForSelector('#undoBtn:not(.off)');
+  assert.deepEqual(await boxes(), before, 'life buttons and markers do not move when the undo button appears');
   assert.equal(await ben.isVisible('#undoBtn'), false, 'only the player who changed it can undo');
   // The badge goes away on its own after 4 s.
   await badgeIs('Anna', null);
@@ -286,6 +289,8 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   await anna.click('#undoBtn');
   await anna.waitForSelector('#gLife:text("37")');
   await anna.waitForSelector('#undoBtn', { state: 'hidden' });
+  assert.deepEqual(await boxes(), before, 'nor when it disappears');
+  assert.equal(await anna.$eval('#undoBtn', (b) => getComputedStyle(b).visibility), 'hidden', 'hidden means not clickable or focusable');
   await badgeIs('Anna', null);
 
   // The console's change carries the GM mark and cannot be undone by the player.
@@ -313,12 +318,16 @@ test('changes: every seat of a shared phone has its own undo', { skip }, () => r
   await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
   const vis = (n) => p.isVisible(`.seat:nth-child(${n}) [data-act="undo"]`);
   assert.equal(await vis(1), false);
+  const seatBox = () => p.evaluate(() => ['.lbtn[data-d="-5"]', '.lbtn[data-d="1"]', '.s-life', '.s-cmd'].map((q) => JSON.stringify(document.querySelector('.seat:nth-child(2) ' + q).getBoundingClientRect())));
+  const sBefore = await seatBox();
   await p.click('.seat:nth-child(2) .lbtn[data-d="-5"]');
-  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]:not(.hidden)');
+  await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]:not(.off)');
+  assert.deepEqual(await seatBox(), sBefore, 'the life buttons do not move when the undo button appears');
   assert.equal(await vis(1), false, 'the other seat has nothing to undo');
   await p.click('.seat:nth-child(2) [data-act="undo"]');
   await p.waitForSelector('.seat:nth-child(2) .g-life:text("40")');
   await p.waitForSelector('.seat:nth-child(2) [data-act="undo"]', { state: 'hidden' });
+  assert.deepEqual(await seatBox(), sBefore, 'nor when it disappears');
 }));
 
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
