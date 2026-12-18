@@ -106,6 +106,10 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     game.setMarker(kind, id);
   });
 
+  adminOn('admin:roll', ({ kind }) => {
+    if (!game.roll(kind, 'gm')) return 'err.notPossible';
+  });
+
   adminOn('admin:resetAll', () => {
     logEvent('new session started (reset)');
     store.state = newSession(store.state);

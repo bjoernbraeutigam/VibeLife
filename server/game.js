@@ -217,6 +217,20 @@ function drawStartPlayer() {
   return players[crypto.randomInt(players.length)].id;
 }
 
+const ROLL_KINDS = { d6: () => crypto.randomInt(1, 7), d20: () => crypto.randomInt(1, 21), coin: () => (crypto.randomInt(2) ? 'heads' : 'tails') };
+
+// Rolls a die or flips the coin for a player id or 'gm' and stores it as state.roll.
+// Returns null for an unknown kind. The id grows with every roll, also across restarts.
+function roll(kind, by) {
+  if (typeof kind !== 'string' || !Object.hasOwn(ROLL_KINDS, kind)) return null;
+  const at = roll.now();
+  const prev = store.state.roll;
+  const id = Math.max(prev ? prev.id + 1 : 0, at);
+  store.state.roll = { id, kind, result: ROLL_KINDS[kind](), by, at };
+  return store.state.roll;
+}
+roll.now = () => Date.now(); // the clock; tests replace it
+
 const MARKERS = ['monarch', 'initiative'];
 
 // Gives a marker to a player, or to nobody (pid null).
@@ -269,5 +283,5 @@ module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
   changePoison, changeTax, addCounter, changeCounter, removeCounter, revert,
-  drawStartPlayer, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
+  drawStartPlayer, roll, startGame, removePlayer, MARKERS, setMarker, clearMarkers,
 };

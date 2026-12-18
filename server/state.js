@@ -28,6 +28,8 @@ function freshState() {
     markers: { monarch: null, initiative: null },
     // The last score changes, newest last (see recent.js).
     recent: [],
+    // The latest dice or coin roll { id, kind, result, by, at } or null (see game.roll).
+    roll: null,
     turn: freshTurn(),
   };
 }
@@ -60,6 +62,7 @@ function loadState() {
     const st = { ...base, ...s, settings };
     st.markers = { ...base.markers, ...(s.markers || {}) }; // sessions saved before the markers existed
     if (!Array.isArray(st.recent)) st.recent = []; // sessions saved before changes were recorded
+    if (!st.roll || typeof st.roll !== 'object') st.roll = null; // sessions saved before rolls existed
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
     for (const p of st.players) {

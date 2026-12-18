@@ -42,6 +42,7 @@ function publicState() {
     turn: state.turn,
     markers: state.markers,
     recent: state.recent,
+    roll: state.roll,
     serverNow: Date.now(),
     displays: displayCount(),
     restore: pendingRestore && {

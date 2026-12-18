@@ -9,6 +9,9 @@ const recent = require('../recent');
 const { sockets, redeemClaim } = require('../clients');
 const { broadcast } = require('../broadcast');
 
+const ROLL_GAP_MS = 2000;
+const lastRoll = new Map(); // player id -> time of the last roll (memory only)
+
 module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
   on('display:hello', () => {
     socket.data.isDisplay = true;
@@ -164,6 +167,18 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
   on('player:undo', (_d, cb) => {
     const p = currentPlayer();
     if (!running(p) || !recent.undo(p.id)) return ack(cb, { error: 'err.nothingToUndo' });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Dice and coin: works in the lobby and in the game, one roll per player per 2 s.
+  on('player:roll', (data, cb) => {
+    const p = currentPlayer();
+    if (!p) return ack(cb, { error: 'err.notJoined' });
+    const now = game.roll.now();
+    if (now - (lastRoll.get(p.id) || -Infinity) < ROLL_GAP_MS) return ack(cb, { error: 'err.tooFast' });
+    if (!game.roll(data && data.kind, p.id)) return ack(cb, { error: 'err.notPossible' });
+    lastRoll.set(p.id, now);
     ack(cb, { ok: true });
     broadcast();
   });

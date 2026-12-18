@@ -675,6 +675,69 @@ test('restart: a session saved before counters and recorded changes existed rest
   }
 });
 
+test('restore: a session saved before markers, changes and rolls loads with defaults', async () => {
+  const s1 = await startServer();
+  const gm = await admin(s1);
+  await joinPlayers(s1, 2);
+  await call(gm, 'admin:start');
+  await nextState(gm, (st) => st.phase === 'running');
+  await s1.stop();
+  const file = require('path').join(s1.dir, 'state.json');
+  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  delete saved.markers; delete saved.recent; delete saved.roll;
+  require('fs').writeFileSync(file, JSON.stringify(saved));
+
+  const s2 = await startServer({ dir: s1.dir });
+  try {
+    const gm2 = await admin(s2);
+    await call(gm2, 'admin:restore', { restore: true });
+    const st = await nextState(gm2, (st) => !st.restore && st.players.length === 2);
+    assert.deepEqual(st.markers, { monarch: null, initiative: null });
+    assert.deepEqual(st.recent, []);
+    assert.equal(st.roll, null);
+  } finally {
+    await s2.stop();
+  }
+});
+
+test('dice: d6, d20 and coin results in range, unknown kind refused, one roll per 2 seconds', async () => {
+  const s = await startServer();
+  try {
+    const gm = await admin(s);
+    const [a, b, c] = await joinPlayers(s, 3);
+    assert.equal((await nextState(gm, () => true)).roll, null);
+    const seen = new Set();
+    let lastId = 0;
+    for (let i = 0; i < 100; i++) {
+      assert.deepEqual(await call(gm, 'admin:roll', { kind: 'd20' }), { ok: true });
+      const st = await nextState(gm, (st) => st.roll && st.roll.id > lastId);
+      assert.equal(st.roll.kind, 'd20');
+      assert.equal(st.roll.by, 'gm');
+      assert.ok(Number.isInteger(st.roll.result) && st.roll.result >= 1 && st.roll.result <= 20);
+      seen.add(st.roll.result);
+      lastId = st.roll.id;
+    }
+    assert.ok(seen.size > 1, 'more than one distinct value');
+    assert.deepEqual(await call(gm, 'admin:roll', { kind: 'd8' }), { error: 'err.notPossible' });
+
+    // Players roll in the lobby; a second roll within 2 s is refused, another player is not affected.
+    assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'd6' }), { ok: true });
+    let st = await nextState(gm, (st) => st.roll && st.roll.by === a.id);
+    assert.equal(st.roll.kind, 'd6');
+    assert.ok(st.roll.result >= 1 && st.roll.result <= 6);
+    assert.ok(st.roll.id > lastId);
+    assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'coin' }), { error: 'err.tooFast' });
+    assert.deepEqual(await call(b.socket, 'player:roll', { kind: 'coin' }), { ok: true });
+    st = await nextState(gm, (st) => st.roll && st.roll.by === b.id);
+    assert.ok(['heads', 'tails'].includes(st.roll.result));
+    assert.deepEqual(await call(c.socket, 'player:roll', { kind: 'nope' }), { error: 'err.notPossible' });
+    await new Promise((r) => setTimeout(r, 2100));
+    assert.deepEqual(await call(a.socket, 'player:roll', { kind: 'coin' }), { ok: true });
+  } finally {
+    await s.stop();
+  }
+});
+
 test('update: a session saved by another version is not restored, settings are kept', async () => {
   const s1 = await startServer();
   const gm = await admin(s1);
