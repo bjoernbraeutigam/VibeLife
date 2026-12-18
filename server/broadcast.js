@@ -56,6 +56,9 @@ function publicState() {
       partner: !!p.partner,
       life: p.life,
       cmd: p.cmd,
+      poison: p.poison,
+      tax: p.tax,
+      counters: p.counters,
       connected: connectedCount(p.id) > 0,
     })),
   };

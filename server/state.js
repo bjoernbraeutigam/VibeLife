@@ -56,7 +56,13 @@ function loadState() {
     const st = { ...base, ...s, settings };
     syncSeats(st);
     for (const p of st.players) if (!AVATAR_IDS.has(p.avatar)) p.avatar = freeAvatar(st);
-    for (const p of st.players) p.partner = !!p.partner;
+    for (const p of st.players) {
+      p.partner = !!p.partner;
+      // sessions saved before poison, commander tax and own counters existed
+      if (!Number.isInteger(p.poison)) p.poison = 0;
+      if (!Array.isArray(p.tax) || p.tax.length !== 2) p.tax = [0, 0];
+      if (!Array.isArray(p.counters)) p.counters = [];
+    }
     return { state: st, savedAt: fs.statSync(STATE_FILE).mtimeMs };
   } catch {
     return null;
