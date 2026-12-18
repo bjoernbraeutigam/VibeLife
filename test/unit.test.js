@@ -79,6 +79,16 @@ test('changeLabel: life, commander damage with name, poison, tax, counter, GM ma
   assert.equal(VL.changeLabel(st, e({ kind: 'life', delta: -2, by: 'gm' })), '\u22122 \u00b7 ' + I18N.t('chg.gm'));
 });
 
+test('changeParts: lead, name and GM mark apart, names escaped', () => {
+  global.I18N = I18N;
+  const st = { settings: {}, players: [player('a', 40), { ...player('b', 40), name: 'B<en' }] };
+  const e = (o) => ({ id: 'x', pid: 'a', by: 'a', at: 0, ...o });
+  const gm = ' \u00b7 ' + I18N.t('chg.gm');
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'life', delta: -5 })), { lead: '\u22125', name: '', gm: '' });
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'cmd', delta: 3, from: 'b', slot: 2, by: 'gm' })), { lead: '+3 \u2694', name: 'B&lt;en\u00b2', gm });
+  assert.deepEqual(VL.changeParts(st, e({ kind: 'poison', delta: 1 })), { lead: '+1 \u2620', name: '', gm: '' });
+});
+
 test('rollText: dice and coin each have their own wording, in both languages', () => {
   global.I18N = I18N;
   const st = { players: [{ id: 'a', name: 'A<na' }] };

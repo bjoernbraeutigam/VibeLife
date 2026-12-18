@@ -328,6 +328,48 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   assert.equal(await anna.isVisible('#undoBtn'), false);
 }));
 
+test('dashboard with 8 players: names stay, pills fit, markers go icon-only, the GM mark shows', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1280, height: 720 } });
+  const players = await joinPlayers(srv, 8);
+  const gm = await admin(srv);
+  await call(gm, 'admin:start', {});
+  await dash.goto(srv.url + '/dash');
+  const startBadge = '.tile:has(.badge:not(.tile-mk):not(.turn)) ';
+  await dash.waitForSelector(startBadge + '.tile-name', { timeout: 15000 });
+  const sid = await dash.$eval(startBadge.trim(), (t) => t.dataset.id);
+  await call(gm, 'admin:marker', { kind: 'monarch', id: sid });
+  await call(gm, 'admin:marker', { kind: 'initiative', id: sid });
+  await call(gm, 'admin:life', { id: sid, delta: -2 });
+  const other = players.find((p) => p.id !== sid).id;
+  await call(gm, 'admin:cmd', { id: other, fromId: sid, delta: 1, slot: 1 });
+  await dash.waitForFunction(() => document.querySelectorAll('.tile-chg').length === 2 && document.querySelector('.tile-mk'));
+  await dash.waitForTimeout(800); // the hit animation scales the life number for 0.6 s
+  const r = await dash.evaluate((id) => {
+    const rect = (el) => el.getBoundingClientRect();
+    const text = (el) => { const g = document.createRange(); g.selectNodeContents(el); return rect(g); };
+    const hit = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+    const out = { problems: [] };
+    for (const tile of document.querySelectorAll('.tile')) {
+      const tb = rect(tile);
+      const inside = (el) => rect(el).left >= tb.left && rect(el).right <= tb.right && rect(el).bottom <= tb.bottom;
+      const nm = tile.querySelector('.tile-name');
+      if (rect(nm).width < 30) out.problems.push('name too narrow');
+      for (const el of tile.querySelectorAll('.tile-head .badge, .tile-chg')) if (!inside(el)) out.problems.push('outside: ' + el.textContent.trim());
+      const c = tile.querySelector('.tile-chg');
+      if (c && hit(rect(c), text(tile.querySelector('.life')))) out.problems.push('badge on the life number');
+      if (c && !/\u00b7 GM/.test(c.textContent)) out.problems.push('GM mark missing: ' + c.textContent);
+      const g = c && c.querySelector('.chg-gm');
+      if (g && (rect(g).right > rect(c).right || rect(g).bottom > rect(c).bottom)) out.problems.push('GM mark clipped: ' + c.textContent);
+    }
+    const tile = document.querySelector(`.tile[data-id="${id}"]`);
+    out.mk = [...tile.querySelectorAll('.tile-mk')].map((m) => ({ label: m.getAttribute('aria-label'), shown: rect(m.querySelector('.mk-l')).width > 2 }));
+    return out;
+  }, sid);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.mk.length, 2, 'both markers on the starting player');
+  assert.ok(r.mk.every((m) => m.label && !m.shown), 'icon-only in a narrow tile, the label stays accessible');
+}));
+
 test('changes: every seat of a shared phone has its own undo', { skip }, () => run(async () => {
   const gm = await console_();
   const p = await phone('shared');

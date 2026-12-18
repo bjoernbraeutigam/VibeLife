@@ -92,6 +92,7 @@
   .tile {
     @apply relative flex flex-col overflow-hidden text-mist-50 frame;
     container-type: size;
+    --life-fs: min(44cqh, 38cqw); /* the life number; the change badge makes room for it (resolved in the children, where cqh/cqw are the tile's) */
     border-width: clamp(16px, 2.6vmin, 36px);
     border-image-width: clamp(16px, 2.6vmin, 36px);
     padding: 0 0.4vmin;
@@ -124,7 +125,7 @@
   .life {
     @apply flex flex-1 items-center justify-center font-heading font-bold leading-none tabular-nums text-mist-50;
     font-size: var(--fs, 18vmin);
-    font-size: min(44cqh, 38cqw);
+    font-size: var(--life-fs);
     text-shadow:
       0 0.02em 0 var(--color-gold-700),
       0 0.05em 0.08em rgb(0 0 0 / 0.9),
@@ -143,15 +144,18 @@
   .cmd.poison { @apply border-verdant-600; }
   .cmd.poison .cmd-name { @apply text-verdant-300; }
   /* a status pill like .badge, but larger: it must be seen from across the room */
-  .tile-mk { @apply shrink-0; font-size: clamp(0.85rem, 5.2cqmin, 1.8rem); }
-  /* narrow tile: the marker shows its icon only (the label stays as title and aria-label) */
-  @container (max-width: 36rem) { .tile-mk .mk-l { display: none; } .tile-mk { padding-inline: 0.45em; } }
+  .tile-mk { @apply inline-flex shrink-0 items-center gap-[0.3em]; font-size: clamp(0.85rem, 5.2cqmin, 1.8rem); }
+  /* narrow tile: the marker shows its icon only; the label stays for screen readers (visually hidden, plus title and aria-label) */
+  @container (max-width: 36rem) { .tile-mk .mk-l { @apply absolute size-px overflow-hidden whitespace-nowrap; clip-path: inset(50%); } .tile-mk { padding-inline: 0.45em; } }
   .mini.mk.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.6); }
   /* beside the life number (right edge, vertically centred), never on top of it; absolute, so nothing shifts */
   .tile-chg { @apply absolute right-0 z-10 whitespace-nowrap rounded-full border border-gold-300 px-[0.7em] py-[0.15em] font-heading font-bold tabular-nums text-gold-50; top: 50%; transform: translateY(-50%); font-size: clamp(1rem, 6cqmin, 2.2rem); background: rgb(5 6 10 / 0.8);
     /* only the room right of the digits (--ld = their count, set per tile); a long label is cut with an ellipsis */
-    max-width: max(3em, calc(50cqw - var(--ld, 2) * 0.33 * min(44cqh, 38cqw) - 0.6vmin)); display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; line-height: 1.25; max-height: calc(1.25em + 0.3em + 2px); }
+    max-width: max(3em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; line-height: 1.25; max-height: calc(1.25em + 0.3em + 2px); }
   /* the name is cut to at least ~3 letters; if even that does not fit it wraps into the hidden second row, leaving "+1 ⚔" */
+  /* made by the console: lead, name and the GM mark stack in one column, so the mark is never cut off */
+  .tile-chg.by-gm { @apply flex-col flex-nowrap items-stretch rounded-2xl text-center; max-height: none; max-width: max(4.4em, calc(50cqw - var(--ld, 2) * 0.33 * var(--life-fs) - 0.6vmin)); }
+  .tile-chg .chg-gm { @apply whitespace-pre; flex: none; }
   .tile-chg .chg-n { @apply overflow-hidden text-ellipsis whitespace-pre; min-width: 3.4em; flex: 0 1 auto; }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }

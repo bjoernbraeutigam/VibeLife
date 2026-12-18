@@ -230,7 +230,7 @@
       // One pill per marker the player holds (Monarch, Initiative), styled like the Starting player pill.
       const markerPills = (pid) => {
         const m = state.markers || {};
-        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}" aria-label="${t('mk.' + kind)}">${icon}<span class="mk-l"> ${t('mk.' + kind)}</span></span>` : '';
+        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}" aria-label="${t('mk.' + kind)}">${icon}<span class="mk-l">${t('mk.' + kind)}</span></span>` : '';
         return pill('monarch', '👑') + pill('initiative', '🏰');
       };
       // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
@@ -238,7 +238,7 @@
         const e = VL.badgeEntry(state, pid, Date.now() + clockOffset);
         if (!e) return '';
         const { lead, name, gm } = VL.changeParts(state, e);
-        return `<span class="tile-chg" data-at="${e.at}" title="${VL.changeLabel(state, e)}">${lead}${name ? `<span class="chg-n"> ${name}</span>` : ''}${gm}</span>`;
+        return `<span class="tile-chg${gm ? ' by-gm' : ''}" data-at="${e.at}" title="${VL.changeLabel(state, e)}">${lead}${name ? `<span class="chg-n"> ${name}</span>` : ''}${gm ? `<span class="chg-gm">${gm}</span>` : ''}</span>`;
       };
       const tax = p.tax || [0, 0];
       const taxText = p.partner ? (tax[0] || tax[1] ? `${tax[0]} · ${tax[1]}` : '') : tax[0] ? String(tax[0]) : '';
