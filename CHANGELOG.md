@@ -2,6 +2,10 @@
 
 Release notes are taken from the section of the version being released.
 
+## Unreleased
+
+- Counters on the phone: poison (10 is out, 15 for a Two-Headed Giant team), commander tax per commander, and up to 3 own counters with a name. The dashboard shows them, the console can correct them.
+
 ## 0.3.4
 
 - Joining: without a name of your own, the name follows the picked avatar. The suggested avatar is the first in the list and no longer shown a second time next to the name. The avatars come before the colours.

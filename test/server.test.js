@@ -135,6 +135,91 @@ test('two commanders: second slot only with partner, switching off returns its d
   assert.equal(playerIn(st, a.id).life, 39);
 });
 
+test('poison: ±1 while running, 0–99, in the public state', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  assert.deepEqual(await call(a.socket, 'player:poison', { delta: 1 }), { error: 'err.notPossible' }, 'not in the lobby');
+  await call(gm, 'admin:start');
+  for (let i = 0; i < 3; i++) await call(a.socket, 'player:poison', { delta: 1 });
+  assert.deepEqual(await call(a.socket, 'player:poison', { delta: 5 }), { error: 'err.notPossible' });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).poison === 3);
+  assert.equal(playerIn(st, a.id).life, 40);
+  for (let i = 0; i < 4; i++) await call(a.socket, 'player:poison', { delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).poison === 0);
+  assert.equal(playerIn(st, a.id).poison, 0, 'not below 0');
+});
+
+test('commander tax: ±2, second slot only with two commanders, no effect on life', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  await call(gm, 'admin:start');
+  await call(a.socket, 'player:tax', { slot: 1, delta: 2 });
+  await call(a.socket, 'player:tax', { slot: 1, delta: 2 });
+  assert.deepEqual(await call(a.socket, 'player:tax', { slot: 1, delta: 1 }), { error: 'err.notPossible' });
+  await call(a.socket, 'player:tax', { slot: 2, delta: 2 }); // one commander: ignored
+  let st = await nextState(gm, (st) => playerIn(st, a.id).tax[0] === 4);
+  assert.deepEqual(playerIn(st, a.id).tax, [4, 0]);
+  assert.equal(playerIn(st, a.id).life, 40);
+  await call(a.socket, 'player:partner', { on: true });
+  await call(a.socket, 'player:tax', { slot: 2, delta: 2 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).tax[1] === 2);
+  await call(a.socket, 'player:partner', { on: false });
+  st = await nextState(gm, (st) => !playerIn(st, a.id).partner);
+  assert.deepEqual(playerIn(st, a.id).tax, [4, 0], 'one commander again: the second tax is dropped');
+});
+
+test('custom counters: up to three, names checked, values 0–999, kept on a new game', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: 'Energy' }), { ok: true }, 'also in the lobby');
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: '   ' }), { error: 'err.counterName' });
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: 'x'.repeat(17) }), { error: 'err.counterName' });
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: 42 }), { error: 'err.counterName' });
+  await call(a.socket, 'player:counterAdd', { name: '  Experience ' });
+  await call(a.socket, 'player:counterAdd', { name: 'Rad' });
+  assert.deepEqual(await call(a.socket, 'player:counterAdd', { name: 'Fourth' }), { error: 'err.counterMax' });
+  let st = await nextState(gm, (st) => playerIn(st, a.id).counters.length === 3);
+  const [energy, exp] = playerIn(st, a.id).counters;
+  assert.equal(exp.name, 'Experience');
+  assert.equal(energy.value, 0);
+  assert.deepEqual(await call(a.socket, 'player:counter', { id: energy.id, delta: 1 }), { error: 'err.notPossible' }, 'values only in the game');
+  await call(gm, 'admin:start');
+  await call(a.socket, 'player:counter', { id: energy.id, delta: 1 });
+  await call(a.socket, 'player:counter', { id: energy.id, delta: 1 });
+  await call(a.socket, 'player:counter', { id: exp.id, delta: -1 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters[0].value === 2);
+  assert.equal(playerIn(st, a.id).counters[1].value, 0, 'not below 0');
+  await call(a.socket, 'player:poison', { delta: 1 });
+  await call(a.socket, 'player:tax', { slot: 1, delta: 2 });
+  await call(a.socket, 'player:counterRemove', { id: exp.id });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters.length === 2 && playerIn(st, a.id).poison === 1);
+  await call(gm, 'admin:restart');
+  st = await nextState(gm, (st) => playerIn(st, a.id).poison === 0);
+  const pa = playerIn(st, a.id);
+  assert.deepEqual(pa.tax, [0, 0]);
+  assert.deepEqual(pa.counters.map((c) => [c.name, c.value]), [['Energy', 0], ['Rad', 0]], 'names kept, values reset');
+});
+
+test('game master corrects poison, tax and counters', async () => {
+  const gm = await admin(srv);
+  await reset(gm);
+  const [a] = await joinPlayers(srv, 2);
+  await call(a.socket, 'player:counterAdd', { name: 'Energy' });
+  await call(gm, 'admin:start');
+  let st = await nextState(gm, (st) => st.phase === 'running');
+  const cid = playerIn(st, a.id).counters[0].id;
+  assert.deepEqual(await call(gm, 'admin:poison', { id: a.id, delta: 10 }), { ok: true });
+  await call(gm, 'admin:tax', { id: a.id, slot: 1, delta: 6 });
+  await call(gm, 'admin:counter', { id: a.id, counterId: cid, delta: 4 });
+  st = await nextState(gm, (st) => playerIn(st, a.id).counters[0].value === 4);
+  assert.equal(playerIn(st, a.id).poison, 10);
+  assert.deepEqual(playerIn(st, a.id).tax, [6, 0]);
+  assert.ok(VL.isDead(playerIn(st, a.id), st), '10 poison eliminates');
+});
+
 test('reconnect with the token; online flag follows the connection', async () => {
   const gm = await admin(srv);
   await reset(gm);
@@ -366,6 +451,32 @@ test('restart: the saved session can be continued', async () => {
     assert.equal(st.phase, 'running');
     assert.equal(playerIn(st, a.id).life, 35);
     assert.deepEqual(await call(phone, 'player:hello', { token: a.token }), { ok: true, id: a.id });
+  } finally {
+    await s2.stop();
+  }
+});
+
+test('restart: a session saved before counters existed restores with empty counters', async () => {
+  const s1 = await startServer();
+  const gm = await admin(s1);
+  const [a] = await joinPlayers(s1, 2);
+  await call(gm, 'admin:start');
+  await nextState(gm, (st) => st.phase === 'running');
+  await s1.stop();
+  const file = require('path').join(s1.dir, 'state.json');
+  const saved = JSON.parse(require('fs').readFileSync(file, 'utf8'));
+  for (const p of saved.players) { delete p.poison; delete p.tax; delete p.counters; }
+  require('fs').writeFileSync(file, JSON.stringify(saved));
+
+  const s2 = await startServer({ dir: s1.dir });
+  try {
+    const gm2 = await admin(s2);
+    await call(gm2, 'admin:restore', { restore: true });
+    const st = await nextState(gm2, (st) => !st.restore && st.players.length === 2);
+    const pa = playerIn(st, a.id);
+    assert.equal(pa.poison, 0);
+    assert.deepEqual(pa.tax, [0, 0]);
+    assert.deepEqual(pa.counters, []);
   } finally {
     await s2.stop();
   }

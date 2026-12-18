@@ -175,6 +175,27 @@ module.exports = ({ io, socket, on, ack, adminOn, removePlayer }) => {
     game.changeCmd(p, fromId, d, Number(slot) === 2 ? 2 : 1);
   });
 
+  adminOn('admin:poison', ({ id, delta }) => {
+    const p = findPlayer(id);
+    const d = clampInt(delta, -100, 100);
+    if (!p || d === null) return 'err.invalid';
+    game.changePoison(p, d);
+  });
+
+  adminOn('admin:tax', ({ id, slot, delta }) => {
+    const p = findPlayer(id);
+    const d = clampInt(delta, -100, 100);
+    if (!p || d === null) return 'err.invalid';
+    game.changeTax(p, Number(slot) === 2 ? 2 : 1, d);
+  });
+
+  adminOn('admin:counter', ({ id, counterId, delta }) => {
+    const p = findPlayer(id);
+    const d = clampInt(delta, -100, 100);
+    if (!p || d === null) return 'err.invalid';
+    game.changeCounter(p, counterId, d);
+  });
+
   adminOn('admin:partner', ({ id, on: two }) => {
     const p = findPlayer(id);
     if (!p) return 'err.playerNotFound';

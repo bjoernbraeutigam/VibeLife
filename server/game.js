@@ -105,7 +105,46 @@ function resetScores() {
   for (const p of state.players) {
     p.life = state.settings.startingLife;
     p.cmd = {};
+    p.poison = 0;
+    p.tax = [0, 0];
+    for (const c of p.counters) c.value = 0; // own counters stay for the next game
   }
+}
+
+// ---------------------------------------------------------------- poison, commander tax, own counters
+
+const MAX_COUNTERS = 3;
+const MAX_COUNTER_NAME = 16;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function changePoison(p, delta) {
+  p.poison = clamp(p.poison + delta, 0, 99);
+}
+
+// Commander tax of the player's own commander (slot 2 only with two commanders). It never changes life.
+function changeTax(p, slot, delta) {
+  if (slot === 2 && !p.partner) return;
+  const i = slot === 2 ? 1 : 0;
+  p.tax[i] = clamp(p.tax[i] + delta, 0, 98);
+}
+
+// Returns an error key, or null when the counter was added.
+function addCounter(p, name) {
+  if (typeof name !== 'string') return 'err.counterName';
+  const n = name.replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!n || Array.from(n).length > MAX_COUNTER_NAME) return 'err.counterName';
+  if (p.counters.length >= MAX_COUNTERS) return 'err.counterMax';
+  p.counters.push({ id: crypto.randomBytes(4).toString('hex'), name: n, value: 0 });
+  return null;
+}
+
+function changeCounter(p, counterId, delta) {
+  const c = p.counters.find((x) => x.id === counterId);
+  if (c) c.value = clamp(c.value + delta, 0, 999);
+}
+
+function removeCounter(p, counterId) {
+  p.counters = p.counters.filter((x) => x.id !== counterId);
 }
 
 // slot 2 = the opponent's second commander (only if that opponent plays two).
@@ -127,6 +166,7 @@ function changeCmd(target, fromId, delta, slot = 1) {
 function setPartner(p, on) {
   p.partner = !!on;
   if (p.partner) return;
+  p.tax[1] = 0;
   for (const q of store.state.players) {
     const v = q.cmd[`${p.id}:2`];
     if (!v) continue;
@@ -180,5 +220,6 @@ function removePlayer(id) {
 module.exports = {
   initTurns, beginConfirm, restartClock, setCombat, startTurns, stepTurn, seatingChanged,
   addLife, setLife, syncSharedLife, resetScores, changeCmd, setPartner,
+  changePoison, changeTax, addCounter, changeCounter, removeCounter,
   drawStartPlayer, startGame, removePlayer,
 };

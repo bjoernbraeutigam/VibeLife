@@ -70,6 +70,9 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
       partner: false,
       life: state.settings.startingLife,
       cmd: {},
+      poison: 0,
+      tax: [0, 0],
+      counters: [],
     };
     state.players.push(p);
     syncSeats();
@@ -123,6 +126,53 @@ module.exports = ({ io, socket, on, ack, currentPlayer, removePlayer }) => {
     const delta = Number(data && data.delta);
     if (!p || store.state.phase !== 'running' || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
     game.changeCmd(p, data.fromId, delta, Number(data.slot) === 2 ? 2 : 1);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Poison (±1), commander tax (±2) and the player's own counters (±1): only while the game runs.
+  const running = (p) => p && store.state.phase === 'running';
+  on('player:poison', (data, cb) => {
+    const p = currentPlayer();
+    const delta = Number(data && data.delta);
+    if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
+    game.changePoison(p, delta);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:tax', (data, cb) => {
+    const p = currentPlayer();
+    const delta = Number(data && data.delta);
+    if (!running(p) || ![-2, 2].includes(delta)) return ack(cb, { error: 'err.notPossible' });
+    game.changeTax(p, Number(data.slot) === 2 ? 2 : 1, delta);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:counter', (data, cb) => {
+    const p = currentPlayer();
+    const delta = Number(data && data.delta);
+    if (!running(p) || ![-1, 1].includes(delta)) return ack(cb, { error: 'err.notPossible' });
+    game.changeCounter(p, data.id, delta);
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  // Adding and removing own counters works in the lobby too.
+  on('player:counterAdd', (data, cb) => {
+    const p = currentPlayer();
+    if (!p) return ack(cb, { error: 'err.notJoined' });
+    const err = game.addCounter(p, data && data.name);
+    if (err) return ack(cb, { error: err });
+    ack(cb, { ok: true });
+    broadcast();
+  });
+
+  on('player:counterRemove', (data, cb) => {
+    const p = currentPlayer();
+    if (!p) return ack(cb, { error: 'err.notJoined' });
+    game.removeCounter(p, data && data.id);
     ack(cb, { ok: true });
     broadcast();
   });

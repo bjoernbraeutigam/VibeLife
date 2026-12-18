@@ -41,7 +41,7 @@ With the turn timer:
   (they keep their own life).
 
 **Players**: per player name, colour, avatar, team (1–4), life (±5/±1 or typed), commander damage
-per opponent and the two-commander switch (**Commander ▼**), **New phone**, **✕** remove. A red ring
+per opponent, the two-commander switch, poison, commander tax and own counters (**Commander & counters ▼**), **New phone**, **✕** remove. A red ring
 around the avatar means the player is not connected.
 
 **New phone**: **New phone** shows a QR code; scanning it moves the player with all
@@ -75,6 +75,9 @@ is out as soon as one of its players is out.
    are possible.
 2. In the game: overview of all life totals, own life with −5/−1/+1/+5, commander damage received per
    opponent (the dashboard shows only opponents who dealt damage). **I play two commanders** gives opponents two counters for you.
+   Below that, **Counters**: poison (10 is out, in Two-Headed Giant 15 for the team), commander tax in
+   steps of 2 (one per commander) and up to 3 own counters such as energy. Name it, **+ Counter**; × removes
+   it. A new game sets all of them to 0 and keeps your own counters.
 3. With the turn timer: confirm the seating, **End turn** when it is your turn; **⚔ Combat phase**
    pauses a time limit until **▶ End combat**.
 

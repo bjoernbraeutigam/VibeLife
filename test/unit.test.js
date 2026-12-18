@@ -20,6 +20,50 @@ test('isDead: 0 life or 21 commander damage from one commander', () => {
   assert.equal(VL.isDead(player('a', 40, { 'b:2': 21 })), true, 'second commander counts on its own');
 });
 
+test('isDead: 10 poison eliminates, 9 does not', () => {
+  assert.equal(VL.isDead({ ...player('a', 40), poison: 9 }), false);
+  assert.equal(VL.isDead({ ...player('a', 40), poison: 10 }), true);
+  assert.equal(VL.isDead(player('a', 40)), false, 'players from before poison existed');
+});
+
+test('isDead: Two-Headed Giant counts the team poison, 15 eliminates the team', () => {
+  const st = (pa, pb) => ({ settings: { sharedLife: true }, players: [{ ...player('a', 30, {}, 1), poison: pa }, { ...player('b', 30, {}, 1), poison: pb }] });
+  let s = st(8, 7);
+  assert.equal(VL.isDead(s.players[0], s), true);
+  assert.equal(VL.isDead(s.players[1], s), true);
+  s = st(7, 7);
+  assert.equal(VL.isDead(s.players[0], s), false);
+  s = st(10, 0);
+  assert.equal(VL.isDead(s.players[0], s), false, 'in a team the 10 of one player is not enough');
+});
+
+test('winner: the other player wins when one has 10 poison', () => {
+  const st = { phase: 'running', players: [{ ...player('a', 40), poison: 10 }, player('b', 3)] };
+  assert.equal(VL.winner(st).players[0].id, 'b');
+});
+
+test('countersHtml: poison, tax per commander, escaped own counters', () => {
+  global.I18N = I18N;
+  const p = { ...player('a', 40), poison: 10, tax: [4, 2], partner: true, counters: [{ id: 'c1', name: '<b>x', value: 3 }] };
+  const html = VL.countersHtml({ settings: {}, players: [p] }, p);
+  assert.match(html, /data-k="poison"/);
+  assert.match(html, /ctr-row[^"]*lethal/, 'poison at 10 is marked');
+  assert.equal((html.match(/data-k="tax"[^>]*data-d="2"/g) || []).length, 2, 'one tax row per commander');
+  assert.match(html, /&lt;b&gt;x/);
+  assert.doesNotMatch(html, /<b>x/);
+  assert.match(html, /class="ctr-del"[^>]*data-id="c1"/);
+  const one = VL.countersHtml({ settings: {}, players: [p] }, { ...p, partner: false });
+  assert.equal((one.match(/data-k="tax"[^>]*data-d="2"/g) || []).length, 1);
+});
+
+test('countersHtml: in Two-Headed Giant the team poison is shown', () => {
+  global.I18N = I18N;
+  const a = { ...player('a', 30, {}, 1), poison: 6, tax: [0, 0], counters: [] };
+  const b = { ...player('b', 30, {}, 1), poison: 9, tax: [0, 0], counters: [] };
+  const html = VL.countersHtml({ settings: { sharedLife: true }, players: [a, b] }, a);
+  assert.match(html, /15\/15/, 'team total against the limit');
+});
+
 test('cmdValue reads first and second commander', () => {
   const p = player('a', 40, { b: 3, 'b:2': 5 });
   assert.equal(VL.cmdValue(p, 'b'), 3);

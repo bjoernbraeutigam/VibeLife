@@ -125,6 +125,15 @@
     <p id="gCmdHint" class="cmd-hint"></p>
     <label class="awake-opt partner-opt"><input type="checkbox" class="partner-toggle"> <span data-i18n="partner">I play two commanders</span></label>
   </div>
+  <div class="cmd-panel ctr-panel">
+    <h2 data-i18n="ctr.title">Counters</h2>
+    <div id="gCtr" class="cmd-list"></div>
+    <form id="ctrForm" class="ctr-form" autocomplete="off">
+      <input id="ctrName" class="ctr-input" type="text" maxlength="16" enterkeyhint="done" data-i18n-placeholder="ctr.namePh" data-i18n-aria="ctr.namePh">
+      <button id="ctrAdd" class="btn ctr-add" type="submit" data-i18n="ctr.add">+ Counter</button>
+    </form>
+    <p id="ctrError" class="error"></p>
+  </div>
   <label class="awake-opt"><input type="checkbox" class="awake-toggle"> <span data-i18n="awake">Keep screen on</span></label>
   <!-- Seating confirmation, shown to one player after the other -->
   <div id="confirmBox" class="confirm-box hidden">
