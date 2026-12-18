@@ -103,9 +103,10 @@
     transition: filter 0.6s;
   }
   .tile > * { @apply relative; }
-  .tile-head { @apply flex min-w-0 items-center gap-[0.7em] pt-[0.35rem] pl-[0.35rem]; }
+  /* wraps: when the pills do not fit beside the name they drop to a second row, the name always stays */
+  .tile-head { @apply flex min-w-0 flex-wrap items-center gap-x-[0.7em] gap-y-[0.2em] pt-[0.35rem] pl-[0.35rem]; }
   .tile-name {
-    @apply min-w-0 flex-1 truncate font-heading font-bold tracking-wide;
+    @apply min-w-[4.5em] flex-1 truncate font-heading font-bold tracking-wide;
     font-size: clamp(1rem, 6.6cqmin, 3rem);
     text-shadow: 0 2px 8px rgb(0 0 0 / 0.8);
   }
@@ -143,11 +144,15 @@
   .cmd.poison .cmd-name { @apply text-verdant-300; }
   /* a status pill like .badge, but larger: it must be seen from across the room */
   .tile-mk { @apply shrink-0; font-size: clamp(0.85rem, 5.2cqmin, 1.8rem); }
+  /* narrow tile: the marker shows its icon only (the label stays as title and aria-label) */
+  @container (max-width: 36rem) { .tile-mk .mk-l { display: none; } .tile-mk { padding-inline: 0.45em; } }
   .mini.mk.on { @apply border-gold-300 text-gold-50; background: rgb(51 37 13 / 0.6); }
   /* beside the life number (right edge, vertically centred), never on top of it; absolute, so nothing shifts */
   .tile-chg { @apply absolute right-0 z-10 whitespace-nowrap rounded-full border border-gold-300 px-[0.7em] py-[0.15em] font-heading font-bold tabular-nums text-gold-50; top: 50%; transform: translateY(-50%); font-size: clamp(1rem, 6cqmin, 2.2rem); background: rgb(5 6 10 / 0.8);
     /* only the room right of the digits (--ld = their count, set per tile); a long label is cut with an ellipsis */
-    max-width: max(3em, calc(50cqw - var(--ld, 2) * 0.33 * min(44cqh, 38cqw) - 0.6vmin)); overflow: hidden; text-overflow: ellipsis; }
+    max-width: max(3em, calc(50cqw - var(--ld, 2) * 0.33 * min(44cqh, 38cqw) - 0.6vmin)); display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; line-height: 1.25; max-height: calc(1.25em + 0.3em + 2px); }
+  /* the name is cut to at least ~3 letters; if even that does not fit it wraps into the hidden second row, leaving "+1 ⚔" */
+  .tile-chg .chg-n { @apply overflow-hidden text-ellipsis whitespace-pre; min-width: 3.4em; flex: 0 1 auto; }
   .tile-tax { @apply whitespace-nowrap rounded-full border border-gold-700/70 px-2 py-0.5 font-heading font-bold tabular-nums text-gold-200; font-size: clamp(0.7rem, 3.4cqmin, 1.2rem); background: rgb(5 6 10 / 0.55); }
   .cmd.lethal { @apply border-blood-300; background: linear-gradient(180deg, var(--color-blood-500), var(--color-blood-700)); }
   .cmd .cmd-name { @apply max-w-[7em] truncate; }

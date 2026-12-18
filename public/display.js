@@ -230,8 +230,15 @@
       // One pill per marker the player holds (Monarch, Initiative), styled like the Starting player pill.
       const markerPills = (pid) => {
         const m = state.markers || {};
-        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}">${icon} ${t('mk.' + kind)}</span>` : '';
+        const pill = (kind, icon) => m[kind] === pid ? `<span class="badge tile-mk" title="${t('mk.' + kind)}" aria-label="${t('mk.' + kind)}">${icon}<span class="mk-l"> ${t('mk.' + kind)}</span></span>` : '';
         return pill('monarch', '👑') + pill('initiative', '🏰');
+      };
+      // Last change of a player, only while it is young. Only the name may be cut when the tile is narrow; the full text is the title.
+      const changeBadge = (pid) => {
+        const e = VL.badgeEntry(state, pid, Date.now() + clockOffset);
+        if (!e) return '';
+        const { lead, name, gm } = VL.changeParts(state, e);
+        return `<span class="tile-chg" data-at="${e.at}" title="${VL.changeLabel(state, e)}">${lead}${name ? `<span class="chg-n"> ${name}</span>` : ''}${gm}</span>`;
       };
       const tax = p.tax || [0, 0];
       const taxText = p.partner ? (tax[0] || tax[1] ? `${tax[0]} · ${tax[1]}` : '') : tax[0] ? String(tax[0]) : '';
@@ -251,7 +258,7 @@
           ${isStart && !isActive ? `<span class="badge">${t('tile.start')}</span>` : ''}
         </div>
         <div class="life">${p.life}</div>
-        ${(() => { const e = VL.badgeEntry(state, p.id, Date.now() + clockOffset); return e ? `<span class="tile-chg" data-at="${e.at}">${VL.changeLabel(state, e)}</span>` : ''; })()}
+        ${changeBadge(p.id)}
         ${cmd ? `<div class="cmds">${cmd}</div>` : ''}
         ${dead ? `<div class="dead-label">${t('tile.out')}</div>` : ''}
       </div>`;

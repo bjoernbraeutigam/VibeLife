@@ -297,6 +297,12 @@ test('changes: the dashboard shows what changed, the phone can undo', { skip }, 
   });
   assert.equal(overlap.hit, false, 'change badge does not overlap the life number');
   assert.equal(overlap.inside, true, 'change badge stays inside the tile');
+  const narrow = await dash.evaluate(() => {
+    const tile = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('.tile-name').textContent === 'Anna');
+    return { name: tile.querySelector('.tile-name').getBoundingClientRect().width, title: tile.querySelector('.tile-chg').title };
+  });
+  assert.ok(narrow.name > 30, 'the name keeps its width');
+  assert.equal(narrow.title, '\u22123', 'the full label is the title');
   assert.equal(await badge('Ben'), null);
   await anna.waitForSelector('#undoBtn:not(.off)');
   assert.deepEqual(await boxes(), before, 'life buttons and markers do not move when the undo button appears');

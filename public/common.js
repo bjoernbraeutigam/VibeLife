@@ -280,22 +280,28 @@ const VL = {
   // Short text for a recorded change (state.recent entry), HTML-escaped: "\u22125", "+3 \u2694 Ben", "+1 \u2620",
   // "+2 Tax", "+1 Energy"; " \u00b7 GM" when the console made it.
   changeLabel(state, e) {
+    const { lead, name, gm } = VL.changeParts(state, e);
+    return lead + (name ? ' ' + name : '') + gm;
+  },
+  // The same text in parts, so the dashboard can shorten only the name: { lead: "+3 \u2694", name: "Ben", gm: " \u00b7 GM" }.
+  changeParts(state, e) {
     const t = I18N.t;
-    const d = (e.delta > 0 ? '+' : '\u2212') + Math.abs(e.delta);
-    let s = d;
+    let lead = (e.delta > 0 ? '+' : '\u2212') + Math.abs(e.delta);
+    let name = '';
     if (e.kind === 'cmd') {
       const o = state.players.find((x) => x.id === e.from);
-      s += ` \u2694 ${VL.esc(o ? o.name : '?')}${e.slot === 2 ? '\u00b2' : ''}`;
+      lead += ' \u2694';
+      name = VL.esc(o ? o.name : '?') + (e.slot === 2 ? '\u00b2' : '');
     } else if (e.kind === 'poison') {
-      s += ' \u2620';
+      lead += ' \u2620';
     } else if (e.kind === 'tax') {
-      s += ' ' + VL.esc(t('ctr.taxShort', { v: '' }).trim());
+      name = VL.esc(t('ctr.taxShort', { v: '' }).trim());
     } else if (e.kind === 'ctr') {
       const p = state.players.find((x) => x.id === e.pid);
       const c = p && (p.counters || []).find((x) => x.id === e.ctrId);
-      s += ' ' + VL.esc(c ? c.name : '?');
+      name = VL.esc(c ? c.name : '?');
     }
-    return e.by === 'gm' ? `${s} \u00b7 ${VL.esc(t('chg.gm'))}` : s;
+    return { lead, name, gm: e.by === 'gm' ? ` \u00b7 ${VL.esc(t('chg.gm'))}` : '' };
   },
   // The latest change shown on a player's tile: newest entry of pid, only while younger than 4 s (now = server time).
   badgeEntry(state, pid, now) {
