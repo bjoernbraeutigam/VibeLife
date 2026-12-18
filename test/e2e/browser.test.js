@@ -325,36 +325,38 @@ test('join form: a random default name, 🎲 picks another', { skip }, () => run
   assert.equal(await p.inputValue('#nameInput'), 'Mo', 'an own name stays');
 }));
 
-test('join form: the selected avatar comes first, and without an own name its name is used', { skip }, () => run(async () => {
+test('join form: the avatars stay in place, the suggested one first, and without an own name the name follows', { skip }, () => run(async () => {
   const p = await phone('avatars');
   await p.goto(srv.url + '/play');
   await p.waitForSelector('#joinScreen:not(.hidden)');
   const name = () => p.inputValue('#nameInput');
   const grid = () => p.$$eval('#avatarGrid .av-pick', (els) => els.map((e) => e.dataset.avatar));
-  // The grid: 16 different avatars, the selected one first and nowhere else on the form.
-  const check = async (what) => {
+  // The grid: 16 different avatars, exactly one selected, none shown elsewhere on the form.
+  const check = async (what, selected) => {
     const ids = await grid();
     assert.equal(ids.length, 16, what);
     assert.equal(new Set(ids).size, 16, `${what}: no avatar twice`);
-    assert.deepEqual(await p.$$eval('#joinScreen .sel[data-avatar]', (els) => els.map((e) => e.dataset.avatar)), [ids[0]], `${what}: the first one is selected`);
+    assert.deepEqual(await p.$$eval('#joinScreen .sel[data-avatar]', (els) => els.map((e) => e.dataset.avatar)), [selected || ids[0]], `${what}: selected`);
     assert.equal(await p.$$eval('#joinScreen [data-avatar]', (els) => els.filter((e) => e.offsetParent).length), 16, `${what}: shown only in the grid`);
     return ids;
   };
   const pick = async (n) => {
-    const id = (await grid())[n];
+    const ids = await grid();
     await p.click(`#avatarGrid .av-pick >> nth=${n}`);
-    assert.equal((await check(`after picking ${id}`))[0], id);
-    return id;
+    assert.deepEqual(await check(`after picking ${ids[n]}`, ids[n]), ids, 'nothing moves');
+    return ids[n];
   };
 
   const before = await check('at the start');
+  assert.ok(await p.evaluate(() => document.querySelector('#avatarGrid').getBoundingClientRect().bottom <= document.querySelector('#palette').getBoundingClientRect().top), 'avatars above the colours');
   assert.equal(await name(), AVATARS.name(before[0], 'en'));
 
-  // Suggested name: it follows the avatar, and the choice stays the same.
+  // Suggested name: it follows the avatar, also back to the first one.
   let id = await pick(5);
   assert.equal(await name(), AVATARS.name(id, 'en'));
   assert.match(await p.textContent('#nameCount'), new RegExp(`^${Array.from(await name()).length}/`));
-  assert.deepEqual((await grid()).sort(), before.slice().sort());
+  assert.equal(await pick(0), before[0]);
+  assert.equal(await name(), AVATARS.name(before[0], 'en'));
 
   // Emptied field.
   await p.focus('#nameInput');
@@ -370,22 +372,31 @@ test('join form: the selected avatar comes first, and without an own name its na
   await p.click('#joinTitle');
   assert.equal(await name(), AVATARS.name(id, 'en'));
 
-  // 🎲 and a typed avatar name.
-  await p.click('#rerollName');
-  assert.equal(await name(), AVATARS.name((await check('after 🎲'))[0], 'en'));
-  await p.fill('#nameInput', 'umbrella parrot');
-  assert.equal((await check('typed'))[0], 'parrot-umbrella');
+  // 🎲 deals new ones, again with the suggested one first. A typed avatar name selects that avatar;
+  // if it is not offered, it takes the last place.
+  const typed = async (text, avatar) => {
+    const ids = await grid();
+    await p.fill('#nameInput', text);
+    assert.deepEqual(await check(`typed ${text}`, avatar), ids.includes(avatar) ? ids : [...ids.slice(0, 15), avatar]);
+  };
+  do {
+    await p.click('#rerollName');
+    assert.equal(await name(), AVATARS.name((await check('after 🎲'))[0], 'en'));
+  } while ((await grid()).includes('parrot-umbrella'));
+  await typed(AVATARS.name((await grid())[8], 'en'), (await grid())[8]);
+  await typed('umbrella parrot', 'parrot-umbrella');
   await p.fill('#nameInput', '');
   await p.click('#joinTitle');
   assert.equal(await name(), 'Umbrella Parrot', 'deleted again: the name of the selected avatar');
 
-  // Somebody else takes the avatar: another one is selected, with its name.
+  // Somebody else takes the selected avatar: only this one is replaced, the new one is selected.
   await p.click('#joinTitle');
+  const offered = await grid();
   const other = await srv.connect();
   assert.ok((await call(other, 'player:join', { name: 'Other', color: COLORS[0], avatar: 'parrot-umbrella' })).id);
-  await p.waitForFunction(() => document.querySelector('#avatarGrid .av-pick').dataset.avatar !== 'parrot-umbrella');
-  id = (await check('avatar taken'))[0];
-  assert.ok(!(await grid()).includes('parrot-umbrella'));
+  await p.waitForSelector('#avatarGrid [data-avatar="parrot-umbrella"]', { state: 'detached' });
+  id = (await grid())[15];
+  assert.deepEqual((await check('avatar taken', id)).slice(0, 15), offered.slice(0, 15));
   assert.equal(await name(), AVATARS.name(id, 'en'));
 
   // Editing: the suggested name still follows, an own one does not.

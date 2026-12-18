@@ -4,7 +4,7 @@ Release notes are taken from the section of the version being released.
 
 ## Unreleased
 
-- Joining: without a name of your own, the name follows the picked avatar. The selected avatar is always the first in the list and no longer shown a second time next to the name.
+- Joining: without a name of your own, the name follows the picked avatar. The suggested avatar is the first in the list and no longer shown a second time next to the name. The avatars come before the colours.
 
 ## 0.3.2
 
