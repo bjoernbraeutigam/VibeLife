@@ -165,7 +165,7 @@
         <button type="button" class="lbtn plus" data-act="life" data-d="5">+5</button>
       </div>
       <div class="s-undo"><button type="button" class="undo-btn off" data-act="undo" data-f="undo">${t('undo')}</button><span class="undo-err" data-f="undoErr"></span></div>
-      <div class="s-dice dice-result" data-f="dice" aria-live="polite"></div>
+      <div class="s-dice dice-result" data-f="dice" aria-live="polite"></div><div class="undo-err" data-f="rollErr"></div>
       <div class="s-status" data-f="status"></div>
       <button type="button" class="s-cmd" data-act="cmd" data-f="cmd"></button>`,
   };
@@ -340,6 +340,7 @@
       <h2 class="sheet-sub">${t('ctr.title')}</h2>
       <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
       ${VL.counterFormHtml(p)}
+      <button type="button" class="dice-btn dice-cancel" data-act="cmd">${esc(t('dlg.cancel'))}</button>
     </div>`;
   }
 
@@ -416,7 +417,7 @@
         s.cmdOpen = false;
         render(s);
         so.emit('player:roll', { kind: b.dataset.roll }, (r) => {
-          const err = s.body.querySelector('[data-f="undoErr"]');
+          const err = s.body.querySelector('[data-f="rollErr"]');
           if (!(r && r.ok) && err) { err.textContent = I18N.err(r || {}); setTimeout(() => { err.textContent = ''; }, 3000); }
         });
         break;

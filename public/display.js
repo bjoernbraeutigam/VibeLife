@@ -57,6 +57,7 @@
   // ---------------------------------------------------------------- state
   socket.on('connect', () => {
     $('status').textContent = '';
+    lastRollId = null; // a roll made while offline is not replayed
     if (MODE !== 'admin') socket.emit('display:hello');
   });
   socket.on('disconnect', () => { $('status').textContent = t('status.disconnected'); });
@@ -351,7 +352,11 @@
         setTimeout(() => { if (run === drawRun) {
           ov.classList.add('hidden');
           drawing = false;
-          if (pendingRoll) { const r = pendingRoll; pendingRoll = null; playRoll(r); }
+          if (pendingRoll) {
+            const r = pendingRoll;
+            pendingRoll = null;
+            if (Date.now() + clockOffset - r.at <= 5000) playRoll(r); // not a stale one
+          }
         } }, 3200);
         return;
       }

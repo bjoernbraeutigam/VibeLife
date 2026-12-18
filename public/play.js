@@ -453,6 +453,7 @@
   const diceSheet = (on) => $('diceSheet').classList.toggle('hidden', !on);
   $('diceBtn').onclick = () => diceSheet(true);
   $('diceClose').onclick = () => diceSheet(false);
+  $('diceCancel').onclick = () => diceSheet(false);
   $('diceSheet').onclick = (e) => { if (e.target === $('diceSheet')) diceSheet(false); };
   $('diceBtns').addEventListener('click', (e) => {
     const b = e.target.closest('[data-roll]');

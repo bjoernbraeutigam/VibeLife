@@ -396,12 +396,53 @@ test('dice: every seat of a shared phone can roll', { skip }, () => run(async ()
   await p.waitForSelector('.seat:nth-child(2)[data-mode="wait"]');
   await start(gm);
   await p.waitForSelector('.seat:nth-child(2)[data-mode="game"]');
+  await dash.waitForSelector('#draw:not(.hidden)'); // a roll during the draw would be stale afterwards
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
   await p.click('.seat:nth-child(2) [data-act="cmd"]');
   await p.click('.seat:nth-child(2) .seat-ov [data-roll="d6"]');
   await dash.waitForFunction(() => {
     const ov = document.querySelector('#rollOv');
     return !ov.classList.contains('hidden') && /Ben/.test(ov.querySelector('.roll-by').textContent) && /^[1-6]$/.test(ov.querySelector('.roll-result').textContent);
-  }, null, { timeout: 20000 }); // the start-player draw runs first
+  }, null, { timeout: 8000 });
+}));
+
+test('dice: no replay after a reload, the sheet has a clear Cancel, names are escaped', { skip }, () => run(async () => {
+  const dash = await page('dashboard', { viewport: { width: 1600, height: 900 } });
+  await dash.goto(srv.url + '/dash');
+  const gm = await console_();
+  const name = '<b>Bo</b>';
+  const bo = await phone('Bo');
+  await join(bo, name);
+  await start(gm);
+  await bo.waitForSelector('#gameScreen:not(.hidden)');
+  await dash.waitForSelector('#draw:not(.hidden)');
+  await dash.waitForSelector('#draw.hidden', { state: 'attached', timeout: 15000 });
+
+  // Cancel: labelled and at least as tall as a roll button; closes the sheet without rolling.
+  await bo.click('#diceBtn');
+  await bo.waitForSelector('.dice-sheet:not(.hidden)');
+  const cancel = await bo.locator('#diceCancel');
+  assert.match(await cancel.textContent(), /Cancel/);
+  const hc = (await cancel.boundingBox()).height;
+  const hr = (await bo.locator('.dice-sheet [data-roll="d6"]').boundingBox()).height;
+  assert.ok(hc >= hr - 1, `cancel ${hc}px vs roll ${hr}px`);
+  await cancel.click();
+  await bo.waitForSelector('.dice-sheet.hidden', { state: 'attached' });
+
+  // A roll shows the name escaped.
+  await bo.click('#diceBtn');
+  await bo.click('.dice-sheet [data-roll="d6"]');
+  await dash.waitForFunction(() => {
+    const by = document.querySelector('#rollOv .roll-by');
+    return !document.querySelector('#rollOv').classList.contains('hidden') && by.textContent.includes('<b>Bo</b>') && !by.querySelector('b');
+  }, null, { timeout: 8000 });
+  await dash.waitForSelector('#rollOv.hidden', { state: 'attached', timeout: 7000 });
+
+  // A reload (like a reconnect) does not replay the old roll.
+  await dash.reload();
+  await dash.waitForSelector('.tile');
+  await dash.waitForTimeout(800);
+  assert.ok(await dash.$eval('#rollOv', (el) => el.classList.contains('hidden')), 'no overlay after reload');
 }));
 
 test('phone: leaving the lobby goes back to a fresh /play', { skip }, () => run(async () => {
