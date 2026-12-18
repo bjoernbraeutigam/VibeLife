@@ -77,7 +77,7 @@ function pinFailed(addr) {
   pinFails.set(addr, f);
 }
 
-// One login attempt from addr (counted, locked out after too many): true, false, or the seconds to wait.
+// One login attempt from addr (counted, locked out after too many): { ok } or, while locked, { wait } in seconds.
 function tryPin(addr, pin) {
   const wait = pinLockSeconds(addr);
   if (wait) return { wait };
