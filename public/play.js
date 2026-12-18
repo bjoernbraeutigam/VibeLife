@@ -399,12 +399,40 @@
     $('gCmd').querySelectorAll('.cbtn').forEach((b) => {
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
+    renderCounters(p);
     const maxCmd = Math.max(0, ...Object.values(p.cmd));
     $('gCmdMax').textContent = maxCmd ? t('game.cmdMax', { n: maxCmd }) : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
     $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
       + (state.players.some((o) => o.id !== p.id && o.partner) ? ' ' + t('game.cmdPartnerHint') : '');
   }
+
+  // Poison, commander tax and own counters.
+  function renderCounters(p) {
+    const html = VL.countersHtml(state, p);
+    if ($('gCtr').dataset.html !== html) { $('gCtr').dataset.html = html; $('gCtr').innerHTML = html; }
+    $('ctrForm').classList.toggle('hidden', (p.counters || []).length >= 3);
+  }
+  $('gCtr').addEventListener('click', async (e) => {
+    const del = e.target.closest('.ctr-del');
+    if (del) {
+      const c = (me().counters || []).find((x) => x.id === del.dataset.id);
+      if (c && (await vlConfirm(t('ctr.removeQ', { name: c.name }), { ok: t('ctr.remove') }))) socket.emit('player:counterRemove', { id: c.id }, () => {});
+      return;
+    }
+    const b = e.target.closest('.cbtn');
+    if (!b) return;
+    buzz();
+    const [ev, data] = VL.counterEvent(b);
+    socket.emit(ev, data, () => {});
+  });
+  $('ctrForm').onsubmit = (e) => {
+    e.preventDefault();
+    socket.emit('player:counterAdd', { name: $('ctrName').value }, (r) => {
+      $('ctrError').textContent = r && r.error ? t(r.error) : '';
+      if (r && r.ok) $('ctrName').value = '';
+    });
+  };
 
   // "I play two commanders": in the lobby and during the game.
   function syncPartnerToggles() {

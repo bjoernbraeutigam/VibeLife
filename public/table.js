@@ -306,6 +306,9 @@
       <div class="sheet-head"><h2>${t('game.cmdTitle')}</h2><button type="button" class="sheet-close" data-act="cmd" aria-label="${esc(t('dlg.cancel'))}">✕</button></div>
       <div class="cmd-list">${rows || `<p class="cmd-hint">${t('game.noOpp')}</p>`}</div>
       <label class="awake-opt"><input type="checkbox" data-act="partner"${p.partner ? ' checked' : ''}> <span>${t('partner')}</span></label>
+      <h2 class="sheet-sub">${t('ctr.title')}</h2>
+      <div class="cmd-list">${VL.countersHtml(state, p, 'data-act="ctr"')}</div>
+      ${VL.counterFormHtml(p, 'data-act="ctr-add"')}
     </div>`;
   }
 
@@ -348,6 +351,20 @@
       case 'notice-ok': s.notice = null; render(s); break;
       case 'life': buzz(); so.emit('player:life', { delta: Number(b.dataset.d) }); break;
       case 'cmd': s.cmdOpen = !s.cmdOpen; render(s); break;
+      case 'ctr':
+        if (b.classList.contains('ctr-del')) {
+          const c = ((me(s) || {}).counters || []).find((x) => x.id === b.dataset.id);
+          if (c && (await ask(s, t('ctr.removeQ', { name: c.name }), t('ctr.remove')))) so.emit('player:counterRemove', { id: c.id }, () => {});
+        } else { buzz(); so.emit(...VL.counterEvent(b), () => {}); }
+        break;
+      case 'ctr-add': {
+        const input = s.el.querySelector('.ctr-input');
+        so.emit('player:counterAdd', { name: input ? input.value : '' }, (r) => {
+          if (r && r.ok && input) input.value = '';
+          else if (r && r.error) { s.notice = { title: 'ctr.title', text: r.error }; render(s); }
+        });
+        break;
+      }
       case 'cbtn':
         buzz();
         so.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) });

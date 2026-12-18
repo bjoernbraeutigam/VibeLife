@@ -147,6 +147,16 @@
   .cmd-panel h2 .cmd-max.lethal { @apply text-blood-300; }
   .cmd-list { @apply flex flex-col gap-2; }
   .cmd-row { @apply grid items-center gap-2; grid-template-columns: 1fr 3rem 2.6rem 3rem; }
+  /* poison, commander tax, own counters: same rhythm as the commander rows */
+  .ctr-panel { @apply mt-3; }
+  .ctr-panel h2 { @apply m-0 mb-3 font-heading text-[0.9rem] font-bold tracking-wide text-gold-300; }
+  .ctr-row { @apply grid items-center gap-2; grid-template-columns: minmax(0, 1fr) 3rem 2.6rem 3rem; }
+  .ctr-name { @apply flex min-w-0 items-center gap-1.5 truncate py-2 pl-1 font-bold text-mist-100; }
+  .ctr-row.lethal .cmd-val { @apply text-blood-300; }
+  .ctr-del { @apply shrink-0 rounded-md border-0 bg-transparent px-2 py-1 text-lg leading-none text-mist-500; }
+  .ctr-form { @apply mt-3 flex gap-2; }
+  .ctr-input { @apply min-w-0 flex-1 rounded-lg px-3 py-2.5 text-base; }
+  .ctr-add { @apply shrink-0 px-3.5 py-2.5; }
   /* opponent: a label with a colour dot, not a button */
   .cmd-who { @apply flex min-w-0 items-center gap-2.5 overflow-hidden py-2 pl-1 font-bold text-mist-100; }
   .cmd-dot { @apply size-3 shrink-0 rounded-full; background: var(--oc); box-shadow: 0 0 0 2px var(--color-abyss-950), 0 0 0 3px color-mix(in oklab, var(--oc) 60%, transparent); }
@@ -286,7 +296,8 @@ body.one-seat .pwa-hint { display: none !important; }
 .seat-sheet { @apply flex flex-col gap-2; }
 .sheet-head { @apply flex items-center gap-2; }
 .sheet-head h2 { @apply m-0 flex-1 font-heading text-[0.75rem] font-bold uppercase tracking-[0.06em] text-gold-300; }
-.seat-sheet .cmd-row { grid-template-columns: minmax(0, 1fr) 2.6rem 2.2rem 2.6rem; }
+.seat-sheet .cmd-row, .seat-sheet .ctr-row { grid-template-columns: minmax(0, 1fr) 2.6rem 2.2rem 2.6rem; }
+.sheet-sub { @apply m-0 mt-2 font-heading text-[0.75rem] font-bold uppercase tracking-[0.06em] text-gold-300; }
 .seat-sheet .cmd-row.partner { grid-template-columns: minmax(0, 1fr) auto auto; }
 /* narrow panel: the name above its counters */
 @container (max-width: 300px) {

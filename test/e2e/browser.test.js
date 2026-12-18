@@ -301,6 +301,29 @@ test('turn timer: the active player pauses it for the combat phase', { skip }, (
   await other.waitForSelector('.t-combat', { state: 'detached' });
 }));
 
+test('counters: poison, commander tax and an own counter on the phone', { skip }, () => run(async () => {
+  const gm = await console_();
+  const a = await phone('Anna'); await join(a, 'Anna');
+  const b = await phone('Ben'); await join(b, 'Ben');
+  await start(gm);
+  await a.waitForSelector('#gameScreen:not(.hidden)');
+  for (let i = 0; i < 3; i++) await a.click('#gCtr .cbtn[data-k="poison"][data-d="1"]');
+  await a.waitForSelector('#gCtr .ctr-row:first-child .cmd-val:text("3")');
+  await a.click('#gCtr .cbtn[data-k="tax"][data-d="2"]');
+  await a.waitForSelector('#gCtr .ctr-row:nth-child(2) .cmd-val:text("2")');
+  const xss = '<img src=x onerror=__xss=1>';
+  await a.fill('#ctrName', xss.slice(0, 16));
+  await a.click('#ctrAdd');
+  await a.waitForSelector('#gCtr .ctr-row:nth-child(3)');
+  assert.equal(await a.evaluate(() => window.__xss), undefined);
+  assert.equal(await a.inputValue('#ctrName'), '', 'the field is emptied');
+  await a.click('#gCtr .ctr-row:nth-child(3) .cbtn[data-d="1"]');
+  await a.waitForSelector('#gCtr .ctr-row:nth-child(3) .cmd-val:text("1")');
+  await a.click('#gCtr .ctr-del');
+  await a.click('.vl-dialog-box [data-answer="yes"]');
+  await a.waitForFunction(() => document.querySelectorAll('#gCtr .ctr-row').length === 2);
+}));
+
 test('join form: a free colour is preselected and Join is reachable without scrolling', { skip }, () => run(async () => {
   const a = await phone('Anna');
   await join(a, 'Anna');

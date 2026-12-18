@@ -272,6 +272,19 @@ const VL = {
     }
     return rows.join('');
   },
+  // The event and data a counter button (countersHtml) sends.
+  counterEvent(b) {
+    const delta = Number(b.dataset.d);
+    if (b.dataset.k === 'poison') return ['player:poison', { delta }];
+    if (b.dataset.k === 'tax') return ['player:tax', { slot: Number(b.dataset.slot || 1), delta }];
+    return ['player:counter', { id: b.dataset.id, delta }];
+  },
+  // Name field and button to add an own counter (hidden at the limit of 3).
+  counterFormHtml(p, btn = '') {
+    if ((p.counters || []).length >= 3) return '';
+    return `<div class="ctr-form"><input type="text" class="ctr-input" maxlength="16" enterkeyhint="done" placeholder="${VL.esc(I18N.t('ctr.namePh'))}" aria-label="${VL.esc(I18N.t('ctr.namePh'))}">
+      <button type="button" class="btn ctr-add" ${btn}>${VL.esc(I18N.t('ctr.add'))}</button></div>`;
+  },
   formatLabel(state) {
     const f = state.formats.find((x) => x.id === state.settings.format);
     return f && f.life ? f.name : I18N.t('fmt.custom', { life: state.settings.startingLife });
