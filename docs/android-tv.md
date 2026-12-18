@@ -88,7 +88,7 @@ cd android-tv
 ```
 
 The APK is in `app/build/outputs/apk/release/`. Version name and code come from `package.json`.
-It packs `server.js`, `public/`, `gamemodes/` and the used dependency files
+It packs `server.js`, `server/`, `public/`, `gamemodes/` and the used dependency files
 (`scripts/stage-server.mjs`) into `assets/server.zip`.
 
 **Node.js for Android:** the server on the TV runs on Node.js built from the official source

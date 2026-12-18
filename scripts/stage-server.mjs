@@ -1,4 +1,4 @@
-// Copies the VibeLife server (server.js, public/, gamemodes/ and only the dependency files it really
+// Copies the VibeLife server (server.js, server/, public/, gamemodes/ and only the dependency files it really
 // uses) into <out>. Used by the desktop build (desktop/scripts/stage.mjs) and the Android TV app.
 //   node scripts/stage-server.mjs <out dir>
 import { cpSync, mkdirSync, rmSync } from 'node:fs';
@@ -13,6 +13,7 @@ if (!process.argv[2]) throw new Error('usage: node scripts/stage-server.mjs <out
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const f of ['server.js', 'package.json', 'package-lock.json']) cpSync(join(root, f), join(out, f));
+cpSync(join(root, 'server'), join(out, 'server'), { recursive: true });
 cpSync(join(root, 'public'), join(out, 'public'), { recursive: true });
 cpSync(join(root, 'gamemodes'), join(out, 'gamemodes'), { recursive: true });
 

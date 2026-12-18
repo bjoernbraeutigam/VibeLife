@@ -1,4 +1,4 @@
-// Copies the VibeLife server (server.js, public/, gamemodes/, the production dependency files it really uses)
+// Copies the VibeLife server (server.js, server/, public/, gamemodes/, the production dependency files it really uses)
 // into desktop/stage/server, which the Electrobun build bundles into the app.
 import { rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';

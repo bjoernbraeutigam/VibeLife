@@ -38,11 +38,7 @@
   function show(id) { screens.forEach((s) => $(s).classList.toggle('hidden', s !== id)); }
 
   const me = () => state && state.players.find((p) => p.id === myId);
-  // Vibrate only after the first tap: browsers block (and log) vibration before any user gesture.
-  const buzz = (ms = 12) => {
-    const ua = navigator.userActivation;
-    if (navigator.vibrate && (!ua || ua.hasBeenActive)) navigator.vibrate(ms);
-  };
+  const buzz = VL.buzz;
 
   // Keep the phone's screen on while the page is open (Wake Lock, or a silent video over plain http).
   // Players can switch it off; the choice is remembered on the device.
@@ -390,32 +386,7 @@
       </div>`;
     }).join('');
 
-    const others = state.players.filter((o) => o.id !== p.id);
-    // An opponent with two commanders gets two compact counters in the same row.
-    $('gCmd').innerHTML = others.length
-      ? others.map((o) => {
-          const oh = VL.colorHex(state, o.color);
-          const who = `<span class="cmd-who" style="--oc:${oh};--ot:${VL.textOn(oh)}">${VL.esc(o.name)}</span>`;
-          if (!o.partner) {
-            const v = p.cmd[o.id] || 0;
-            return `<div class="cmd-row ${v >= 21 ? 'lethal' : ''}">${who}
-              <button class="cbtn" data-from="${o.id}" data-d="-1">−</button>
-              <span class="cmd-val">${v}</span>
-              <button class="cbtn" data-from="${o.id}" data-d="1">+</button>
-            </div>`;
-          }
-          const step = (n) => {
-            const v = VL.cmdValue(p, o.id, n);
-            const label = VL.esc(t('game.cmdN', { n, name: o.name }));
-            return `<div class="cstep ${v >= 21 ? 'lethal' : ''}" role="group" aria-label="${label}">
-              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="-1">−</button>
-              <span class="cmd-val"><small>${n}</small>${v}</span>
-              <button class="cbtn" data-from="${o.id}" data-slot="${n}" data-d="1">+</button>
-            </div>`;
-          };
-          return `<div class="cmd-row partner">${who}${step(1)}${step(2)}</div>`;
-        }).join('')
-      : `<p class="cmd-hint">${t('game.noOpp')}</p>`;
+    $('gCmd').innerHTML = VL.cmdRowsHtml(state, p) || `<p class="cmd-hint">${t('game.noOpp')}</p>`;
     $('gCmd').querySelectorAll('.cbtn').forEach((b) => {
       b.onclick = () => { buzz(); socket.emit('player:cmd', { fromId: b.dataset.from, slot: Number(b.dataset.slot || 1), delta: Number(b.dataset.d) }); };
     });
@@ -423,7 +394,7 @@
     $('gCmdMax').textContent = maxCmd ? ` · max ${maxCmd}` : '';
     $('gCmdMax').classList.toggle('lethal', maxCmd >= 21);
     $('gCmdHint').textContent = t(state.settings.cmdAffectsLife ? 'game.cmdHintLife' : 'game.cmdHint')
-      + (others.some((o) => o.partner) ? ' ' + t('game.cmdPartnerHint') : '');
+      + (state.players.some((o) => o.id !== p.id && o.partner) ? ' ' + t('game.cmdPartnerHint') : '');
   }
 
   // "I play two commanders": in the lobby and during the game.
